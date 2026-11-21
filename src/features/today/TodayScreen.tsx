@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,13 +18,17 @@ import { motion } from '../../ui/motion';
 import { tabBarBottom } from '../../ui/TabBar';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
+import { AskButton } from './AskButton';
+import { IMPACT_TOTAL } from './sortButtonMotion';
 import { ConfirmOutfitButton } from './ConfirmOutfitButton';
 import { StillNeeded } from './StillNeeded';
 import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
-import { rowsIn, widenRows } from './outfitChoice';
+import { type OutfitRow, rowsIn, type RowStatuses, widenRows } from './outfitChoice';
+import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
 import { TodayBackground } from './TodayBackground';
 import { OUTFIT_HEIGHT, OUTFIT_WIDTH, TodayOutfit } from './TodayOutfit';
+import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
 import { ValidationStamp } from './ValidationStamp';
 import { WEATHER_HEADER_HEIGHT, WeatherHeader } from './WeatherHeader';
@@ -45,6 +50,10 @@ const INDICATOR_ICON = 16;
 const HINT_HEIGHT = 44;
 // The confirm button's right edge, from the screen's.
 const CONFIRM_RIGHT = spacing.space40;
+// « Ranger le reste » sits left of « Terminer le tri », on its line.
+const PUT_AWAY_RIGHT = CONFIRM_RIGHT + size.sizeCta + spacing.space8;
+// The sort card ends 8 pt above the outfit (X1 mockup).
+const SORT_GAP = spacing.space8;
 
 /** Today (design specs 01, 02 and 03): the day's weather and the outfit to wear. */
 export function TodayScreen() {
@@ -53,6 +62,50 @@ export function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const today = useToday();
+  const evening = useEveningSort(today);
+  const sorting = evening.phase === 'sort';
+  const sorted = evening.phase === 'sorted';
+  // « Terminer le tri » asking hides « Ranger le reste », which it covers.
+  const [finishAsking, setFinishAsking] = useState(false);
+  // « Ranger le reste et terminer » confirmed: the icons appear one after
+  // the other, « Terminer le tri » bounces, and the sort ends.
+  const reducedMotion = useReducedMotion();
+  const [puttingAway, setPuttingAway] = useState(false);
+  const [reveal, setReveal] = useState<Readonly<Record<string, number>>>({});
+  const [dash, setDash] = useState(0);
+  const [impact, setImpact] = useState(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(
+    () => () => {
+      for (const timer of timers.current) clearTimeout(timer);
+    },
+    [],
+  );
+  const putAwayAndFinish = () => {
+    const rest = evening.unsorted;
+    const choices = evening.putAwayRest();
+    const finish = () => {
+      evening.finish(choices);
+      setPuttingAway(false);
+      setReveal({});
+    };
+    if (reducedMotion) {
+      finish();
+      return;
+    }
+    const { iconStagger, iconPop, beforeMerge, merge, afterValidation } = motion.sort;
+    // The icons wait for the pill to fold back.
+    const first = motion.validation.askClose.duration;
+    setPuttingAway(true);
+    setReveal(Object.fromEntries(rest.map((id, position) => [id, first + position * iconStagger])));
+    const dashAt = first + (rest.length - 1) * iconStagger + iconPop.duration + beforeMerge;
+    const impactAt = dashAt + merge.duration;
+    timers.current.push(
+      setTimeout(() => setDash((count) => count + 1), dashAt),
+      setTimeout(() => setImpact((count) => count + 1), impactAt),
+      setTimeout(finish, impactAt + IMPACT_TOTAL + afterValidation),
+    );
+  };
   // Each validation plays the stamp once; an undo hides it.
   const [validations, setValidations] = useState(0);
   const [stamp, setStamp] = useState<number | null>(null);
@@ -80,9 +133,21 @@ export function TodayScreen() {
   // The outfit zone keeps its proportions and shrinks on smaller screens.
   const headerTop = insets.top + HEADER_GAP;
   const hintTop = headerTop + HEADER_HEIGHT + spacing.space6;
-  const hasHint = today.widenableRows.length > 0;
-  const stillNeeded = rowsIn(today.rows, 'neverAdded');
-  const outfitTop = hasHint ? hintTop + HINT_HEIGHT : headerTop + HEADER_HEIGHT + OUTFIT_GAP_TOP;
+  const inSort = sorting || sorted;
+  const hasHint = !inSort && today.widenableRows.length > 0;
+  const stillNeeded = inSort ? [] : rowsIn(today.rows, 'neverAdded');
+  const outfitTop = inSort
+    ? headerTop + SORT_HEADER_HEIGHT + SORT_GAP
+    : hasHint
+      ? hintTop + HINT_HEIGHT
+      : headerTop + HEADER_HEIGHT + OUTFIT_GAP_TOP;
+  // During the sort, a row shows its piece or nothing.
+  const sortRow = (row: OutfitRow) => (today.rows[row] === 'filled' ? 'filled' : 'notProposed');
+  const sortRows: RowStatuses = {
+    top: sortRow('top'),
+    bottom: sortRow('bottom'),
+    shoes: sortRow('shoes'),
+  };
   const menuTop = height - tabBarBottom(insets.bottom) - size.tabbarHeight;
   const scale = Math.min(
     1,
@@ -100,29 +165,58 @@ export function TodayScreen() {
   return (
     <GlassStage behind={<TodayBackground ambience={today.weather.ambience} />}>
       <View style={[styles.header, { top: headerTop }]}>
-        <WeatherHeader
-          width={width - 2 * spacing.space16}
-          date={formatShortDate(today.date, t)}
-          context={today.context}
-          temperatures={today.temperatures}
-          lines={today.weather.lines}
-        />
+        {sorting ? (
+          <SortHeader
+            date={formatShortDate(today.date, t)}
+            phase="sort"
+            sorted={evening.sortedCount}
+            total={evening.total}
+          />
+        ) : sorted ? (
+          <SortHeader
+            date={formatShortDate(today.date, t)}
+            phase="sorted"
+            summary={evening.summary}
+            total={evening.sortedTotal}
+          />
+        ) : (
+          <WeatherHeader
+            width={width - 2 * spacing.space16}
+            date={formatShortDate(today.date, t)}
+            context={today.context}
+            temperatures={today.temperatures}
+            lines={today.weather.lines}
+          />
+        )}
       </View>
 
-      <Animated.View style={[styles.outfit, { top: outfitTop }, shaken]}>
-        <TodayOutfit
-          suggestion={today.suggestion}
-          pieces={today.pieces}
-          choice={today.choice}
-          onChoiceChange={today.setChoice}
-          rowStatus={today.rows}
-          onAddPiece={() => router.push('/add')}
-          onSortLaundry={() => router.push('/laundry')}
-          locked={today.frozen}
-          scale={scale}
-          onOutlineBottom={setOutlineBottom}
-        />
-      </Animated.View>
+      {/* Once sorted, the outfit is put away: the screen empties. */}
+      {sorted ? null : (
+        <Animated.View style={[styles.outfit, { top: outfitTop }, shaken]}>
+          <TodayOutfit
+            suggestion={today.suggestion}
+            pieces={today.pieces}
+            choice={today.choice}
+            onChoiceChange={today.setChoice}
+            rowStatus={sorting ? sortRows : today.rows}
+            onAddPiece={() => router.push('/add')}
+            onSortLaundry={() => router.push('/laundry')}
+            locked={sorting ? evening.rowsLocked : today.frozen}
+            scale={scale}
+            onOutlineBottom={setOutlineBottom}
+            sort={
+              sorting
+                ? {
+                    choices: evening.choices,
+                    menuFor: evening.menuFor,
+                    onSelect: evening.select,
+                    revealDelay: (id) => reveal[id] ?? 0,
+                  }
+                : undefined
+            }
+          />
+        </Animated.View>
+      )}
 
       {hasHint ? (
         <Pressable
@@ -163,7 +257,7 @@ export function TodayScreen() {
             underline={refusals}
           />
         ) : null}
-        {!hasHint && today.twoStatements ? (
+        {!hasHint && !inSort && today.twoStatements ? (
           <Animated.View
             entering={FadeIn.duration(motion.carousel.crossFade.duration)}
             exiting={FadeOut.duration(motion.carousel.crossFade.duration)}
@@ -184,7 +278,68 @@ export function TodayScreen() {
         play={stamp}
       />
 
-      <View style={[styles.confirm, { top: outfitBottom - size.sizeCta / 2 }]}>
+      {sorting && (evening.unsorted.length > 0 || puttingAway) ? (
+        <View
+          pointerEvents={finishAsking ? 'none' : 'box-none'}
+          accessibilityElementsHidden={finishAsking || puttingAway}
+          importantForAccessibility={finishAsking || puttingAway ? 'no-hide-descendants' : 'auto'}
+          style={[
+            styles.sortButton,
+            styles.putAway,
+            { top: outfitBottom - size.sizeCta / 2, opacity: finishAsking ? 0 : 1 },
+          ]}
+        >
+          <AskButton
+            icon="wardrobe"
+            variant="putOff"
+            accessibilityLabel={t('today.sort.putAwayRest', { count: evening.unsorted.length })}
+            ask={{
+              first: t('today.sort.putAwayAsk.first'),
+              second: t('today.sort.putAwayAsk.second'),
+              sentence: true,
+              resetKey: evening.unsorted.join(),
+            }}
+            onPress={putAwayAndFinish}
+            disabled={puttingAway}
+            room={width - PUT_AWAY_RIGHT - spacing.space16}
+            dash={{ key: dash, right: PUT_AWAY_RIGHT - CONFIRM_RIGHT }}
+          />
+        </View>
+      ) : null}
+
+      {sorting ? (
+        <View
+          pointerEvents="box-none"
+          style={[styles.sortButton, styles.confirm, { top: outfitBottom - size.sizeCta / 2 }]}
+        >
+          <AskButton
+            icon="check"
+            variant="solid"
+            accessibilityLabel={t('today.sort.finish')}
+            ask={
+              evening.unsorted.length > 0
+                ? {
+                    first: t('today.sort.unsorted', { count: evening.unsorted.length }),
+                    second: t('today.sort.notWorn', { count: evening.unsorted.length }),
+                    resetKey: evening.unsorted.join(),
+                  }
+                : null
+            }
+            onPress={() => evening.finish()}
+            disabled={puttingAway}
+            impact={impact}
+            room={width - CONFIRM_RIGHT - spacing.space16}
+            onAskingChange={setFinishAsking}
+          />
+        </View>
+      ) : null}
+
+      <View
+        style={[styles.confirm, { top: outfitBottom - size.sizeCta / 2 }, inSort && styles.gone]}
+        pointerEvents={inSort ? 'none' : 'box-none'}
+        accessibilityElementsHidden={inSort}
+        importantForAccessibility={inSort ? 'no-hide-descendants' : 'auto'}
+      >
         <ConfirmOutfitButton
           missing={today.missing}
           empty={today.noPiece}
@@ -235,4 +390,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
   confirm: { position: 'absolute', right: CONFIRM_RIGHT },
+  putAway: { position: 'absolute', right: PUT_AWAY_RIGHT },
+  // Spans the room its pill may take, so that the pill can be touched.
+  sortButton: { left: spacing.space16, alignItems: 'flex-end' },
+  // Kept mounted during the sort: it does not replay its validation.
+  gone: { opacity: 0 },
 });

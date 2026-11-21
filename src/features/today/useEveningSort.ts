@@ -1,0 +1,269 @@
+import { randomUUID } from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo, AppState } from 'react-native';
+
+import { db } from '../../db/client';
+import { daySort, finishSort } from '../../db/repositories/outfits';
+import type { OutfitSelection } from '../../domain/engine';
+import {
+  chooseSort,
+  initialSortChoices,
+  putAwayTheRest,
+  recommendedSort,
+  type SortChoices,
+  sortPhase,
+  sortStart,
+  sortSummary,
+  unsortedPieces,
+} from '../../domain/eveningSort';
+import type { SortDestination } from '../../domain/lifecycle';
+import { SLOTS } from '../../domain/types';
+import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import type { useToday } from './useToday';
+
+// setTimeout keeps its delay in 32 bits: longer waits fire at once.
+const MAX_WAIT = 2 ** 31 - 1;
+
+const DESTINATIONS: readonly string[] = ['airing', 'dirty', 'stored'];
+const isDestination = (id: string): id is SortDestination => DESTINATIONS.includes(id);
+
+function piecesOf(selection: OutfitSelection): string[] {
+  return SLOTS.flatMap((slot) => selection[slot] ?? []);
+}
+
+/**
+ * The evening sort on Today (SPEC §8.5, design spec 04). From the sort time,
+ * the day's validated or probable outfit is sorted on screen; nothing is
+ * written before « Terminer le tri », and closing the app loses the choices.
+ */
+export function useEveningSort(today: ReturnType<typeof useToday>) {
+  const { t } = useTranslation();
+  const { date, wardrobe, settings, pieces, outfit } = today;
+  const start = useMemo(
+    () => sortStart(date, settings.eveningSortTime, wardrobe.timeZone),
+    [date, settings.eveningSortTime, wardrobe.timeZone],
+  );
+
+  // The day's outfit to sort, read again on focus, at the sort time, after a
+  // validation or an undo, and once sorted.
+  const [version, readAgain] = useReducer((count: number) => count + 1, 0);
+  const day = useMemo(
+    () => daySort(db, wardrobe.id, date),
+    // `version` and `today.frozen` say when the database changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wardrobe.id, date, version, today.frozen],
+  );
+  useFocusEffect(useCallback(() => readAgain(), []));
+
+  // The clock moves on at the sort time, and when the app comes back.
+  const [now, setNow] = useState(() => new Date());
+  const { saveProbable } = today;
+  useEffect(() => {
+    const wait = start.getTime() - now.getTime();
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(
+      () => {
+        // Nothing validated: the outfit shown is the one to sort.
+        saveProbable();
+        readAgain();
+        setNow(new Date());
+      },
+      Math.min(wait, MAX_WAIT),
+    );
+    return () => clearTimeout(timer);
+  }, [start, now, saveProbable]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState !== 'active') return;
+      readAgain();
+      setNow(new Date());
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const dayPieces = day.status === 'none' ? [] : piecesOf(day.selection);
+  const phase = sortPhase({
+    now,
+    date,
+    timeZone: wardrobe.timeZone,
+    eveningSortTime: settings.eveningSortTime,
+    outfit: {
+      status: day.status,
+      pieceCount: dayPieces.length,
+      sortedAt: day.status === 'none' ? null : day.sortedAt,
+    },
+  });
+
+  // The pieces sorted are the ones shown: a probable outfit's rows may change.
+  const ids = piecesOf(outfit);
+  const [sort, setSort] = useState<{
+    // The outfit row the choices belong to.
+    dayId: string;
+    choices: SortChoices;
+  } | null>(null);
+  const dayId = day.status === 'none' ? null : day.id;
+  let current = sort;
+  if (phase === 'sort' && dayId !== null && sort?.dayId !== dayId) {
+    // Entering the sort: a probable outfit starts from its pieces, and the
+    // shoes are already put away.
+    if (day.status === 'probable') today.startFrom(day.selection);
+    const selection = day.status === 'none' ? {} : day.selection;
+    current = {
+      dayId,
+      choices: initialSortChoices(
+        piecesOf(selection).flatMap((id) => {
+          const piece = pieces.get(id);
+          return piece ? [piece] : [];
+        }),
+      ),
+    };
+    setSort(current);
+  }
+  if (phase !== 'sort' && sort !== null) {
+    // Out of the sort: a new one starts from scratch.
+    current = null;
+    setSort(null);
+  }
+  const choices = current?.choices ?? {};
+  const update = (change: (state: NonNullable<typeof sort>) => NonNullable<typeof sort>) =>
+    setSort((state) => (state === null ? state : change(state)));
+
+  // Only turned off airing leaves « Aérer » out; until it is chosen, it is offered.
+  const airingEnabled = settings.airingEnabled !== false;
+  const wornToday = day.status === 'validated' ? piecesOf(day.selection) : [];
+  const recommended = (id: string): SortDestination | null => {
+    const piece = pieces.get(id);
+    if (!piece) return null;
+    return recommendedSort(piece, { wornToday: wornToday.includes(id), airingEnabled });
+  };
+
+  /**
+   * The fan of a piece: Aérer, Au sale, Ranger (Candice, 21/11/2026: Favori
+   * is not a sort). The choice made is highlighted, else the advised one.
+   */
+  const menuFor = (
+    id: string,
+  ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } => {
+    const destination = (
+      choice: SortDestination,
+      label: string,
+      icon: RadialAction['icon'],
+      status?: RadialAction['status'],
+    ): RadialAction => ({ id: choice, label, icon, status, active: choices[id] === choice });
+    const actions: RadialAction[] = [
+      // Airing off: the option is not offered (design spec 04).
+      ...(airingEnabled
+        ? [destination('airing', t('garmentActions.airShort'), 'airing', 'Balcon')]
+        : []),
+      destination('dirty', t('garmentActions.dirty'), 'washingMachine', 'Sale'),
+      destination('stored', t('garmentActions.putAway'), 'wardrobe'),
+    ];
+    const chosen = choices[id];
+    const highlighted = chosen ?? recommended(id);
+    const action = actions.find((candidate) => candidate.id === highlighted);
+    if (!action) return { actions };
+    const kind = chosen === undefined ? 'recommended' : 'selected';
+    return {
+      actions: actions.map((candidate) =>
+        candidate === action
+          ? {
+              ...candidate,
+              accessibilityLabel: t(`garmentActions.${kind}Action`, { action: candidate.label }),
+            }
+          : candidate,
+      ),
+      recommendation: {
+        actionId: action.id,
+        label: t(`garmentActions.${kind}`, { action: action.label.toLocaleLowerCase('fr') }),
+      },
+    };
+  };
+  /** Releasing on the chosen option drops it: the advice comes back. */
+  const select = (id: string, actionId: string) => {
+    if (!isDestination(actionId)) return;
+    update((state) => ({ ...state, choices: chooseSort(state.choices, id, actionId) }));
+  };
+
+  /**
+   * « Ranger le reste »: every piece without a choice is put away. Returns the
+   * choices, for « Terminer le tri » to follow before the next render.
+   */
+  const putAwayRest = (): SortChoices => {
+    const rest = putAwayTheRest(choices, ids);
+    update((state) => ({ ...state, choices: rest }));
+    return rest;
+  };
+
+  const unsorted = unsortedPieces(choices, ids);
+  const sortedCount = ids.length - unsorted.length;
+
+  // The progress is announced as it moves (design spec 04).
+  const announced = useRef(sortedCount);
+  useEffect(() => {
+    if (phase !== 'sort' || announced.current === sortedCount) return;
+    announced.current = sortedCount;
+    AccessibilityInfo.announceForAccessibility(
+      t('today.sort.progress', { count: sortedCount, total: ids.length }),
+    );
+  }, [phase, sortedCount, ids.length, t]);
+
+  /** « Terminer le tri »: writes everything at once; true when it did. */
+  const finish = (finalChoices: SortChoices = choices): boolean => {
+    if (phase !== 'sort' || today.reference) return false;
+    const result = finishSort(
+      db,
+      {
+        wardrobeId: wardrobe.id,
+        date,
+        selection: outfit,
+        choices: Object.fromEntries(
+          ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])),
+        ),
+      },
+      { now: new Date(), newId: randomUUID },
+    );
+    if (!result.ok) return false;
+    readAgain();
+    today.refresh();
+    AccessibilityInfo.announceForAccessibility(t('today.sort.done'));
+    return true;
+  };
+
+  // Once sorted: what each worn piece became, read from where it is now.
+  const sortedPieces = phase === 'sorted' && day.status === 'validated' ? dayPieces : [];
+  const summary = sortSummary(
+    Object.fromEntries(
+      sortedPieces.map((id): [string, SortDestination] => {
+        const where = pieces.get(id)?.location;
+        return [id, where === 'dirty' || where === 'airing' ? where : 'stored'];
+      }),
+    ),
+  );
+
+  /** Reads the day's outfit again, after a change made elsewhere. */
+  const reload = () => {
+    readAgain();
+    today.refresh();
+  };
+
+  return {
+    phase,
+    reload,
+    // A validated outfit keeps its rows; a probable one's still swipe.
+    rowsLocked: day.status === 'validated',
+    choices,
+    recommended,
+    airingEnabled,
+    menuFor,
+    select,
+    putAwayRest,
+    unsorted,
+    sortedCount,
+    total: ids.length,
+    finish,
+    summary,
+    sortedTotal: sortedPieces.length,
+  };
+}

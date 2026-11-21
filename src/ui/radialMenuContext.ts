@@ -10,6 +10,8 @@ export type RadialStatus = 'Favori' | 'Balcon' | 'Sale' | 'Secher' | 'Etendoir' 
 export interface RadialAction {
   id: string;
   label: string;
+  // The accessibility action's name, when it says more (« Aérer, conseillé »).
+  accessibilityLabel?: string;
   icon: IconName;
   // The tint of the disc while this status is active.
   status?: RadialStatus;

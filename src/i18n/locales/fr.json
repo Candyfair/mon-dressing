@@ -15,7 +15,10 @@
     "toDry": "À sécher",
     "onRack": "Sur l’étendoir",
     "toIron": "À repasser",
-    "recommended": "Conseillé : {{action}}"
+    "recommended": "Conseillé : {{action}}",
+    "recommendedAction": "{{action}}, conseillé",
+    "selected": "Sélectionné : {{action}}",
+    "selectedAction": "{{action}}, sélectionné"
   },
   "tabs": {
     "nav": "Navigation principale",
@@ -93,6 +96,40 @@
       "ask": "Valider quand même ?"
     },
     "askPill": "{{first}} · {{second}}",
+    "sort": {
+      "title": "Ranger la tenue du jour",
+      "hint": "Appui long sur chaque pièce",
+      "allSorted": "Tout est trié, il reste à valider",
+      "progress_one": "{{count}} pièce triée sur {{total}}",
+      "progress_other": "{{count}} pièces triées sur {{total}}",
+      "progressShort": "{{count}}/{{total}}",
+      "chosen": {
+        "dirty": "au sale",
+        "airing": "aérer",
+        "stored": "ranger"
+      },
+      "putAwayRest_one": "Ranger le reste : {{count}} pièce",
+      "putAwayRest_other": "Ranger le reste : {{count}} pièces",
+      "putAwayAsk": {
+        "first": "Ranger le reste",
+        "second": "et terminer ?"
+      },
+      "finish": "Terminer le tri",
+      "unsorted_one": "{{count}} pièce non triée",
+      "unsorted_other": "{{count}} pièces non triées",
+      "notWorn_one": "Non portée aujourd’hui ?",
+      "notWorn_other": "Non portées aujourd’hui ?",
+      "done": "Tenue rangée",
+      "summary": {
+        "dirty_one": "{{count}} au sale",
+        "dirty_other": "{{count}} au sale",
+        "airing_one": "{{count}} à aérer",
+        "airing_other": "{{count}} à aérer",
+        "stored_one": "{{count}} rangée",
+        "stored_other": "{{count}} rangées",
+        "separator": " · "
+      }
+    },
     "aPiece": {
       "top": "un haut",
       "bottom": "un bas"

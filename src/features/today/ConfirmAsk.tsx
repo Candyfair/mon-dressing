@@ -44,9 +44,10 @@ export interface ConfirmAsk {
   opacity: SharedValue<number>;
   // « Il manque un bas · Valider quand même ? », also announced.
   name: string;
-  // Its two parts, one per line when the room is short.
+  // Its two parts, one per line when the room is short; the second may be
+  // left out (« Ranger le reste ? »).
   first: string;
-  second: string;
+  second: string | null;
   // The pill's width, and its label's, on one line when the room allows it.
   width: number;
   textWidth: number;
@@ -63,13 +64,17 @@ export interface ConfirmAsk {
 export function useConfirmAsk({
   first,
   second,
+  sentence = false,
   resetKey,
   reducedMotion,
   room,
 }: {
-  // What the pill says, and what it asks.
+  // What the pill says, and what it asks; or the question alone.
   first: string;
-  second: string;
+  second?: string;
+  // The two parts are one sentence, always on two lines: « Ranger le reste /
+  // et terminer ? » (Candice, 21/11/2026: on one line it ran into the icon).
+  sentence?: boolean;
   // When it changes, the question no longer holds: the pill folds back.
   resetKey: string;
   reducedMotion: boolean;
@@ -84,14 +89,19 @@ export function useConfirmAsk({
   const askingNow = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const name = t('today.askPill', { first, second });
+  const name =
+    second === undefined
+      ? first
+      : sentence
+        ? `${first} ${second}`
+        : t('today.askPill', { first, second });
 
   const [widths, setWidths] = useState<Widths>({ line: 0, first: 0, second: 0 });
   const measure = (key: keyof Widths, width: number) =>
     setWidths((current) =>
       current[key] === Math.ceil(width) ? current : { ...current, [key]: Math.ceil(width) },
     );
-  const oneLine = PILL_LABEL_LEFT + widths.line + ENDS <= room;
+  const oneLine = !sentence && PILL_LABEL_LEFT + widths.line + ENDS <= room;
   const textWidth = oneLine ? widths.line : Math.max(widths.first, widths.second);
   const width = Math.min(room, PILL_LABEL_LEFT + textWidth + ENDS);
 
@@ -155,7 +165,7 @@ export function useConfirmAsk({
     opacity,
     name,
     first,
-    second,
+    second: second ?? null,
     width,
     textWidth,
     oneLine,
@@ -164,11 +174,20 @@ export function useConfirmAsk({
 }
 
 /** The confirmation's label, inside the pill, on one line or two. */
-export function AskLabel({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextStyle }) {
+export function AskLabel({
+  ask,
+  textStyle,
+  color,
+}: {
+  ask: ConfirmAsk;
+  textStyle: TextStyle;
+  // Defaults to the ink on the action colour.
+  color?: string;
+}) {
   const { colors } = useTheme();
   const { labelProgress } = ask;
   const look = useAnimatedStyle(() => ({ opacity: labelProgress.get() }));
-  const text = [textStyle, { color: colors.onAction }];
+  const text = [textStyle, { color: color ?? colors.onAction }];
   return (
     <Animated.View
       style={[styles.label, { width: ask.textWidth }, look]}
@@ -176,7 +195,7 @@ export function AskLabel({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextS
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {ask.oneLine ? (
+      {ask.oneLine || ask.second === null ? (
         <Text numberOfLines={1} style={text}>
           {ask.name}
         </Text>
@@ -199,11 +218,13 @@ export function AskLabel({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextS
  * Kept out of the button, so that nothing it is drawn in limits it.
  */
 export function AskMeasure({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextStyle }) {
-  const lines = [
-    ['line', ask.name],
-    ['first', ask.first],
-    ['second', ask.second],
-  ] as const;
+  const lines = (
+    [
+      ['line', ask.name],
+      ['first', ask.first],
+      ['second', ask.second],
+    ] as const
+  ).filter((line): line is [keyof Widths, string] => line[1] !== null);
   return (
     <View
       style={styles.measure}

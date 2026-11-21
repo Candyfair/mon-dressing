@@ -18,6 +18,7 @@ import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import {
   type EngineGarment,
   isAvailable,
+  type OutfitSelection,
   statementConflict,
   suggestDay,
 } from '../../domain/engine';
@@ -237,28 +238,43 @@ export function useToday() {
   };
 
   // Evening safety net (SPEC §8.5): the outfit shown when the app leaves the
-  // screen, read from the latest render.
+  // screen or the sort starts, read from the latest render.
   const latest = useRef({ reference, isFrozen, outfit, noPiece, date, context });
   useEffect(() => {
     latest.current = { reference, isFrozen, outfit, noPiece, date, context };
   });
+  const saveProbable = useCallback(() => {
+    const current = latest.current;
+    if (current.reference || current.isFrozen) return;
+    saveProbableOutfit(
+      db,
+      {
+        wardrobeId: wardrobe.id,
+        date: current.date,
+        context: current.context,
+        selection: current.noPiece ? null : current.outfit,
+      },
+      { now: new Date(), newId: randomUUID },
+    );
+  }, [wardrobe.id]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (appState) => {
-      const current = latest.current;
-      if (appState !== 'background' || current.reference || current.isFrozen) return;
-      saveProbableOutfit(
-        db,
-        {
-          wardrobeId: wardrobe.id,
-          date: current.date,
-          context: current.context,
-          selection: current.noPiece ? null : current.outfit,
-        },
-        { now: new Date(), newId: randomUUID },
-      );
+      if (appState === 'background') saveProbable();
     });
     return () => subscription.remove();
-  }, [wardrobe.id]);
+  }, [saveProbable]);
+
+  /** The evening sort starts from the probable outfit's pieces. */
+  const startFrom = (selection: OutfitSelection) =>
+    setState((current) => ({
+      ...current,
+      choice: choiceFromSelection(current.suggestion, { selection, hiddenBottom: null }),
+    }));
+  /** After the evening sort: the day's outfit and the garments changed. */
+  const refresh = () => {
+    setFrozenState(readFrozen());
+    reload();
+  };
 
   return {
     ...day,
@@ -272,6 +288,10 @@ export function useToday() {
     frozen: isFrozen,
     validate,
     undo,
+    reference,
+    saveProbable,
+    startFrom,
+    refresh,
     // Silhouettes, laundry slots and « Encore… », until the outfit is validated.
     rows: isFrozen
       ? LOCKED_ROWS

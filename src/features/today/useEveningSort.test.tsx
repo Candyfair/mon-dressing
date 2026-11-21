@@ -1,0 +1,247 @@
+import { act, renderHook } from '@testing-library/react-native';
+
+import '../../i18n';
+import { referenceWardrobe } from '../../domain/engine/__fixtures__/wardrobe';
+import { loadEngineGarments } from '../../db/repositories/engineInputs';
+import { garmentThumbnails } from '../../db/repositories/garments';
+import { type DaySort, finishSort, saveProbableOutfit } from '../../db/repositories/outfits';
+import type { OutfitSelection } from '../../domain/engine';
+import { useEveningSort } from './useEveningSort';
+import { useToday } from './useToday';
+
+let mockRefocus: () => void = () => undefined;
+
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => {
+    mockRefocus = effect;
+  },
+}));
+jest.mock('../../db/client', () => ({ db: {} }));
+jest.mock('../../db/repositories/engineInputs', () => ({
+  loadEngineGarments: jest.fn(),
+  yesterdayOutfit: () => null,
+}));
+jest.mock('../../db/repositories/garments', () => ({ garmentThumbnails: jest.fn() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
+// The day's outfit, as the repository would store it.
+let mockDay: DaySort = { status: 'none' };
+jest.mock('../../db/repositories/outfits', () => ({
+  todayOutfit: () =>
+    mockDay.status === 'validated'
+      ? { status: 'validated', id: mockDay.id, selection: mockDay.selection }
+      : { status: 'none' },
+  daySort: () => mockDay,
+  validateOutfit: jest.fn(),
+  undoValidation: jest.fn(),
+  saveProbableOutfit: jest.fn(),
+  finishSort: jest.fn(() => ({ ok: true })),
+}));
+let mockAiring: boolean | null = true;
+jest.mock('./useDayWeather', () => {
+  const { SCENARIO_SETTINGS: settings } = jest.requireActual<
+    typeof import('../../domain/engine/__fixtures__/scenarios')
+  >('../../domain/engine/__fixtures__/scenarios');
+  const day = {
+    date: '2026-11-17',
+    wardrobe: { id: 'wardrobe', timeZone: 'Europe/Paris' },
+    context: { activity: 'office', commuteModes: ['walking'], occasion: 'everyday' },
+    settings: { ...settings, lunchOutingEnabled: false, eveningSortTime: '20:00' },
+    forecast: null,
+    weather: { weather: null, lines: null, ambience: null, indoorDay: false },
+  };
+  // One object per airing setting: a new one each render would restart Today.
+  const days = new Map(
+    [true, false, null].map((airingEnabled) => [
+      airingEnabled,
+      { ...day, settings: { ...day.settings, airingEnabled } },
+    ]),
+  );
+  return { useDayWeather: () => days.get(mockAiring) };
+});
+
+// 20:00 in Paris in November (UTC+1).
+const SORT_TIME = new Date('2026-11-17T19:00:00.000Z');
+const garments = referenceWardrobe();
+
+async function renderSort() {
+  const { result } = await renderHook(() => {
+    const today = useToday();
+    return { today, evening: useEveningSort(today) };
+  });
+  return result;
+}
+
+function piecesOf(selection: OutfitSelection): string[] {
+  return Object.values(selection);
+}
+
+describe('useEveningSort', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: SORT_TIME });
+    mockDay = { status: 'none' };
+    mockAiring = true;
+    jest.clearAllMocks();
+    jest.mocked(loadEngineGarments).mockReturnValue(garments);
+    jest.mocked(garmentThumbnails).mockReturnValue([]);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps the day before the sort time, then sorts the outfit shown', async () => {
+    jest.setSystemTime(new Date(SORT_TIME.getTime() - 60_000));
+    const result = await renderSort();
+    expect(result.current.evening.phase).toBe('day');
+
+    const shown = result.current.today.outfit;
+    jest.mocked(saveProbableOutfit).mockImplementation(() => {
+      mockDay = { status: 'probable', id: 'probable', selection: shown, sortedAt: null };
+    });
+    await act(async () => jest.advanceTimersByTime(60_000));
+
+    expect(saveProbableOutfit).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ selection: shown }),
+      expect.anything(),
+    );
+    expect(result.current.evening.phase).toBe('sort');
+    expect(result.current.evening.rowsLocked).toBe(false);
+  });
+
+  it('starts with the shoes put away, and puts the rest away on demand', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    const { evening } = result.current;
+    expect(evening.phase).toBe('sort');
+    expect(evening.rowsLocked).toBe(true);
+    expect(selection.shoes).toBeDefined();
+    expect(evening.choices).toEqual({ [selection.shoes ?? '']: 'stored' });
+    expect(evening.sortedCount).toBe(1);
+    expect(evening.total).toBe(piecesOf(selection).length);
+
+    let rest = {};
+    await act(async () => {
+      rest = result.current.evening.putAwayRest();
+    });
+    expect(result.current.evening.unsorted).toEqual([]);
+    expect(rest).toEqual(result.current.evening.choices);
+
+    // « Ranger le reste et terminer »: the sort ends on those choices.
+    await act(async () => {
+      result.current.evening.finish(rest);
+    });
+    expect(finishSort).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({ choices: rest }),
+      expect.anything(),
+    );
+  });
+
+  it('changes and drops a choice from the fan', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    const top = selection.top ?? '';
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.evening.select(top, 'dirty'));
+    expect(result.current.evening.choices[top]).toBe('dirty');
+    const actions = result.current.evening.menuFor(top).actions;
+    expect(actions.find((action) => action.id === 'dirty')?.active).toBe(true);
+
+    await act(async () => result.current.evening.select(top, 'dirty'));
+    expect(result.current.evening.choices[top]).toBeUndefined();
+  });
+
+  it('offers Aérer, Au sale and Ranger, the advised one named so', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    const shoes = result.current.evening.menuFor(selection.shoes ?? '');
+    expect(shoes.actions.map((action) => action.id)).toEqual(['airing', 'dirty', 'stored']);
+    expect(shoes.recommendation?.actionId).toBe('stored');
+    const top = result.current.evening.menuFor(selection.top ?? '');
+    expect(top.recommendation?.label).toMatch(/^Conseillé : /);
+    const advised = top.actions.find((action) => action.id === top.recommendation?.actionId);
+    expect(advised?.accessibilityLabel).toBe(`${advised?.label ?? ''}, conseillé`);
+  });
+
+  it('highlights the choice made instead of the advice, until it is dropped', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    const top = selection.top ?? '';
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+    const advice = result.current.evening.menuFor(top).recommendation;
+    const other = advice?.actionId === 'dirty' ? 'stored' : 'dirty';
+
+    await act(async () => result.current.evening.select(top, other));
+    const chosen = result.current.evening.menuFor(top);
+    expect(chosen.recommendation).toEqual({
+      actionId: other,
+      label: other === 'dirty' ? 'Sélectionné : au sale' : 'Sélectionné : ranger',
+    });
+    expect(chosen.actions.find((action) => action.id === other)?.accessibilityLabel).toMatch(
+      /, sélectionné$/,
+    );
+
+    await act(async () => result.current.evening.select(top, other));
+    expect(result.current.evening.menuFor(top).recommendation).toEqual(advice);
+  });
+
+  it('offers Aérer until airing is chosen or turned off', async () => {
+    mockAiring = null;
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    const ids = result.current.evening.menuFor(selection.top ?? '').actions.map((a) => a.id);
+    expect(ids).toEqual(['airing', 'dirty', 'stored']);
+  });
+
+  it('leaves Aérer out when airing is off', async () => {
+    mockAiring = false;
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    const ids = result.current.evening.menuFor(selection.top ?? '').actions.map((a) => a.id);
+    expect(ids).toEqual(['dirty', 'stored']);
+  });
+
+  it('writes the choices at « Terminer le tri »', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    const top = selection.top ?? '';
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.evening.select(top, 'airing'));
+    jest.mocked(finishSort).mockImplementation(() => {
+      mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: SORT_TIME };
+      return { ok: true };
+    });
+    let finished = false;
+    await act(async () => {
+      finished = result.current.evening.finish();
+    });
+
+    expect(finished).toBe(true);
+    expect(finishSort).toHaveBeenCalledWith(
+      {},
+      {
+        wardrobeId: 'wardrobe',
+        date: '2026-11-17',
+        selection,
+        choices: { [top]: 'airing', [selection.shoes ?? '']: 'stored' },
+      },
+      expect.anything(),
+    );
+    expect(result.current.evening.phase).toBe('sorted');
+  });
+});
