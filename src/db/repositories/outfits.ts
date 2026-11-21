@@ -263,8 +263,6 @@ export interface FinishedSort {
   selection: OutfitSelection;
   // A piece without a destination was not worn.
   choices: SortChoices;
-  // Favourites changed during the sort.
-  favorites: Readonly<Record<string, boolean>>;
 }
 
 export type FinishSortResult =
@@ -278,7 +276,7 @@ export type FinishSortResult =
  */
 export function finishSort(
   db: SyncDatabase,
-  { wardrobeId, date, selection, choices, favorites }: FinishedSort,
+  { wardrobeId, date, selection, choices }: FinishedSort,
   deps: OutfitDeps,
 ): FinishSortResult {
   return withLifecycle<FinishSortResult>(db, (tx) => {
@@ -344,12 +342,6 @@ export function finishSort(
     );
     if (!result.ok) return result;
 
-    for (const [garmentId, isFavorite] of Object.entries(favorites)) {
-      tx.update(garments)
-        .set({ isFavorite, updatedAt: deps.now })
-        .where(eq(garments.id, garmentId))
-        .run();
-    }
     tx.update(outfits).set({ sortedAt: deps.now }).where(eq(outfits.id, id)).run();
     return { ok: true };
   });

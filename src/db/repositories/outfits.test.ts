@@ -257,7 +257,7 @@ describe('saveProbableOutfit', () => {
     const day = { wardrobeId, date: DATE, context: CONTEXT };
     saveProbableOutfit(db, { ...day, selection: { top: 'tee' } }, deps(T0));
     // Nothing sorted: nothing was worn, the probable row is only marked sorted.
-    finishSort(db, { ...day, selection: { top: 'tee' }, choices: {}, favorites: {} }, deps(LATER));
+    finishSort(db, { ...day, selection: { top: 'tee' }, choices: {} }, deps(LATER));
 
     saveProbableOutfit(db, { ...day, selection: null }, deps(LATER));
     saveProbableOutfit(db, { ...day, selection: { top: 'shirt' } }, deps(LATER));
@@ -323,7 +323,6 @@ describe('finishSort', () => {
           date: DATE,
           selection,
           choices: { tee: 'dirty', sneakers: 'stored' },
-          favorites: { sneakers: true },
         },
         deps(EVENING),
       ),
@@ -339,9 +338,6 @@ describe('finishSort', () => {
       ['unworn', 'eveningSort'],
     ]);
     expect(itemsOf(db)).toEqual(['sneakers', 'tee']);
-    expect(db.select().from(garments).where(eq(garments.id, 'sneakers')).get()?.isFavorite).toBe(
-      true,
-    );
     expect(daySort(db, wardrobeId, DATE)).toMatchObject({ status: 'validated', sortedAt: EVENING });
   });
 
@@ -358,7 +354,6 @@ describe('finishSort', () => {
         date: DATE,
         selection: { top: 'shirt', bottom: 'jeans', shoes: 'sneakers' },
         choices: { shirt: 'airing', jeans: 'stored' },
-        favorites: {},
       },
       deps(EVENING),
     );
@@ -391,7 +386,7 @@ describe('finishSort', () => {
 
     finishSort(
       db,
-      { wardrobeId, date: DATE, selection: { top: 'tee' }, choices: {}, favorites: {} },
+      { wardrobeId, date: DATE, selection: { top: 'tee' }, choices: {} },
       deps(EVENING),
     );
 
@@ -411,7 +406,6 @@ describe('finishSort', () => {
           date: DATE,
           selection: { top: 'tee', shoes: 'sneakers' },
           choices,
-          favorites: {},
         },
         deps(EVENING),
       );
@@ -458,7 +452,6 @@ describe('washesAvoidedThisMonth', () => {
         date: DATE,
         selection: { top: 'tee', bottom: 'jeans' },
         choices: { tee: 'airing', jeans: 'dirty' },
-        favorites: {},
       },
       deps(EVENING),
     );
