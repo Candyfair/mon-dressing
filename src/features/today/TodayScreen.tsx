@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { devResetDay } from '../dev/devResetDay';
 import { DevTodayTools } from '../dev/DevTodayTools';
 import { GlassStage } from '../../ui/GlassStage';
 import { Icon } from '../../ui/Icon';
@@ -241,7 +242,18 @@ export function TodayScreen() {
       >
         {__DEV__ ? (
           <View style={{ maxWidth: stillNeededWidth }}>
-            <DevTodayTools guided={today.devStage} onGuidedChange={today.setDevStage} />
+            <DevTodayTools
+              guided={today.devStage}
+              onGuidedChange={today.setDevStage}
+              onResetDay={
+                inSort
+                  ? () => {
+                      devResetDay(today.wardrobe.id, today.date);
+                      evening.reload();
+                    }
+                  : undefined
+              }
+            />
           </View>
         ) : null}
         {stillNeeded.length > 0 ? (
