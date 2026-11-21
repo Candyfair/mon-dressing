@@ -198,7 +198,8 @@ export function undoValidation(
  * The outfit shown when Today goes to the background (SPEC §8.5 safety net).
  * An incomplete outfit is kept too, and sorted on its pieces alone; `selection`
  * is null when the outfit has no piece: no sort will happen, so the day's
- * probable outfit is removed. Nothing changes once validated.
+ * probable outfit is removed. Nothing changes once validated, nor once the
+ * probable outfit is sorted: the day's sort is over.
  */
 export function saveProbableOutfit(
   db: SyncDatabase,
@@ -207,6 +208,9 @@ export function saveProbableOutfit(
 ): void {
   db.transaction((tx) => {
     if (todayOutfit(tx, outfit.wardrobeId, outfit.date).status === 'validated') {
+      return;
+    }
+    if (findOutfit(tx, outfit.wardrobeId, outfit.date, 'probable')?.sortedAt) {
       return;
     }
     const { selection } = outfit;
