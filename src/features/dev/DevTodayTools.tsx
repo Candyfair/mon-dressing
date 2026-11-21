@@ -8,15 +8,18 @@ import { type GuidedStage, nextGuidedStage } from './guidedStageList';
 
 /**
  * Temporary test tools on Today (development builds only, not designed):
- * add garments, switch between the light and dark themes, and walk through
- * the guided Today on the reference wardrobe.
+ * add garments, switch between the light and dark themes, walk through
+ * the guided Today on the reference wardrobe, and start the day again.
  */
 export function DevTodayTools({
   guided,
   onGuidedChange,
+  onResetDay,
 }: {
   guided: GuidedStage;
   onGuidedChange: (stage: GuidedStage) => void;
+  // Evening: starts the day again, to validate and sort it once more.
+  onResetDay?: () => void;
 }) {
   const { t } = useTranslation();
   const scheme = useColorScheme();
@@ -31,6 +34,7 @@ export function DevTodayTools({
         label={t(`dev.today.guided.${guided}`)}
         onPress={() => onGuidedChange(nextGuidedStage(guided))}
       />
+      {onResetDay ? <Tool label={t('dev.today.resetDay')} onPress={onResetDay} /> : null}
     </View>
   );
 }

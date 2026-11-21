@@ -370,6 +370,7 @@
     "today": {
       "add": "+ Pièce",
       "theme": "Thème",
+      "resetDay": "Refaire la journée",
       "guided": {
         "off": "Guidé : non",
         "empty": "Guidé : vide",
