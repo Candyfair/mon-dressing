@@ -1,0 +1,118 @@
+import {
+  chooseSort,
+  type DayOutfitForSort,
+  initialSortChoices,
+  putAwayTheRest,
+  recommendedSort,
+  sortPhase,
+  type SortPiece,
+  sortStart,
+  sortSummary,
+  unsortedPieces,
+} from '.';
+
+const PARIS = 'Europe/Paris';
+const DATE = '2026-11-21';
+// 20:00 in Paris in November (UTC+1).
+const AT_SORT = new Date('2026-11-21T19:00:00.000Z');
+
+const outfit = (over: Partial<DayOutfitForSort> = {}): DayOutfitForSort => ({
+  status: 'validated',
+  pieceCount: 3,
+  sortedAt: null,
+  ...over,
+});
+
+const phaseAt = (now: Date, day: DayOutfitForSort) =>
+  sortPhase({ now, date: DATE, timeZone: PARIS, eveningSortTime: '20:00', outfit: day });
+
+describe('sortStart', () => {
+  it('is the sort time on the wardrobe clock', () => {
+    expect(sortStart(DATE, '20:00', PARIS)).toEqual(AT_SORT);
+  });
+});
+
+describe('sortPhase', () => {
+  it('is the day before the sort time', () => {
+    expect(phaseAt(new Date(AT_SORT.getTime() - 1), outfit())).toBe('day');
+  });
+
+  it('sorts a validated or probable outfit from the sort time', () => {
+    expect(phaseAt(AT_SORT, outfit())).toBe('sort');
+    expect(phaseAt(AT_SORT, outfit({ status: 'probable' }))).toBe('sort');
+  });
+
+  it('is sorted once « Terminer le tri » was tapped', () => {
+    expect(phaseAt(AT_SORT, outfit({ sortedAt: AT_SORT }))).toBe('sorted');
+  });
+
+  it('has nothing to sort without an outfit or without a piece', () => {
+    expect(phaseAt(AT_SORT, outfit({ status: 'none', pieceCount: 0 }))).toBe('none');
+    expect(phaseAt(AT_SORT, outfit({ status: 'probable', pieceCount: 0 }))).toBe('none');
+  });
+});
+
+describe('the choices', () => {
+  const pieces = [
+    { id: 'shirt', slot: 'top' },
+    { id: 'jeans', slot: 'bottom' },
+    { id: 'boots', slot: 'shoes' },
+  ] as const;
+  const ids = pieces.map((piece) => piece.id);
+
+  it('start with the shoes put away', () => {
+    expect(initialSortChoices(pieces)).toEqual({ boots: 'stored' });
+  });
+
+  it('take a destination, change it, and drop it when released on it again', () => {
+    const dirty = chooseSort({}, 'shirt', 'dirty');
+    expect(dirty).toEqual({ shirt: 'dirty' });
+    expect(chooseSort(dirty, 'shirt', 'airing')).toEqual({ shirt: 'airing' });
+    expect(chooseSort(dirty, 'shirt', 'dirty')).toEqual({});
+  });
+
+  it('put the rest away, keeping what was chosen', () => {
+    expect(putAwayTheRest({ shirt: 'dirty' }, ids)).toEqual({
+      shirt: 'dirty',
+      jeans: 'stored',
+      boots: 'stored',
+    });
+  });
+
+  it('list the pieces left unsorted, in order', () => {
+    expect(unsortedPieces({ jeans: 'airing' }, ids)).toEqual(['shirt', 'boots']);
+    expect(unsortedPieces(putAwayTheRest({}, ids), ids)).toEqual([]);
+  });
+
+  it('count each destination for the summary', () => {
+    expect(sortSummary({ shirt: 'dirty', jeans: 'airing', boots: 'stored' })).toEqual({
+      dirty: 1,
+      airing: 1,
+      stored: 1,
+    });
+    expect(sortSummary({})).toEqual({ dirty: 0, airing: 0, stored: 0 });
+  });
+});
+
+describe('recommendedSort', () => {
+  const tshirt: SortPiece = { id: 'tshirt', slot: 'top', wearCount: 1, maxWears: 2 };
+  const on = { wornToday: true, airingEnabled: true };
+
+  it('airs a piece under its limit, and sends it to the laundry at the limit', () => {
+    expect(recommendedSort(tshirt, on)).toBe('airing');
+    expect(recommendedSort({ ...tshirt, wearCount: 2 }, on)).toBe('dirty');
+  });
+
+  it('counts the wear of a probable outfit, not recorded yet', () => {
+    expect(recommendedSort(tshirt, { ...on, wornToday: false })).toBe('dirty');
+  });
+
+  it('puts the piece away under its limit when airing is off', () => {
+    expect(recommendedSort(tshirt, { ...on, airingEnabled: false })).toBe('stored');
+  });
+
+  it('always puts shoes away, which have no limit', () => {
+    const boots: SortPiece = { id: 'boots', slot: 'shoes', wearCount: 40, maxWears: null };
+    expect(recommendedSort(boots, on)).toBe('stored');
+  });
+});

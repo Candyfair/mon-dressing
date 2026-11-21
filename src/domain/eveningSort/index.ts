@@ -1,0 +1,111 @@
+// The evening sort (SPEC §8.5, design spec 04). Pure: the clock, the day's
+// outfit and the settings are passed in. The choices stay on screen and are
+// written only at « Terminer le tri », by the outfits repository.
+import { type LifecycleState, recommendSort, type SortDestination } from '../lifecycle';
+import { type LocalDate, type LocalTime, zonedInstant } from '../time';
+import type { Slot } from '../types';
+
+/** What Today shows of the day's outfit, for the sort. */
+export type SortPhase =
+  // Before the sort time: the day's Today.
+  | 'day'
+  // After it, with a validated or probable outfit of at least one piece.
+  | 'sort'
+  // « Terminer le tri » was tapped.
+  | 'sorted'
+  // After it, with nothing to sort: Today stays as during the day.
+  | 'none';
+
+export interface DayOutfitForSort {
+  // `none`: nothing validated and the app not closed with an outfit today.
+  status: 'validated' | 'probable' | 'none';
+  pieceCount: number;
+  sortedAt: Date | null;
+}
+
+/** The instant the day's sort starts, in the wardrobe's time zone. */
+export function sortStart(date: LocalDate, eveningSortTime: LocalTime, timeZone: string): Date {
+  return zonedInstant(date, eveningSortTime, timeZone);
+}
+
+export function sortPhase({
+  now,
+  date,
+  timeZone,
+  eveningSortTime,
+  outfit,
+}: {
+  now: Date;
+  date: LocalDate;
+  timeZone: string;
+  eveningSortTime: LocalTime;
+  outfit: DayOutfitForSort;
+}): SortPhase {
+  if (now < sortStart(date, eveningSortTime, timeZone)) return 'day';
+  if (outfit.sortedAt !== null) return 'sorted';
+  if (outfit.status === 'none' || outfit.pieceCount === 0) return 'none';
+  return 'sort';
+}
+
+/** A piece of the outfit being sorted. */
+export interface SortPiece extends Pick<LifecycleState, 'wearCount'> {
+  id: string;
+  slot: Slot;
+  // Wear limit of its type; null for shoes.
+  maxWears: number | null;
+}
+
+/** Each piece's destination, once chosen. A piece without one was not worn. */
+export type SortChoices = Readonly<Record<string, SortDestination>>;
+
+/** At the start of the sort, shoes are already put away (design spec 04). */
+export function initialSortChoices(pieces: readonly Pick<SortPiece, 'id' | 'slot'>[]): SortChoices {
+  return Object.fromEntries(
+    pieces
+      .filter((piece) => piece.slot === 'shoes')
+      .map((piece): [string, SortDestination] => [piece.id, 'stored']),
+  );
+}
+
+/** Releasing on the active destination removes it (SPEC §8.5). */
+export function chooseSort(
+  choices: SortChoices,
+  pieceId: string,
+  destination: SortDestination,
+): SortChoices {
+  const { [pieceId]: current, ...others } = choices;
+  return current === destination ? others : { ...others, [pieceId]: destination };
+}
+
+/** « Ranger le reste »: every piece without a choice is put away. */
+export function putAwayTheRest(choices: SortChoices, pieceIds: readonly string[]): SortChoices {
+  return Object.fromEntries(
+    pieceIds.map((id): [string, SortDestination] => [id, choices[id] ?? 'stored']),
+  );
+}
+
+/** The pieces still without a choice: they will count as not worn. */
+export function unsortedPieces(choices: SortChoices, pieceIds: readonly string[]): string[] {
+  return pieceIds.filter((id) => choices[id] === undefined);
+}
+
+/**
+ * The highlighted option (SPEC §8.5): airing until the wear limit, dirty
+ * after, shoes put away. A probable outfit is not worn yet: today's wear is
+ * counted here, as it will be at « Terminer le tri ».
+ */
+export function recommendedSort(
+  piece: SortPiece,
+  { wornToday, airingEnabled }: { wornToday: boolean; airingEnabled: boolean },
+): SortDestination {
+  // One more wear reaches the limit one wear earlier.
+  const limit = (piece.maxWears ?? Number.POSITIVE_INFINITY) - (wornToday ? 0 : 1);
+  return recommendSort(piece, limit, airingEnabled);
+}
+
+/** « 1 au sale · 1 à aérer · 3 rangées », counted per destination. */
+export function sortSummary(choices: SortChoices): Record<SortDestination, number> {
+  const summary: Record<SortDestination, number> = { dirty: 0, airing: 0, stored: 0 };
+  for (const destination of Object.values(choices)) summary[destination] += 1;
+  return summary;
+}
