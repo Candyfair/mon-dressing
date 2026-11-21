@@ -22,6 +22,14 @@ interface RadialMenuTargetProps {
   children: ReactNode;
 }
 
+/** The radial menu's options, as accessibility actions. */
+export function radialAccessibilityActions(actions: readonly RadialAction[]) {
+  return actions.map(({ id, label, accessibilityLabel }) => ({
+    name: id,
+    label: accessibilityLabel ?? label,
+  }));
+}
+
 /**
  * A piece that opens the radial menu: long press, slide to a disc, release.
  * Moving before the long press leaves the touch to the carousel or the scroll
@@ -96,7 +104,7 @@ export function RadialMenuTarget({
           : {
               accessible: true,
               accessibilityLabel,
-              accessibilityActions: actions.map(({ id, label }) => ({ name: id, label })),
+              accessibilityActions: radialAccessibilityActions(actions),
               onAccessibilityAction: (event: AccessibilityActionEvent) =>
                 onSelect(event.nativeEvent.actionName),
             })}

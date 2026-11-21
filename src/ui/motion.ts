@@ -117,4 +117,23 @@ export const motion = {
     outlineErase: { duration: 300, easing: Easing.in(Easing.quad) },
     outlineFade: { duration: 200, easing: Easing.inOut(Easing.quad) },
   },
+  sort: {
+    // A choice's icon grows past its size (0 → 1.35 at 55 %) and settles.
+    iconPop: { duration: 360, peak: 0.55, overshoot: 1.35 },
+    // « Ranger le reste et terminer » confirmed, paced on the morning's
+    // validation (Candice, 21/11/2026): the pill folds back (`askClose`), the
+    // icons appear one after the other, then a pause...
+    iconStagger: 200,
+    beforeMerge: 150,
+    // ...the wardrobe button dashes into « Terminer le tri » and melts in...
+    merge: { duration: 140, easing: Easing.in(Easing.quad), fadeDelay: 60 },
+    // ...which takes the blow: its left edge is pushed in, its right edge
+    // less, then both spring back like the tab bar's bubble (`bubbleBack`,
+    // `bubbleFront`)...
+    impact: { left: 14, right: 6, duration: 80 },
+    impactSettle: 300,
+    // ...then it reacts as « Je porte cette tenue » does (`release`, `ring`,
+    // `burst`), and the sort ends after a pause.
+    afterValidation: 250,
+  },
 } as const;

@@ -9,9 +9,12 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { LayerSlot, RowSlot, Suggestion } from '../../domain/engine';
+import type { SortChoices } from '../../domain/eveningSort';
 import { loopIndex } from '../../ui/loopIndex';
 import { LoopingCarousel } from '../../ui/LoopingCarousel';
 import { motion } from '../../ui/motion';
+import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import { radialAccessibilityActions, RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { size, spacing } from '../../ui/tokens';
 import { AddLayerButton } from './AddLayerButton';
 import { EmptySlot } from './EmptySlot';
@@ -36,6 +39,7 @@ import {
 } from './outfitChoice';
 import { OutfitPiece } from './OutfitPiece';
 import { pieceDescription } from './pieceDescription';
+import { SortIcon } from './SortIcon';
 import type { TodayPiece } from './useToday';
 
 // The outfit zone of the mockups: 343 × 490 pt, under the header.
@@ -84,8 +88,24 @@ const ONE_PIECE_HEIGHT_RATIO = 1.6;
 // Empty space between two pieces of a row while swiping (Candice, S6).
 const PIECE_GAP = spacing.space16;
 
+// A sort icon against the piece's right shoulder, as the morning badges.
+const SORT_ICON_RIGHT = 1;
+const SORT_ICON_TOP = spacing.space6;
+
 // Leaves the modal time to go before the focus returns to the touched layer.
 const FOCUS_RETURN_DELAY = 150;
+
+/** The evening sort: each piece opens the fan, and shows its choice. */
+export interface OutfitSort {
+  choices: SortChoices;
+  menuFor: (garmentId: string) => {
+    actions: readonly RadialAction[];
+    recommendation?: RadialRecommendation;
+  };
+  onSelect: (garmentId: string, actionId: string) => void;
+  // When a choice's icon appears, after the ones before it (ms).
+  revealDelay?: (garmentId: string) => number;
+}
 
 interface TodayOutfitProps {
   suggestion: Suggestion;
@@ -104,6 +124,8 @@ interface TodayOutfitProps {
   // Where the bottom line of the validation outline is, in the outfit
   // zone's points: the « Portée aujourd’hui » pill sits astride it.
   onOutlineBottom?: (bottom: number) => void;
+  // During the evening sort: no outline and no layer to add.
+  sort?: OutfitSort;
 }
 
 /** The outfit of the day: one column, or layers on the left and a lane. */
@@ -118,6 +140,7 @@ export function TodayOutfit({
   locked = false,
   scale,
   onOutlineBottom,
+  sort,
 }: TodayOutfitProps) {
   const { t } = useTranslation();
   const [swiping, setSwiping] = useState(false);
@@ -132,9 +155,29 @@ export function TodayOutfit({
   const currentPiece = (row: RowSlot) => {
     return pieces.get(currentGarment(choice, suggestion, row) ?? '');
   };
+  // During the sort, only what the screen shows: « Haut : Chemise blanche,
+  // au sale » (Candice, 21/11/2026).
+  const named = (slot: string, piece: TodayPiece): string => {
+    if (!sort) return t('today.piece', { slot, description: pieceDescription(piece, t) });
+    const choice = sort.choices[piece.id];
+    return t('today.piece', {
+      slot,
+      description: choice ? `${piece.label}, ${t(`today.sort.chosen.${choice}`)}` : piece.label,
+    });
+  };
   const describe = (row: RowSlot, slot: string): string => {
     const piece = currentPiece(row);
-    return piece ? t('today.piece', { slot, description: pieceDescription(piece, t) }) : slot;
+    return piece ? named(slot, piece) : slot;
+  };
+  // The fan's options, also offered to screen readers.
+  const sortMenu = (piece: TodayPiece | undefined) => {
+    if (!sort || !piece) return null;
+    const menu = sort.menuFor(piece.id);
+    return {
+      ...menu,
+      accessibilityActions: radialAccessibilityActions(menu.actions),
+      onSelect: (actionId: string) => sort.onSelect(piece.id, actionId),
+    };
   };
 
   // A removed layer has no button left: the focus then stays where it falls.
@@ -183,7 +226,8 @@ export function TodayOutfit({
 
   // The outline goes around the pieces as they stand when the outfit locks,
   // and keeps that place while it is erased.
-  const bounds = piecesBounds(rows, layers.length, places, twoColumns, underDress, scale);
+  const boxes = pieceBoxes(rows, layers.length, places, twoColumns, underDress);
+  const bounds = piecesBounds(boxes, scale);
   const [outlineBounds, setOutlineBounds] = useState(bounds);
   if (locked && !sameBounds(bounds, outlineBounds)) {
     setOutlineBounds(bounds);
@@ -201,26 +245,42 @@ export function TodayOutfit({
         const piece = currentPiece(row);
         if (!piece) return null;
         const frame = COLUMN * scale;
-        return (
+        const menu = sortMenu(piece);
+        const layer = (
           <Pressable
-            key={row}
             ref={(button) => {
               layerButtons.current[row] = button;
             }}
             accessibilityRole={locked ? undefined : 'button'}
-            accessibilityLabel={t('today.piece', {
-              slot: t('today.slots.layer', { number: position + 1 }),
-              description: pieceDescription(piece, t),
-            })}
+            accessibilityLabel={named(t('today.slots.layer', { number: position + 1 }), piece)}
+            accessibilityActions={menu?.accessibilityActions}
+            onAccessibilityAction={
+              menu ? (event) => menu.onSelect(event.nativeEvent.actionName) : undefined
+            }
             onPress={locked ? undefined : () => setOpenLayer(row)}
-            style={[
-              styles.absolute,
-              styles.overPieces,
-              { left: LAYER.left * scale, top: (LAYER.firstTop + position * LAYER.step) * scale },
-            ]}
           >
-            <OutfitPiece piece={piece} frame={frame} />
+            <OutfitPiece piece={piece} frame={frame} sorting={sort !== undefined} />
           </Pressable>
+        );
+        const place = [
+          styles.absolute,
+          styles.overPieces,
+          { left: LAYER.left * scale, top: (LAYER.firstTop + position * LAYER.step) * scale },
+        ];
+        return menu ? (
+          <RadialMenuTarget
+            key={row}
+            actions={menu.actions}
+            recommendation={menu.recommendation}
+            onSelect={menu.onSelect}
+            style={place}
+          >
+            {layer}
+          </RadialMenuTarget>
+        ) : (
+          <View key={row} style={place}>
+            {layer}
+          </View>
         );
       })}
 
@@ -238,6 +298,45 @@ export function TodayOutfit({
         const onePieceCentre = twoColumns
           ? (places.top.frameTop + places.bottom.frameTop + places.bottom.frame) / 2
           : place.frameTop + (place.frame * ONE_PIECE_HEIGHT_RATIO) / 2;
+        const renderPiece = (id: string) => {
+          const piece = pieces.get(id);
+          if (!piece) return null;
+          const onePiece = piece.slot === 'onePiece';
+          const height = (onePiece ? ONE_PIECE_HEIGHT_RATIO : 1) * frame;
+          const centre = onePiece ? onePieceCentre : frameCentre;
+          return (
+            <View style={{ transform: [{ translateY: (centre - bandCentre) * scale }] }}>
+              <OutfitPiece
+                piece={piece}
+                frame={frame}
+                height={height}
+                alignTop={row === 'bottom' || (onePiece && !twoColumns)}
+                sorting={sort !== undefined}
+              />
+            </View>
+          );
+        };
+        const menu = sortMenu(currentPiece(row));
+        const carousel = (
+          <LoopingCarousel
+            items={rowGarments(choice, suggestion, row)}
+            index={choice.index[row]}
+            onIndexChange={(index) => onChoiceChange((current) => moveTo(current, row, index))}
+            renderItem={renderPiece}
+            step={(place.frame + PIECE_GAP) * scale}
+            position={row === 'top' ? topPosition : undefined}
+            height={bandHeight}
+            edgeFade={twoColumns}
+            locked={locked}
+            onSwipeActiveChange={(active) => {
+              setSwiping(active);
+              if (active && row === 'top') setSwipedSuggestion(suggestion);
+            }}
+            accessibilityLabel={describe(row, t(`today.slots.${row}`))}
+            extraActions={menu?.accessibilityActions}
+            onExtraAction={menu?.onSelect}
+          />
+        );
         return (
           <Animated.View
             key={row}
@@ -255,38 +354,22 @@ export function TodayOutfit({
               accessibilityElementsHidden={hiddenByDress}
               importantForAccessibility={hiddenByDress ? 'no-hide-descendants' : 'auto'}
             >
-              <LoopingCarousel
-                items={rowGarments(choice, suggestion, row)}
-                index={choice.index[row]}
-                onIndexChange={(index) => onChoiceChange((current) => moveTo(current, row, index))}
-                renderItem={(id) => {
-                  const piece = pieces.get(id);
-                  if (!piece) return null;
-                  const onePiece = piece.slot === 'onePiece';
-                  const height = (onePiece ? ONE_PIECE_HEIGHT_RATIO : 1) * frame;
-                  const centre = onePiece ? onePieceCentre : frameCentre;
-                  return (
-                    <View style={{ transform: [{ translateY: (centre - bandCentre) * scale }] }}>
-                      <OutfitPiece
-                        piece={piece}
-                        frame={frame}
-                        height={height}
-                        alignTop={row === 'bottom' || (onePiece && !twoColumns)}
-                      />
+              {menu === null ? (
+                carousel
+              ) : (
+                <RadialMenuTarget
+                  actions={menu.actions}
+                  recommendation={menu.recommendation}
+                  onSelect={menu.onSelect}
+                  piece={
+                    <View style={[styles.lifted, { width: columnWidth, height: bandHeight }]}>
+                      {renderPiece(currentGarment(choice, suggestion, row) ?? '')}
                     </View>
-                  );
-                }}
-                step={(place.frame + PIECE_GAP) * scale}
-                position={row === 'top' ? topPosition : undefined}
-                height={bandHeight}
-                edgeFade={twoColumns}
-                locked={locked}
-                onSwipeActiveChange={(active) => {
-                  setSwiping(active);
-                  if (active && row === 'top') setSwipedSuggestion(suggestion);
-                }}
-                accessibilityLabel={describe(row, t(`today.slots.${row}`))}
-              />
+                  }
+                >
+                  {carousel}
+                </RadialMenuTarget>
+              )}
             </Animated.View>
           </Animated.View>
         );
@@ -346,7 +429,7 @@ export function TodayOutfit({
         }
       })}
 
-      {layerToAdd !== null && hasTop && !locked ? (
+      {layerToAdd !== null && hasTop && !locked && !sort ? (
         <View
           style={[
             styles.absolute,
@@ -364,7 +447,37 @@ export function TodayOutfit({
         </View>
       ) : null}
 
-      <LockedOutline bounds={locked ? bounds : outlineBounds} visible={locked} />
+      {/* The sort's choices, above every photo: a long pair of trousers would
+          hide the shoes' (Candice, 21/11/2026). Hidden while a row swipes. */}
+      {sort
+        ? boxes.map((box) => {
+            const piece =
+              typeof box.key === 'number'
+                ? currentPiece(layers[box.key] ?? 'midLayer')
+                : currentPiece(box.key);
+            const choice = piece ? sort.choices[piece.id] : undefined;
+            if (!piece || choice === undefined) return null;
+            return (
+              <View
+                key={`${piece.id}-${choice}`}
+                pointerEvents="none"
+                style={[
+                  styles.absolute,
+                  styles.sortIcons,
+                  {
+                    left: box.right * scale + SORT_ICON_RIGHT - size.sizeBadge,
+                    top: box.top * scale + SORT_ICON_TOP,
+                    opacity: swiping ? 0 : 1,
+                  },
+                ]}
+              >
+                <SortIcon choice={choice} delay={sort.revealDelay?.(piece.id)} />
+              </View>
+            );
+          })
+        : null}
+
+      <LockedOutline bounds={locked ? bounds : outlineBounds} visible={locked && !sort} />
 
       {sheetLayer && sheetGarments.length > 0 ? (
         <LayerSheet
@@ -384,16 +497,24 @@ export function TodayOutfit({
   );
 }
 
-/** The box of the pieces shown, in the outfit zone's points. */
-function piecesBounds(
+interface PieceBox {
+  // The row, or the layer's place in the left column.
+  key: OutfitRow | number;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** The frame of each piece shown, in the outfit zone's unscaled points. */
+function pieceBoxes(
   rows: readonly OutfitRow[],
   layerCount: number,
   places: Record<OutfitRow, RowPlace>,
   twoColumns: boolean,
   underDress: boolean,
-  scale: number,
-): OutlineBounds {
-  const boxes = rows
+): PieceBox[] {
+  const boxes: PieceBox[] = rows
     .filter((row) => !(row === 'bottom' && underDress))
     .map((row) => {
       const place = places[row];
@@ -404,9 +525,10 @@ function piecesBounds(
         const top = twoColumns
           ? (places.top.frameTop + places.bottom.frameTop + places.bottom.frame) / 2 - height / 2
           : place.frameTop;
-        return { left, top, right: left + place.frame, bottom: top + height };
+        return { key: row, left, top, right: left + place.frame, bottom: top + height };
       }
       return {
+        key: row,
         left,
         top: place.frameTop,
         right: left + place.frame,
@@ -415,8 +537,19 @@ function piecesBounds(
     });
   for (let position = 0; position < layerCount; position++) {
     const top = LAYER.firstTop + position * LAYER.step;
-    boxes.push({ left: LAYER.left, top, right: LAYER.left + COLUMN, bottom: top + COLUMN });
+    boxes.push({
+      key: position,
+      left: LAYER.left,
+      top,
+      right: LAYER.left + COLUMN,
+      bottom: top + COLUMN,
+    });
   }
+  return boxes;
+}
+
+/** The box of the pieces shown, in the outfit zone's points. */
+function piecesBounds(boxes: readonly PieceBox[], scale: number): OutlineBounds {
   if (boxes.length === 0) {
     return { x: 0, y: 0, width: OUTFIT_WIDTH * scale, height: OUTFIT_HEIGHT * scale };
   }
@@ -441,7 +574,10 @@ const styles = StyleSheet.create({
   laundry: { justifyContent: 'center' },
   // Trousers and dresses run down over the shoes, not under them.
   overShoes: { zIndex: 1 },
+  // The piece lifted above the radial menu's scrim, as in its row.
+  lifted: { alignItems: 'center', justifyContent: 'center' },
   // Layers and the add button: the right column's pieces slide under them,
   // and a dress's swipe area leaves the button touchable.
   overPieces: { zIndex: 2 },
+  sortIcons: { zIndex: 3 },
 });

@@ -28,11 +28,12 @@ interface OutfitPieceProps {
   frame: number;
   // Taller than wide for a one-piece, which spans the top and the bottom.
   height?: number;
-  // The location badge sits against the right shoulder.
-  showBadge?: boolean;
   // The piece starts at the top of its frame: a skirt's waist sits level with
   // a pair of trousers' (photos are cropped to the garment).
   alignTop?: boolean;
+  // The evening sort hides the morning's badges, which read as a sort already
+  // made (Candice, 21/11/2026); the choice is drawn above the outfit.
+  sorting?: boolean;
 }
 
 /**
@@ -44,8 +45,8 @@ export function OutfitPiece({
   piece,
   frame,
   height = frame,
-  showBadge = true,
   alignTop = false,
+  sorting = false,
 }: OutfitPieceProps) {
   const { colors } = useTheme();
   // Height / width of the photo, known once it is loaded.
@@ -117,9 +118,9 @@ export function OutfitPiece({
           accessible={false}
         />
       )}
-      {(showBadge && badge !== null) || piece.statementPiece ? (
+      {!sorting && (badge !== null || piece.statementPiece) ? (
         <View style={styles.badges}>
-          {showBadge && badge !== null ? (
+          {badge !== null ? (
             <View style={[styles.badge, { backgroundColor: colors.locationTint }]}>
               <Icon name={badge} size={BADGE_ICON} color={colors.locationInk} />
             </View>
