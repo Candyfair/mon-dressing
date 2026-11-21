@@ -265,8 +265,11 @@ releasing on an active status removes it (location → stored, or toIron cleared
   - **safety net:** if no outfit was explicitly validated, the outfit that was displayed when the app was last closed that day ("probable outfit"). Sorting it records it as worn.
   - **no sort** if that outfit had no piece at all or if the app was not opened that day: nothing is recorded as worn.
   - an **incomplete outfit**, validated or probable, is sorted on its pieces alone: the missing piece is not in the wardrobe, so nothing is counted for it.
-- Long press on a piece → menu limited to Favori, Aérer, Au sale, Ranger; recommended option highlighted (airing until the wear limit, dirty after; shoes: put away). Releasing on an active status removes it.
-- "Ranger le reste : N pièces" finishes in one tap; "Terminer le tri" when everything is sorted.
+- Long press on a piece → menu limited to Favori, Aérer, Au sale, Ranger; recommended option highlighted (airing until the wear limit, dirty after; shoes: put away, preselected). Releasing on an active status removes it.
+- A probable outfit's rows stay swipeable during the sort, to put back the piece actually worn; a validated outfit's rows stay locked.
+- An incomplete outfit's empty row offers « Ajouter la pièce portée » (burst add): the piece added joins the outfit and is sorted like the others.
+- The choices stay on screen and are written **only at "Terminer le tri"**, in one transaction: sorted pieces are recorded as worn (a probable outfit becomes the day's validated one), **a piece left unsorted was not worn** (its morning wear is taken back), then each sorted piece moves. Closing the app before that loses the choices and writes nothing.
+- "Ranger le reste : N pièces" puts away every piece without a choice; "Terminer le tri" is active from the start: with unsorted pieces left, its first tap asks in place (« 2 pièces non triées · Non portées ? »), a second tap finishes.
 - **End animation** (played once): pieces fly to the Laundry and Wardrobe tabs, then "Tout est rangé", tomorrow's weather and the **weather mascot (frog)**; the card shows the summary then flips to the **"washes avoided" counter** (pieces aired instead of washed during evening sorts this calendar month), animated increment; "+N" badges on the tabs. Reduced motion: final state directly.
 - No notification by default (opt-in in Settings).
 - If the sort is skipped: items stay `stored` with incremented counters; errors are corrected later from the Wardrobe long press.
@@ -465,7 +468,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 ### §14.1 Open items — do not assume, ask before implementing
 | Item | Resolved when |
 |---|---|
-| Today without shoes (indoor day, §6.3) and "Rotation des tenues" setting (§9.8): not designed | Before S7 / S9 |
+| "Rotation des tenues" setting (§9.8): not designed | Before S9 |
 | Ironing carousel (not designed) | Before S8 |
 | Demo wardrobe content | S10 |
 | "Missing photo" state on cards (Android restore without photos, §11.4) | Before S11 |
@@ -526,6 +529,8 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-21 | Commute icons, date abbreviations and commute accessible names (open, §14.1) | Every mode gets an icon at the app's 1.7 stroke: walking and bike drawn for the app, scooter, car and motorbike from Tabler Icons (MIT), public transport from Lucide `tram-front` (ISC); one icon per day (the first mode), all modes read out. Short date without abbreviation dots (« Sam 21 nov »). The program chip is one button: « Programme du jour : bureau, à vélo », hint « Changer le programme » | Chosen by Candice from a comparison sheet (S7) |
 | 2026-11-21 | A missing silhouette opens burst add with its type preselected; the type sheet lists « Récents » then « Tous les types » | Nothing is preselected. The type sheet always shows « Récents » (a recent type also stays in its section), then every type under « Hauts » (`top`, `midLayer`), « Bas », « Robes et combinaisons », « Vestes et manteaux », « Chaussures », in this order; display only, the slots do not change | Candice found « Bas » at the top of the sheet surprising while looking for « Pantalon »; the most photographed sections come first |
 | 2026-11-21 | Wardrobe pills Hauts, Couches, Bas, Robes, Chaussures (design) | Hauts, Bas, Robes, Pulls et manteaux, Chaussures: the order one dresses; the layers keep one pill | « Couches » alone reads as nappies in French |
+| 2026-11-21 | Today without shoes on an indoor day: to design (open, §14.1) | Nothing specific: the engine proposes no shoes on an indoor day, and the outfit is validated after the in-place confirmation | It reads as an outfit the engine proposed without shoes (Candice, S7) |
+| 2026-11-21 | Evening sort: each piece moved as it is sorted; "Terminer le tri" once everything is sorted; a probable outfit sorted as shown | Choices kept on screen and written at "Terminer le tri"; a piece left unsorted was not worn (in-place confirmation); a probable outfit's rows stay swipeable; « Ajouter la pièce portée » on an empty row | The probable outfit may not have been worn as shown, and a mistake must be fixable before anything is counted (Candice, S7) |
 
 ---
 
