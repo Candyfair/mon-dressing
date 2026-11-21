@@ -90,9 +90,9 @@
     "confirmImpossible": "Validation de la tenue impossible, aucune pièce sélectionnée",
     "confirmAnyway": {
       "missing": "Il manque {{pieces}}",
-      "ask": "Valider quand même ?",
-      "name": "{{missing}} · {{ask}}"
+      "ask": "Valider quand même ?"
     },
+    "askPill": "{{first}} · {{second}}",
     "aPiece": {
       "top": "un haut",
       "bottom": "un bas"
