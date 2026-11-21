@@ -45,7 +45,7 @@ const TABLE: Row[] = [
   },
   {
     label: 'unwear',
-    command: { type: 'unwear', outfitId: 'outfit-1' },
+    command: { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
     from: LOCATIONS,
     to: 'same',
     unwears: true,
@@ -199,7 +199,7 @@ describe('transition events', () => {
   it('takes back a wear with its outfit and the today source', () => {
     const result = transition(
       garment({ wearCount: 3 }),
-      { type: 'unwear', outfitId: 'outfit-1' },
+      { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
       NOW,
     );
 
@@ -210,10 +210,24 @@ describe('transition events', () => {
     });
   });
 
+  it('takes back the wear of a piece left unsorted with the evening sort source', () => {
+    const result = transition(
+      garment({ wearCount: 3 }),
+      { type: 'unwear', outfitId: 'outfit-1', source: 'eveningSort' },
+      NOW,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      patch: { wearCount: 2 },
+      events: [{ type: 'unworn', source: 'eveningSort', outfitId: 'outfit-1' }],
+    });
+  });
+
   it('records a taken-back wear even when the counter is already at 0', () => {
     const result = transition(
       garment({ wearCount: 0 }),
-      { type: 'unwear', outfitId: 'outfit-1' },
+      { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
       NOW,
     );
 
