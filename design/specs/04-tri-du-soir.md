@@ -20,21 +20,23 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - Carte en haut : « Ranger la tenue du jour », « Appui long sur chaque pièce », progression (« 2 pièces triées sur 5 »).
 
 ### Trier une pièce
-- Appui long sur une pièce : éventail limité à Favori, Aérer, Au sale, Ranger, autour du doigt ; glisser vers une option puis relâcher. Relâcher sur un statut déjà actif le retire.
-- Une option « conseillée » est mise en avant (anneau moutarde) : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. C’est une indication, jamais une décision.
-- Favori n’apparaît jamais comme statut sur Aujourd’hui (il reste dans le Dressing).
+- Appui long sur une pièce : éventail limité à Aérer, Au sale, Ranger, autour du doigt ; glisser vers une option puis relâcher. Relâcher sur un statut déjà actif le retire. Favori n’est pas un tri : il n’est pas dans l’éventail et reste dans le Dressing (décision de Candice du 21/11/2026).
+- « Aérer » est proposé tant que l’aération n’a pas été désactivée.
+- Une option « conseillée » est mise en avant (anneau moutarde, « Conseillé : aérer ») : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. C’est une indication, jamais une décision.
+- Une pièce déjà triée : l’éventail met en avant le choix fait (« Sélectionné : au sale »), plus le conseil. Relâcher sur ce choix le retire, et le conseil revient (décision de Candice du 21/11/2026).
+- Pendant le tri, une pièce ne montre que son choix : les badges du matin (aération, étendoir, pièce forte, favori) sont masqués, pour ne pas laisser croire qu’elle est déjà triée (décision de Candice du 21/11/2026).
 - Chaussures : « Ranger » par défaut, déjà choisi à l’entrée du tri.
 - Tenue reprise à la fermeture : ses rangées restent glissables pendant le tri, pour remettre la pièce vraiment portée. Une tenue validée garde ses rangées figées.
 - Tenue incomplète : la rangée vide propose « Ajouter la pièce portée » (ajout en rafale). La pièce ajoutée rejoint la tenue et se trie comme les autres (décision de Candice du 21/11/2026).
-- Le choix apparaît en icône en haut à droite de la pièce ; les pièces triées ne sont pas estompées.
+- Le choix apparaît en icône en haut à droite de la pièce, au-dessus de toutes les photos (un pantalon long ne cache pas l’icône des chaussures) ; les pièces triées ne sont pas estompées.
 - Deux teintes seulement, selon l’issue : linge (`sort-linge`) ou reporté (`sort-reporte`).
-- Bouton « Ranger le reste : N pièces » pour finir d’un coup : il choisit « Ranger » pour chaque pièce sans choix.
+- Bouton rond « Ranger le reste : N pièces », à gauche de « Terminer le tri », tant qu’une pièce n’a pas de choix, aux couleurs de l’icône « Ranger » (`sort-reporte`). Le premier appui l’étire en pastille de la même teinte, sur deux lignes : « Ranger le reste / et terminer ? ». Le second appui choisit « Ranger » pour chaque pièce sans choix et termine le tri, sans passer par « Terminer le tri » : la pastille se replie sur place, les icônes « Ranger » apparaissent sur ces pièces l’une après l’autre (chacune grossit puis se pose), puis l’armoire file d’un coup dans « Terminer le tri » et s’y fond. Le bouton encaisse le choc (il se déforme et rebondit comme la bulle du menu), puis réagit comme à la validation du matin (rebond, anneau, points), et le tri se termine. Le rythme suit celui de la validation du matin. L’envol des pièces viendra ensuite. Mouvement réduit : le tri se termine tout de suite (décision de Candice du 21/11/2026).
 - Les choix restent modifiables à l’écran ; rien n’est enregistré avant « Terminer le tri ». Si l’application est fermée avant, les choix sont perdus (décision de Candice du 21/11/2026).
 - Première fois qu’une pièce peut s’aérer : invite « Aérer plutôt que laver ? » (Activer l’aération / Pas maintenant).
 
 ### Fin du tri
 - « Terminer le tri » est actif dès l’entrée du tri, à la place du bouton « Je porte cette tenue ».
-- Une pièce non triée n’a pas été portée : s’il en reste, le premier appui étire le bouton en pastille (« 2 pièces non triées · Non portées ? »), annoncée, comme la confirmation d’une tenue incomplète ; un second appui termine. Rien n’est compté pour ces pièces, et le port du matin d’une tenue validée est repris.
+- Une pièce non triée n’a pas été portée : s’il en reste, le premier appui étire le bouton en pastille (« 2 pièces non triées · Non portées aujourd’hui ? »), annoncée, comme la confirmation d’une tenue incomplète ; un second appui termine. Rien n’est compté pour ces pièces, et le port du matin d’une tenue validée est repris.
 - Quand tout est trié : « Tout est trié, il reste à valider ».
 - Fin animée, jouée une fois : les pièces s’envolent vers les onglets (Buanderie, Dressing), l’écran se vide, puis « Tout est rangé », la météo de demain (« Demain : 11° → 16°, pluie l’après-midi ») et le personnage météo. La carte affiche d’abord « Tenue rangée », le résumé (« 1 au sale · 1 à aérer · 3 rangées ») et « Modifier », puis se retourne sur « 1 lavage évité » avec le compteur du mois qui s’incrémente (« 6 depuis le début du mois »). Des pastilles « +1 » et « +4 » apparaissent sur les onglets Buanderie et Dressing.
 - État final validé (AA2, AB2) : écran vidé, carte « 1 lavage évité », « Tout est rangé », météo de demain, personnage météo, pastilles sur les onglets. Les maquettes HTML d’AA2 et AB2 jouent l’animation en boucle ; la capture montre l’état final.
@@ -47,7 +49,9 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 
 ## Accessibilité
 
-- Les options de l’éventail sont aussi des actions d’accessibilité sur chaque pièce (« Au sale », « Aérer, conseillé »…).
+- Les options de l’éventail sont aussi des actions d’accessibilité sur chaque pièce (« Au sale », « Aérer, conseillé », « Au sale, sélectionné »…).
+- Pendant le tri, le nom d’une pièce ne dit que ce que l’écran montre : sa place, son nom et son choix (« Haut : Chemise blanche, au sale »). Ni le nombre de ports, ni pièce forte, ni l’aération (décision de Candice du 21/11/2026).
+- Les maquettes X2 et Y2 montrent encore Favori dans l’éventail, et les noms accessibles des écrans ci-dessous le nombre de ports (« porté 4 fois ») : les règles ci-dessus font foi.
 - La progression est annoncée (« 2 pièces triées sur 5 »).
 - Mouvement réduit : pas d’envol, état final directement.
 

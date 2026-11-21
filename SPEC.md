@@ -265,11 +265,12 @@ releasing on an active status removes it (location → stored, or toIron cleared
   - **safety net:** if no outfit was explicitly validated, the outfit that was displayed when the app was last closed that day ("probable outfit"). Sorting it records it as worn.
   - **no sort** if that outfit had no piece at all or if the app was not opened that day: nothing is recorded as worn.
   - an **incomplete outfit**, validated or probable, is sorted on its pieces alone: the missing piece is not in the wardrobe, so nothing is counted for it.
-- Long press on a piece → menu limited to Favori, Aérer, Au sale, Ranger; recommended option highlighted (airing until the wear limit, dirty after; shoes: put away, preselected). Releasing on an active status removes it.
+- Long press on a piece → menu limited to Aérer, Au sale, Ranger (Favori is not a sort: it stays in the Wardrobe); recommended option highlighted (airing until the wear limit, dirty after; shoes: put away, preselected). Once a piece has a choice, the menu highlights that choice instead (« Sélectionné : au sale »); releasing on it removes it and the recommendation comes back. Aérer is offered unless airing is turned off.
+- During the sort, a piece shows only its choice: the morning's badges (location, statement piece) are hidden, and its accessible name says only what the screen shows (« Haut : Chemise blanche, au sale »).
 - A probable outfit's rows stay swipeable during the sort, to put back the piece actually worn; a validated outfit's rows stay locked.
 - An incomplete outfit's empty row offers « Ajouter la pièce portée » (burst add): the piece added joins the outfit and is sorted like the others.
 - The choices stay on screen and are written **only at "Terminer le tri"**, in one transaction: sorted pieces are recorded as worn (a probable outfit becomes the day's validated one), **a piece left unsorted was not worn** (its morning wear is taken back), then each sorted piece moves. Closing the app before that loses the choices and writes nothing.
-- "Ranger le reste : N pièces" puts away every piece without a choice; "Terminer le tri" is active from the start: with unsorted pieces left, its first tap asks in place (« 2 pièces non triées · Non portées ? »), a second tap finishes.
+- Two round buttons where "Je porte cette tenue" stands: "Terminer le tri", and on its left, while pieces have no choice, "Ranger le reste : N pièces" in the colours of the Ranger icon. Both ask in place on a first tap: « Ranger le reste et terminer ? », then it puts away every piece without a choice **and finishes the sort** (the pill folds back, the Ranger icons appear one after the other, the wardrobe button dashes into "Terminer le tri" and melts in, which takes the blow, then reacts as on the morning validation); « 2 pièces non triées · Non portées aujourd’hui ? », then the sort finishes. "Terminer le tri" is active from the start.
 - **End animation** (played once): pieces fly to the Laundry and Wardrobe tabs, then "Tout est rangé", tomorrow's weather and the **weather mascot (frog)**; the card shows the summary then flips to the **"washes avoided" counter** (pieces aired instead of washed during evening sorts this calendar month), animated increment; "+N" badges on the tabs. Reduced motion: final state directly.
 - No notification by default (opt-in in Settings).
 - If the sort is skipped: items stay `stored` with incremented counters; errors are corrected later from the Wardrobe long press.
@@ -291,7 +292,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 |---|---|
 | Swipe | Choose another garment / browse — nothing else. **Every carousel loops**; a single compatible piece bounces back |
 | Tap | See it large / open it (Today: layer sheet; Wardrobe: garment sheet). **Exception: in Laundry, tap selects** |
-| Long press | Act on the garment: radial menu around the finger (press-drag-release). Evening sort: Favori, Aérer, Au sale, Ranger. Wardrobe: Favori, Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser |
+| Long press | Act on the garment: radial menu around the finger (press-drag-release). Evening sort: Aérer, Au sale, Ranger. Wardrobe: Favori, Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser |
 - Recommended option highlighted (mustard ring) — a hint, never a decision.
 - Every gesture has an equivalent **accessibility action** (VoiceOver/TalkBack), e.g. "Pièce suivante" / "Pièce précédente" on each row.
 
@@ -531,6 +532,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-21 | Wardrobe pills Hauts, Couches, Bas, Robes, Chaussures (design) | Hauts, Bas, Robes, Pulls et manteaux, Chaussures: the order one dresses; the layers keep one pill | « Couches » alone reads as nappies in French |
 | 2026-11-21 | Today without shoes on an indoor day: to design (open, §14.1) | Nothing specific: the engine proposes no shoes on an indoor day, and the outfit is validated after the in-place confirmation | It reads as an outfit the engine proposed without shoes (Candice, S7) |
 | 2026-11-21 | Evening sort: each piece moved as it is sorted; "Terminer le tri" once everything is sorted; a probable outfit sorted as shown | Choices kept on screen and written at "Terminer le tri"; a piece left unsorted was not worn (in-place confirmation); a probable outfit's rows stay swipeable; « Ajouter la pièce portée » on an empty row | The probable outfit may not have been worn as shown, and a mistake must be fixable before anything is counted (Candice, S7) |
+| 2026-11-21 | Evening sort fan: Favori, Aérer, Au sale, Ranger, the recommendation always highlighted; morning badges kept; « Ranger le reste » as the round button until all is sorted (design) | Aérer, Au sale, Ranger; the choice made is highlighted (« Sélectionné : au sale ») instead of the recommendation; only the choice shows on a piece, and its accessible name says nothing more; « Ranger le reste » is a second round button, in the Ranger colours, asking « Ranger le reste et terminer ? » and finishing the sort | Favori is not a sort, and the favourite and statement badges read as a sort already made; the action colour belongs to « Terminer le tri »; putting the rest away saves a tap (Candice, S7) |
 
 ---
 
