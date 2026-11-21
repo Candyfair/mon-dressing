@@ -11,7 +11,15 @@ import { garmentEvents, garments, outfitItems, outfits } from '../schema';
 import { createTestDb, type TestDb } from '../testing/createTestDb';
 import { loadEngineGarments } from './engineInputs';
 import { applyLifecycle, insertGarment } from './garmentLifecycle';
-import { saveProbableOutfit, todayOutfit, undoValidation, validateOutfit } from './outfits';
+import {
+  daySort,
+  finishSort,
+  saveProbableOutfit,
+  todayOutfit,
+  undoValidation,
+  validateOutfit,
+  washesAvoidedThisMonth,
+} from './outfits';
 import { getActiveWardrobe } from './wardrobes';
 
 const T0 = new Date('2026-11-19T07:00:00.000Z');
@@ -242,5 +250,207 @@ describe('saveProbableOutfit', () => {
     saveProbableOutfit(db, { ...day, selection: { top: 'shirt', bottom: 'jeans' } }, deps(LATER));
 
     expect(outfitRows(db).map((row) => row.status)).toEqual(['validated']);
+  });
+});
+
+function location(db: TestDb, id: string) {
+  return db.select().from(garments).where(eq(garments.id, id)).get()?.location;
+}
+
+function itemsOf(db: TestDb) {
+  return db
+    .select()
+    .from(outfitItems)
+    .all()
+    .map((item) => item.garmentId)
+    .sort();
+}
+
+const EVENING = new Date('2026-11-19T19:30:00.000Z');
+
+describe('daySort', () => {
+  it('reads the validated outfit, else the probable one', () => {
+    const { db, wardrobeId } = setup();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    expect(daySort(db, wardrobeId, DATE)).toEqual({ status: 'none' });
+
+    saveProbableOutfit(db, { ...day, selection: { top: 'tee' } }, deps(T0));
+    expect(daySort(db, wardrobeId, DATE)).toMatchObject({
+      status: 'probable',
+      selection: { top: 'tee' },
+      sortedAt: null,
+    });
+
+    validateOutfit(db, { ...day, selection: { top: 'shirt', bottom: 'jeans' } }, deps(LATER));
+    expect(daySort(db, wardrobeId, DATE)).toMatchObject({
+      status: 'validated',
+      selection: { top: 'shirt', bottom: 'jeans' },
+    });
+
+    // Undone: the probable outfit kept when the app went away is back.
+    undoValidation(db, wardrobeId, DATE, deps(LATER));
+    expect(daySort(db, wardrobeId, DATE)).toMatchObject({ status: 'probable' });
+  });
+});
+
+describe('finishSort', () => {
+  it('moves the sorted pieces and takes back the wear of a piece left unsorted', () => {
+    const { db, wardrobeId } = setup();
+    const selection = { top: 'tee', bottom: 'jeans', shoes: 'sneakers' };
+    validateOutfit(db, { wardrobeId, date: DATE, context: CONTEXT, selection }, deps(T0));
+
+    expect(
+      finishSort(
+        db,
+        {
+          wardrobeId,
+          date: DATE,
+          selection,
+          choices: { tee: 'dirty', sneakers: 'stored' },
+          favorites: { sneakers: true },
+        },
+        deps(EVENING),
+      ),
+    ).toEqual({ ok: true });
+
+    expect(location(db, 'tee')).toBe('dirty');
+    expect(wearCount(db, 'tee')).toBe(1);
+    // The jeans were not sorted, so not worn.
+    expect(location(db, 'jeans')).toBe('stored');
+    expect(wearCount(db, 'jeans')).toBe(0);
+    expect(events(db, 'jeans')).toEqual([
+      ['worn', 'today'],
+      ['unworn', 'eveningSort'],
+    ]);
+    expect(itemsOf(db)).toEqual(['sneakers', 'tee']);
+    expect(db.select().from(garments).where(eq(garments.id, 'sneakers')).get()?.isFavorite).toBe(
+      true,
+    );
+    expect(daySort(db, wardrobeId, DATE)).toMatchObject({ status: 'validated', sortedAt: EVENING });
+  });
+
+  it('wears a probable outfit as it was at the end, rows changed and a piece added', () => {
+    const { db, wardrobeId } = setup();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    saveProbableOutfit(db, { ...day, selection: { top: 'tee', shoes: 'sneakers' } }, deps(T0));
+
+    // The shirt was worn instead of the tee; the jeans were added in the evening.
+    const result = finishSort(
+      db,
+      {
+        wardrobeId,
+        date: DATE,
+        selection: { top: 'shirt', bottom: 'jeans', shoes: 'sneakers' },
+        choices: { shirt: 'airing', jeans: 'stored' },
+        favorites: {},
+      },
+      deps(EVENING),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(outfitRows(db)).toEqual([
+      expect.objectContaining({
+        status: 'validated',
+        validatedAt: EVENING,
+        sortedAt: EVENING,
+        activity: 'office',
+      }),
+    ]);
+    expect(itemsOf(db)).toEqual(['jeans', 'shirt']);
+    expect(events(db, 'shirt')).toEqual([
+      ['worn', 'eveningSort'],
+      ['locationChanged', 'eveningSort'],
+    ]);
+    expect(location(db, 'shirt')).toBe('airing');
+    expect(wearCount(db, 'jeans')).toBe(1);
+    // Neither the tee nor the shoes, left unsorted, were worn.
+    expect(wearCount(db, 'tee')).toBe(0);
+    expect(wearCount(db, 'sneakers')).toBe(0);
+  });
+
+  it('sorts a probable outfit with nothing worn without validating it', () => {
+    const { db, wardrobeId } = setup();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    saveProbableOutfit(db, { ...day, selection: { top: 'tee' } }, deps(T0));
+
+    finishSort(
+      db,
+      { wardrobeId, date: DATE, selection: { top: 'tee' }, choices: {}, favorites: {} },
+      deps(EVENING),
+    );
+
+    expect(outfitRows(db)).toEqual([
+      expect.objectContaining({ status: 'probable', validatedAt: null, sortedAt: EVENING }),
+    ]);
+    expect(wearCount(db, 'tee')).toBe(0);
+  });
+
+  it('is refused without an outfit, a second time, and writes nothing when a move is refused', () => {
+    const { db, wardrobeId } = setup();
+    const sort = (choices: Record<string, 'airing' | 'dirty' | 'stored'>) =>
+      finishSort(
+        db,
+        {
+          wardrobeId,
+          date: DATE,
+          selection: { top: 'tee', shoes: 'sneakers' },
+          choices,
+          favorites: {},
+        },
+        deps(EVENING),
+      );
+    expect(sort({ tee: 'dirty' })).toEqual({ ok: false, reason: 'nothingToSort' });
+
+    validateOutfit(
+      db,
+      { wardrobeId, date: DATE, context: CONTEXT, selection: { top: 'tee', shoes: 'sneakers' } },
+      deps(T0),
+    );
+    // Shoes are never sent to the laundry: the whole sort is rolled back.
+    expect(sort({ tee: 'dirty', sneakers: 'dirty' })).toMatchObject({
+      ok: false,
+      reason: 'notAllowed',
+    });
+    expect(location(db, 'tee')).toBe('stored');
+    expect(itemsOf(db)).toEqual(['sneakers', 'tee']);
+    expect(daySort(db, wardrobeId, DATE)).toMatchObject({ sortedAt: null });
+
+    expect(sort({ tee: 'dirty' })).toEqual({ ok: true });
+    expect(sort({ tee: 'dirty' })).toEqual({ ok: false, reason: 'alreadySorted' });
+  });
+});
+
+describe('washesAvoidedThisMonth', () => {
+  it('counts the pieces aired at an evening sort since the start of the month', () => {
+    const { db, wardrobeId } = setup();
+    const paris = 'Europe/Paris';
+    // An airing from the Wardrobe does not count.
+    applyLifecycle(
+      db,
+      [{ garmentId: 'jeans', command: { type: 'setStatus', status: 'airing' } }],
+      deps(T0),
+    );
+    validateOutfit(
+      db,
+      { wardrobeId, date: DATE, context: CONTEXT, selection: { top: 'tee', bottom: 'jeans' } },
+      deps(T0),
+    );
+    finishSort(
+      db,
+      {
+        wardrobeId,
+        date: DATE,
+        selection: { top: 'tee', bottom: 'jeans' },
+        choices: { tee: 'airing', jeans: 'dirty' },
+        favorites: {},
+      },
+      deps(EVENING),
+    );
+
+    expect(washesAvoidedThisMonth(db, wardrobeId, EVENING, paris)).toBe(1);
+    // A new month starts again from zero, at midnight in Paris.
+    expect(
+      washesAvoidedThisMonth(db, wardrobeId, new Date('2026-11-30T23:00:00.000Z'), paris),
+    ).toBe(0);
   });
 });
