@@ -251,6 +251,22 @@ describe('saveProbableOutfit', () => {
 
     expect(outfitRows(db).map((row) => row.status)).toEqual(['validated']);
   });
+
+  it('changes nothing once the probable outfit is sorted', () => {
+    const { db, wardrobeId } = setup();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    saveProbableOutfit(db, { ...day, selection: { top: 'tee' } }, deps(T0));
+    // Nothing sorted: nothing was worn, the probable row is only marked sorted.
+    finishSort(db, { ...day, selection: { top: 'tee' }, choices: {}, favorites: {} }, deps(LATER));
+
+    saveProbableOutfit(db, { ...day, selection: null }, deps(LATER));
+    saveProbableOutfit(db, { ...day, selection: { top: 'shirt' } }, deps(LATER));
+
+    expect(outfitRows(db)).toEqual([
+      expect.objectContaining({ status: 'probable', sortedAt: LATER }),
+    ]);
+    expect(itemsOf(db)).toEqual(['tee']);
+  });
 });
 
 function location(db: TestDb, id: string) {
