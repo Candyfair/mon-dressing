@@ -19,6 +19,7 @@ import { motion } from '../../ui/motion';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size } from '../../ui/tokens';
 import { AskLabel, AskMeasure, MEASURE_ROOM, PILL_LABEL_LEFT, useConfirmAsk } from './ConfirmAsk';
+import { joinList } from './joinList';
 import type { RequiredPiece } from './outfitChoice';
 import { ValidationBurst } from './ValidationBurst';
 
@@ -118,7 +119,17 @@ export function ConfirmOutfitButton({
   const fill = useSharedValue(empty ? 0 : 1);
 
   // The confirmation of an incomplete outfit.
-  const ask = useConfirmAsk({ missing, empty, reducedMotion, room });
+  const pieces = joinList(
+    missing.map((piece) => t(`today.aPiece.${piece}`)),
+    t('today.and'),
+  );
+  const ask = useConfirmAsk({
+    first: t('today.confirmAnyway.missing', { pieces }),
+    second: t('today.confirmAnyway.ask'),
+    resetKey: `${missing.join()}|${empty}`,
+    reducedMotion,
+    room,
+  });
   // Only these go to the UI thread, not the whole object.
   const { progress: askProgress, opacity: askOpacity, width: askWidth } = ask;
 
@@ -311,7 +322,7 @@ export function ConfirmOutfitButton({
         ? ask.name
         : missing.length === 0
           ? t('today.confirm')
-          : t('today.confirmIncomplete', { pieces: ask.pieces });
+          : t('today.confirmIncomplete', { pieces });
 
   const bounce = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   // The pill rises and slides to its centre with its stretch.

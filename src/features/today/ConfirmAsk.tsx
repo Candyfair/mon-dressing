@@ -14,10 +14,8 @@ import Animated, {
 import { motion } from '../../ui/motion';
 import { useTheme } from '../../ui/theme';
 import { size } from '../../ui/tokens';
-import { joinList } from './joinList';
-import type { RequiredPiece } from './outfitChoice';
 
-// The labels of the pills (« Portée aujourd’hui », the confirmation) start
+// The labels of the pills (« Portée aujourd’hui », the confirmations) start
 // this far from their left edge; the confirmation's stops a few points
 // before the check's round button.
 export const PILL_LABEL_LEFT = 18;
@@ -30,7 +28,7 @@ export const MEASURE_ROOM = 480;
 const { validation } = motion;
 const instant = { duration: 0 };
 
-type Widths = { line: number; missing: number; action: number };
+type Widths = { line: number; first: number; second: number };
 
 export interface ConfirmAsk {
   // The pill is open, for the button's name.
@@ -44,12 +42,11 @@ export interface ConfirmAsk {
   progress: SharedValue<number>;
   labelProgress: SharedValue<number>;
   opacity: SharedValue<number>;
-  // « il manque un bas », what the button says on an incomplete outfit.
-  pieces: string;
   // « Il manque un bas · Valider quand même ? », also announced.
   name: string;
-  missingText: string;
-  actionText: string;
+  // Its two parts, one per line when the room is short.
+  first: string;
+  second: string;
   // The pill's width, and its label's, on one line when the room allows it.
   width: number;
   textWidth: number;
@@ -58,19 +55,23 @@ export interface ConfirmAsk {
 }
 
 /**
- * The confirmation of an incomplete outfit (design spec 01, « Validation de
- * la tenue »): a first tap stretches the button into « Il manque un bas ·
- * Valider quand même ? », announced; it folds back after a while, or when
- * what is missing changes.
+ * A confirmation in place (design spec 01, « Validation de la tenue »): a
+ * first tap stretches the button into a pill of two parts, such as « Il
+ * manque un bas · Valider quand même ? », announced; it folds back after a
+ * while, or when what it asks about changes.
  */
 export function useConfirmAsk({
-  missing,
-  empty,
+  first,
+  second,
+  resetKey,
   reducedMotion,
   room,
 }: {
-  missing: readonly RequiredPiece[];
-  empty: boolean;
+  // What the pill says, and what it asks.
+  first: string;
+  second: string;
+  // When it changes, the question no longer holds: the pill folds back.
+  resetKey: string;
   reducedMotion: boolean;
   // How wide the pill may grow from the button's right edge (pt).
   room: number;
@@ -83,21 +84,15 @@ export function useConfirmAsk({
   const askingNow = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pieces = joinList(
-    missing.map((piece) => t(`today.aPiece.${piece}`)),
-    t('today.and'),
-  );
-  const missingText = t('today.confirmAnyway.missing', { pieces });
-  const actionText = t('today.confirmAnyway.ask');
-  const name = t('today.confirmAnyway.name', { missing: missingText, ask: actionText });
+  const name = t('today.askPill', { first, second });
 
-  const [widths, setWidths] = useState<Widths>({ line: 0, missing: 0, action: 0 });
+  const [widths, setWidths] = useState<Widths>({ line: 0, first: 0, second: 0 });
   const measure = (key: keyof Widths, width: number) =>
     setWidths((current) =>
       current[key] === Math.ceil(width) ? current : { ...current, [key]: Math.ceil(width) },
     );
   const oneLine = PILL_LABEL_LEFT + widths.line + ENDS <= room;
-  const textWidth = oneLine ? widths.line : Math.max(widths.missing, widths.action);
+  const textWidth = oneLine ? widths.line : Math.max(widths.first, widths.second);
   const width = Math.min(room, PILL_LABEL_LEFT + textWidth + ENDS);
 
   const move = (toOpen: boolean) => {
@@ -144,13 +139,11 @@ export function useConfirmAsk({
     },
     [],
   );
-  // What the outfit lacks changed: the question no longer holds.
-  const missingKey = missing.join();
   useEffect(() => {
     close();
-    // Runs when what is missing changes only.
+    // Runs when what the pill asks about changes only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missingKey, empty]);
+  }, [resetKey]);
 
   return {
     asking,
@@ -160,10 +153,9 @@ export function useConfirmAsk({
     progress,
     labelProgress,
     opacity,
-    pieces,
     name,
-    missingText,
-    actionText,
+    first,
+    second,
     width,
     textWidth,
     oneLine,
@@ -191,10 +183,10 @@ export function AskLabel({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextS
       ) : (
         <>
           <Text numberOfLines={1} style={text}>
-            {ask.missingText}
+            {ask.first}
           </Text>
           <Text numberOfLines={1} style={text}>
-            {ask.actionText}
+            {ask.second}
           </Text>
         </>
       )}
@@ -209,8 +201,8 @@ export function AskLabel({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextS
 export function AskMeasure({ ask, textStyle }: { ask: ConfirmAsk; textStyle: TextStyle }) {
   const lines = [
     ['line', ask.name],
-    ['missing', ask.missingText],
-    ['action', ask.actionText],
+    ['first', ask.first],
+    ['second', ask.second],
   ] as const;
   return (
     <View
