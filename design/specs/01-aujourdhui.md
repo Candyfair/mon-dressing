@@ -94,7 +94,7 @@ Décisions de design du 19/11/2026. Le comportement (tenue figée pour la journ�
 
 - Fournisseur météo (seule la ville est envoyée) et attribution à afficher dans « Données météo ».
 - ~~Règle exacte d’adéquation météo~~ : tranchée le 15/11/2026, voir `SPEC.md` §6.3.
-- Écran sans chaussures (journée de télétravail à l’intérieur, `SPEC.md` §6.3) : à dessiner avant S7.
+- Écran sans chaussures (journée de télétravail à l’intérieur, `SPEC.md` §6.3) : rien de particulier, c’est une tenue que le moteur propose sans chaussures ; elle se valide après la confirmation (décision de Candice du 21/11/2026).
 
 ## Écrans validés
 

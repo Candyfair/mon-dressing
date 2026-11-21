@@ -23,14 +23,19 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - Appui long sur une pièce : éventail limité à Favori, Aérer, Au sale, Ranger, autour du doigt ; glisser vers une option puis relâcher. Relâcher sur un statut déjà actif le retire.
 - Une option « conseillée » est mise en avant (anneau moutarde) : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. C’est une indication, jamais une décision.
 - Favori n’apparaît jamais comme statut sur Aujourd’hui (il reste dans le Dressing).
-- Chaussures : « Ranger » par défaut.
+- Chaussures : « Ranger » par défaut, déjà choisi à l’entrée du tri.
+- Tenue reprise à la fermeture : ses rangées restent glissables pendant le tri, pour remettre la pièce vraiment portée. Une tenue validée garde ses rangées figées.
+- Tenue incomplète : la rangée vide propose « Ajouter la pièce portée » (ajout en rafale). La pièce ajoutée rejoint la tenue et se trie comme les autres (décision de Candice du 21/11/2026).
 - Le choix apparaît en icône en haut à droite de la pièce ; les pièces triées ne sont pas estompées.
 - Deux teintes seulement, selon l’issue : linge (`sort-linge`) ou reporté (`sort-reporte`).
-- Bouton « Ranger le reste : N pièces » pour finir d’un coup.
+- Bouton « Ranger le reste : N pièces » pour finir d’un coup : il choisit « Ranger » pour chaque pièce sans choix.
+- Les choix restent modifiables à l’écran ; rien n’est enregistré avant « Terminer le tri ». Si l’application est fermée avant, les choix sont perdus (décision de Candice du 21/11/2026).
 - Première fois qu’une pièce peut s’aérer : invite « Aérer plutôt que laver ? » (Activer l’aération / Pas maintenant).
 
 ### Fin du tri
-- Quand tout est trié : « Tout est trié, il reste à valider » et bouton « Terminer le tri ».
+- « Terminer le tri » est actif dès l’entrée du tri, à la place du bouton « Je porte cette tenue ».
+- Une pièce non triée n’a pas été portée : s’il en reste, le premier appui étire le bouton en pastille (« 2 pièces non triées · Non portées ? »), annoncée, comme la confirmation d’une tenue incomplète ; un second appui termine. Rien n’est compté pour ces pièces, et le port du matin d’une tenue validée est repris.
+- Quand tout est trié : « Tout est trié, il reste à valider ».
 - Fin animée, jouée une fois : les pièces s’envolent vers les onglets (Buanderie, Dressing), l’écran se vide, puis « Tout est rangé », la météo de demain (« Demain : 11° → 16°, pluie l’après-midi ») et le personnage météo. La carte affiche d’abord « Tenue rangée », le résumé (« 1 au sale · 1 à aérer · 3 rangées ») et « Modifier », puis se retourne sur « 1 lavage évité » avec le compteur du mois qui s’incrémente (« 6 depuis le début du mois »). Des pastilles « +1 » et « +4 » apparaissent sur les onglets Buanderie et Dressing.
 - État final validé (AA2, AB2) : écran vidé, carte « 1 lavage évité », « Tout est rangé », météo de demain, personnage météo, pastilles sur les onglets. Les maquettes HTML d’AA2 et AB2 jouent l’animation en boucle ; la capture montre l’état final.
 - La tenue portée perd ses icônes de tri (sauf favori) ; le nombre de ports est conservé.
