@@ -1,13 +1,15 @@
-// Today's outfit: validation (« Je porte cette tenue »), its undo, and the
-// probable outfit kept as the evening safety net (SPEC §7, §8.5). The wears
-// go through the lifecycle in the same transaction as the outfit rows.
-import { and, eq, TransactionRollbackError } from 'drizzle-orm';
+// Today's outfit: validation (« Je porte cette tenue »), its undo, the
+// probable outfit kept as the evening safety net, and the evening sort
+// (SPEC §7, §8.5). The wears and moves go through the lifecycle in the same
+// transaction as the outfit rows.
+import { and, eq, gte, inArray, TransactionRollbackError } from 'drizzle-orm';
 
 import type { OutfitSelection } from '../../domain/engine';
+import type { SortChoices } from '../../domain/eveningSort';
 import type { LifecycleCommand } from '../../domain/lifecycle';
-import type { LocalDate } from '../../domain/time';
+import { type LocalDate, localDate, zonedInstant } from '../../domain/time';
 import { type DayContext, type OutfitStatus, SLOTS } from '../../domain/types';
-import { outfitItems, outfits } from '../schema';
+import { garmentEvents, garments, outfitItems, outfits } from '../schema';
 import type { SyncDatabase } from '../types';
 import { type ApplyLifecycleResult, applyLifecycleIn } from './garmentLifecycle';
 
@@ -222,4 +224,159 @@ export function saveProbableOutfit(
     }
     writeOutfit(tx, { ...outfit, selection }, 'probable', null, deps);
   });
+}
+
+/** The day's outfit for the evening sort: validated, else probable. */
+export type DaySort =
+  | { status: 'none' }
+  | {
+      status: 'validated' | 'probable';
+      id: string;
+      selection: OutfitSelection;
+      sortedAt: Date | null;
+    };
+
+export function daySort(db: SyncDatabase, wardrobeId: string, date: LocalDate): DaySort {
+  const validated = findOutfit(db, wardrobeId, date, 'validated');
+  const row =
+    validated && validated.validatedAt !== null
+      ? validated
+      : findOutfit(db, wardrobeId, date, 'probable');
+  if (!row) return { status: 'none' };
+  return {
+    status: row.status,
+    id: row.id,
+    selection: selectionOf(db, row.id),
+    sortedAt: row.sortedAt,
+  };
+}
+
+export interface FinishedSort {
+  wardrobeId: string;
+  date: LocalDate;
+  // The outfit as shown at the end: a probable outfit's rows may have
+  // changed, and a piece added in the evening may have joined it.
+  selection: OutfitSelection;
+  // A piece without a destination was not worn.
+  choices: SortChoices;
+  // Favourites changed during the sort.
+  favorites: Readonly<Record<string, boolean>>;
+}
+
+export type FinishSortResult =
+  ApplyLifecycleResult | { ok: false; reason: 'nothingToSort' | 'alreadySorted' };
+
+/**
+ * « Terminer le tri » (SPEC §8.5), all or nothing. The outfit keeps only the
+ * pieces sorted, which were worn: a probable outfit becomes the day's
+ * validated one and its pieces are worn; a validated piece left unsorted has
+ * its wear taken back. Then each worn piece moves, and the day is sorted.
+ */
+export function finishSort(
+  db: SyncDatabase,
+  { wardrobeId, date, selection, choices, favorites }: FinishedSort,
+  deps: OutfitDeps,
+): FinishSortResult {
+  return withLifecycle<FinishSortResult>(db, (tx) => {
+    const day = daySort(tx, wardrobeId, date);
+    if (day.status === 'none') return { ok: false, reason: 'nothingToSort' };
+    if (day.sortedAt !== null) return { ok: false, reason: 'alreadySorted' };
+
+    const worn: OutfitSelection = {};
+    for (const slot of SLOTS) {
+      const garmentId = selection[slot];
+      if (garmentId !== undefined && choices[garmentId] !== undefined) worn[slot] = garmentId;
+    }
+    const wornIds = garmentIds(worn);
+    const wasWorn = day.status === 'validated' ? garmentIds(day.selection) : [];
+
+    let id = day.id;
+    if (day.status === 'probable' && wornIds.length > 0) {
+      const row = tx.select().from(outfits).where(eq(outfits.id, day.id)).get();
+      if (!row) return { ok: false, reason: 'nothingToSort' };
+      const context: DayContext = {
+        activity: row.activity,
+        commuteModes: row.commuteModes,
+        occasion: row.occasion,
+      };
+      id = writeOutfit(
+        tx,
+        { wardrobeId, date, context, selection: worn },
+        'validated',
+        deps.now,
+        deps,
+      );
+      tx.delete(outfits).where(eq(outfits.id, day.id)).run();
+    } else if (day.status === 'validated') {
+      tx.delete(outfitItems).where(eq(outfitItems.outfitId, id)).run();
+      const items = SLOTS.flatMap((slot) => {
+        const garmentId = worn[slot];
+        return garmentId === undefined ? [] : [{ outfitId: id, slot, garmentId }];
+      });
+      if (items.length > 0) tx.insert(outfitItems).values(items).run();
+    }
+
+    const result = applyLifecycleIn(
+      tx,
+      [
+        ...wasWorn
+          .filter((garmentId) => !wornIds.includes(garmentId))
+          .map((garmentId) => ({
+            garmentId,
+            command: { type: 'unwear', outfitId: id, source: 'eveningSort' } as const,
+          })),
+        ...wornIds
+          .filter((garmentId) => !wasWorn.includes(garmentId))
+          .map((garmentId) => ({
+            garmentId,
+            command: { type: 'wear', outfitId: id, source: 'eveningSort' } as const,
+          })),
+        ...wornIds.map((garmentId) => ({
+          garmentId,
+          command: { type: 'sort', to: choices[garmentId], outfitId: id } as const,
+        })),
+      ],
+      deps,
+    );
+    if (!result.ok) return result;
+
+    for (const [garmentId, isFavorite] of Object.entries(favorites)) {
+      tx.update(garments)
+        .set({ isFavorite, updatedAt: deps.now })
+        .where(eq(garments.id, garmentId))
+        .run();
+    }
+    tx.update(outfits).set({ sortedAt: deps.now }).where(eq(outfits.id, id)).run();
+    return { ok: true };
+  });
+}
+
+/**
+ * « N lavages évités » (SPEC §8.5): pieces aired at an evening sort since the
+ * start of the calendar month, in the wardrobe's time zone.
+ */
+export function washesAvoidedThisMonth(
+  db: SyncDatabase,
+  wardrobeId: string,
+  now: Date,
+  timeZone: string,
+): number {
+  const monthStart = zonedInstant(`${localDate(now, timeZone).slice(0, 8)}01`, '00:00', timeZone);
+  const wardrobeGarments = db
+    .select({ id: garments.id })
+    .from(garments)
+    .where(eq(garments.wardrobeId, wardrobeId));
+  return db
+    .select({ id: garmentEvents.id })
+    .from(garmentEvents)
+    .where(
+      and(
+        eq(garmentEvents.type, 'locationChanged'),
+        eq(garmentEvents.source, 'eveningSort'),
+        eq(garmentEvents.toLocation, 'airing'),
+        gte(garmentEvents.occurredAt, monthStart),
+        inArray(garmentEvents.garmentId, wardrobeGarments),
+      ),
+    )
+    .all().length;
 }
