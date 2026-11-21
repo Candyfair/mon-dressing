@@ -183,7 +183,7 @@ export function undoValidation(
       return { ok: false, reason: 'alreadySorted' };
     }
     tx.update(outfits).set({ validatedAt: null }).where(eq(outfits.id, row.id)).run();
-    const command: LifecycleCommand = { type: 'unwear', outfitId: row.id };
+    const command: LifecycleCommand = { type: 'unwear', outfitId: row.id, source: 'today' };
     return applyLifecycleIn(
       tx,
       garmentIds(selectionOf(tx, row.id)).map((garmentId) => ({ garmentId, command })),

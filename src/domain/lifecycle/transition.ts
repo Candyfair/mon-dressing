@@ -148,10 +148,9 @@ function breaksShoeRule(garment: LifecycleGarment, target: Target): boolean {
 function sourceOf(command: LifecycleCommand): EventSource {
   switch (command.type) {
     case 'wear':
+    case 'unwear':
     case 'markDry':
       return command.source;
-    case 'unwear':
-      return 'today';
     case 'sort':
       return 'eveningSort';
     case 'washDone':
