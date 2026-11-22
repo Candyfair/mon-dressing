@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
-import { daySort, finishSort } from '../../db/repositories/outfits';
+import { daySort, finishSort, washesAvoidedThisMonth } from '../../db/repositories/outfits';
 import type { OutfitSelection } from '../../domain/engine';
 import {
   chooseSort,
@@ -23,6 +23,9 @@ import { SLOTS } from '../../domain/types';
 import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
 import type { useToday } from './useToday';
 
+// The sort time of the « Soir » development tool: from midnight.
+const DEV_SORT_TIME = '00:00';
+
 // setTimeout keeps its delay in 32 bits: longer waits fire at once.
 const MAX_WAIT = 2 ** 31 - 1;
 
@@ -38,12 +41,17 @@ function piecesOf(selection: OutfitSelection): string[] {
  * the day's validated or probable outfit is sorted on screen; nothing is
  * written before « Terminer le tri », and closing the app loses the choices.
  */
-export function useEveningSort(today: ReturnType<typeof useToday>) {
+export function useEveningSort(
+  today: ReturnType<typeof useToday>,
+  // Development only: the sort starts at once, whatever the time.
+  devEvening = false,
+) {
   const { t } = useTranslation();
   const { date, wardrobe, settings, pieces, outfit } = today;
+  const eveningSortTime = devEvening ? DEV_SORT_TIME : settings.eveningSortTime;
   const start = useMemo(
-    () => sortStart(date, settings.eveningSortTime, wardrobe.timeZone),
-    [date, settings.eveningSortTime, wardrobe.timeZone],
+    () => sortStart(date, eveningSortTime, wardrobe.timeZone),
+    [date, eveningSortTime, wardrobe.timeZone],
   );
 
   // The day's outfit to sort, read again on focus, at the sort time, after a
@@ -88,7 +96,7 @@ export function useEveningSort(today: ReturnType<typeof useToday>) {
     now,
     date,
     timeZone: wardrobe.timeZone,
-    eveningSortTime: settings.eveningSortTime,
+    eveningSortTime,
     outfit: {
       status: day.status,
       pieceCount: dayPieces.length,
@@ -242,6 +250,36 @@ export function useEveningSort(today: ReturnType<typeof useToday>) {
     ),
   );
 
+  // « N lavages évités » this month, read once sorted.
+  const sortedAt = day.status === 'none' ? null : (day.sortedAt?.getTime() ?? null);
+  const washesThisMonth = useMemo(
+    () =>
+      sortedAt === null
+        ? 0
+        : washesAvoidedThisMonth(db, wardrobe.id, new Date(sortedAt), wardrobe.timeZone),
+    [sortedAt, wardrobe.id, wardrobe.timeZone],
+  );
+
+  /**
+   * What the card will say once `finalChoices` are written, read before
+   * writing them: the end animation starts at once, and the writing follows.
+   */
+  const outcome = (finalChoices: SortChoices = choices) => {
+    const worn = Object.fromEntries(
+      ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])),
+    );
+    const sorted = sortSummary(worn);
+    return {
+      summary: sorted,
+      total: Object.keys(worn).length,
+      washes: {
+        today: sorted.airing,
+        month:
+          washesAvoidedThisMonth(db, wardrobe.id, new Date(), wardrobe.timeZone) + sorted.airing,
+      },
+    };
+  };
+
   /** Reads the day's outfit again, after a change made elsewhere. */
   const reload = () => {
     readAgain();
@@ -265,5 +303,7 @@ export function useEveningSort(today: ReturnType<typeof useToday>) {
     finish,
     summary,
     sortedTotal: sortedPieces.length,
+    washesThisMonth,
+    outcome,
   };
 }

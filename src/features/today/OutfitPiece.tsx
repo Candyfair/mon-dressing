@@ -114,6 +114,8 @@ export function OutfitPiece({
           style={StyleSheet.absoluteFill}
           contentFit="contain"
           contentPosition={alignTop ? 'top center' : 'center'}
+          // Kept decoded: the sort's flying copies show at once, without a flash.
+          cachePolicy="memory"
           onLoad={({ source }) => setPhotoRatio(source.height / source.width)}
           accessible={false}
         />

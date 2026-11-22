@@ -136,4 +136,40 @@ export const motion = {
     // `burst`), and the sort ends after a pause.
     afterValidation: 250,
   },
+  // The end of the evening sort, timed from the moment it is written, as the
+  // AA2 mockup (design spec 04). Every part starts from an effect of the same
+  // render, so that they keep time together. To tune on the device.
+  sortEnd: {
+    // Faster than the AA2 mockup (Candice, 22/11/2026): about 3 s.
+    // The flying copies cover the outfit, which goes once their photos show...
+    swap: 100,
+    // ...and the sort is written while they fly: the writing holds the JS
+    // thread a moment, the animation runs on the UI thread.
+    writeAt: 150,
+    // The card's ring is full: the check grows past its size and settles...
+    check: { delay: 250, duration: 400, peak: 0.6, overshoot: 1.25 },
+    // ...an aired piece's icon glows once (a wash avoided)...
+    glow: { delay: 50, duration: 450 },
+    // ...the icons and the contact shadows fade...
+    iconsOut: { delay: 100, duration: 300, easing: Easing.out(Easing.quad) },
+    // ...and each piece swells a little, then flies to its tab and shrinks,
+    // one after the other.
+    flight: {
+      delay: 150,
+      stagger: 80,
+      grow: { duration: 200, scale: 1.05 },
+      fly: { duration: 850, scale: 0.1, easing: Easing.bezier(0.5, 0, 0.2, 1) },
+      fadeOut: 150,
+    },
+    // A tab's « +N » pops as its first piece lands (`lead` before the end of
+    // its flight, the piece being tiny by then), then every badge fades
+    // before the end.
+    badge: { lead: 150, pop: 450, peak: 0.55, overshoot: 1.3, outAt: 2900, out: 300 },
+    // « Tout est rangé », tomorrow's weather and the frog rise into place...
+    message: { delay: 1350, duration: 400, rise: 10, easing: Easing.out(Easing.quad) },
+    // ...then, after an airing, the card flips onto the washes avoided and
+    // the month's counter moves on.
+    flip: { delay: 1800, duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1) },
+    count: 2300,
+  },
 } as const;

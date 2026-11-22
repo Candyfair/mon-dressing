@@ -6,6 +6,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -18,6 +20,7 @@ import { Icon, type IconName } from './Icon';
 import { motion } from './motion';
 import { type Theme, useTheme } from './theme';
 import { fontFamilies, radius, size, spacing, typography } from './tokens';
+import type { SideTabName, TabBadge as Badge, TabBadges } from './tabBadges';
 import { useGlassFill } from './useGlassFill';
 
 export type TabName = 'laundry' | 'today' | 'wardrobe';
@@ -57,6 +60,12 @@ const CAPSULE_TOP = HUMP + (BAR_HEIGHT - CAPSULE.height) / 2;
 // menu stays clear of it. iOS keeps the mockup's position over the indicator.
 const ANDROID_NAV_GAP = spacing.space8;
 
+// The « +N » badge, against the icon's top right (AA2 mockup).
+const BADGE = { fromCentre: 18, top: 22, height: 22 };
+// The centre of a side tab's icon, from the menu's top.
+const SIDE_ICON_CENTRE =
+  CAPSULE_TOP + (CAPSULE.height - SIDE_ICON - spacing.space2 - 14) / 2 + SIDE_ICON / 2;
+
 const SIDE_TABS = {
   laundry: { icon: 'washingMachine', centre: SIDE_CENTRE },
   wardrobe: { icon: 'wardrobe', centre: size.tabbarWidth - SIDE_CENTRE },
@@ -92,6 +101,20 @@ const BUBBLE_TILT =
     180) /
   Math.PI;
 
+/**
+ * Where a side tab's icon is on the screen: the evening sort's pieces fly
+ * there (design spec 04).
+ */
+export function sideTabIcon(
+  tab: SideTabName,
+  screen: { width: number; height: number },
+  bottomInset: number,
+): { x: number; y: number } {
+  const left = (screen.width - size.tabbarWidth) / 2;
+  const top = screen.height - tabBarBottom(bottomInset) - size.tabbarHeight;
+  return { x: left + SIDE_TABS[tab].centre, y: top + SIDE_ICON_CENTRE };
+}
+
 /** Distance from the screen bottom to the menu, for screens laying out above it. */
 export function tabBarBottom(bottomInset: number): number {
   return Platform.OS === 'android'
@@ -105,13 +128,15 @@ interface TabBarProps {
   // The day's weather ambience tints the menu in the dark theme; null until
   // the forecast is known.
   ambience: Ambience | null;
+  // The evening sort's « +N » badges, for as long as its end animation.
+  badges?: TabBadges;
 }
 
 /**
  * Floating bottom menu (design-system TabBar): Laundry, Today in the hump,
  * Wardrobe. Glass silhouette with a weather tint in the dark theme.
  */
-export function TabBar({ active, onSelect, ambience }: TabBarProps) {
+export function TabBar({ active, onSelect, ambience, badges }: TabBarProps) {
   const { t } = useTranslation();
   const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
@@ -151,6 +176,14 @@ export function TabBar({ active, onSelect, ambience }: TabBarProps) {
       <SideTab tab="laundry" active={active} onSelect={onSelect} />
       <TodayTab active={active === 'today'} onSelect={onSelect} />
       <SideTab tab="wardrobe" active={active} onSelect={onSelect} />
+      {badges
+        ? (['laundry', 'wardrobe'] as const).map((tab) => {
+            const badge = badges.badges[tab];
+            return badge ? (
+              <TabBadgeView key={`${tab}-${badges.key}`} tab={tab} badge={badge} />
+            ) : null;
+          })
+        : null}
     </View>
   );
 }
@@ -289,6 +322,60 @@ function SideTab({ tab, active, onSelect }: SideTabProps) {
   );
 }
 
+/**
+ * A « +N » on a side tab: it pops in, then fades before the end of the sort's
+ * animation. Decorative: « Tout est rangé » is announced.
+ */
+function TabBadgeView({ tab, badge }: { tab: SideTabName; badge: Badge }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const scale = useSharedValue(0);
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    const { pop, peak, overshoot, outAt, out } = motion.sortEnd.badge;
+    const hold = Math.max(0, outAt - badge.delay - pop);
+    const fadeOut = withDelay(hold, withTiming(0, { duration: out }));
+    if (reducedMotion) {
+      scale.set(1);
+      opacity.set(withDelay(badge.delay, withSequence(withTiming(1, { duration: out }), fadeOut)));
+      return;
+    }
+    scale.set(
+      withDelay(
+        badge.delay,
+        withSequence(
+          withTiming(overshoot, { duration: pop * peak }),
+          withTiming(1, { duration: pop * (1 - peak) }),
+        ),
+      ),
+    );
+    opacity.set(
+      withDelay(badge.delay, withSequence(withTiming(1, { duration: 0 }), withDelay(pop, fadeOut))),
+    );
+  }, [badge.delay, opacity, reducedMotion, scale]);
+  const look = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ scale: scale.get() }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.badge,
+        { left: SIDE_TABS[tab].centre + BADGE.fromCentre, backgroundColor: colors.action },
+        look,
+      ]}
+    >
+      <Text allowFontScaling={false} style={[styles.badgeText, { color: colors.onAction }]}>
+        {t('tabs.badge', { count: badge.count })}
+      </Text>
+    </Animated.View>
+  );
+}
+
 interface TodayTabProps {
   active: boolean;
   onSelect: (tab: TabName) => void;
@@ -387,6 +474,17 @@ const styles = StyleSheet.create({
     gap: spacing.space2,
   },
   selection: { position: 'absolute', borderWidth: 1 },
+  badge: {
+    position: 'absolute',
+    top: BADGE.top,
+    minWidth: BADGE.height,
+    height: BADGE.height,
+    paddingHorizontal: spacing.space6,
+    borderRadius: BADGE.height / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fontFamilies.text, fontSize: 12, fontWeight: '700' },
   sideLabelActive: { fontWeight: '600' },
   today: {
     position: 'absolute',

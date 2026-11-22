@@ -497,6 +497,63 @@ export function TodayOutfit({
   );
 }
 
+/** A piece shown, where it stands in the outfit zone (scaled points). */
+export interface PlacedPiece {
+  piece: TodayPiece;
+  left: number;
+  top: number;
+  // The frame's width; a one-piece is taller than wide.
+  width: number;
+  height: number;
+  // Drawn from the top of its frame, as in its row.
+  alignTop: boolean;
+}
+
+/**
+ * The pieces of an outfit as the zone shows them, from the top: the top, the
+ * layers, the bottom, the shoes. The evening sort's pieces fly from there.
+ */
+export function placedPieces(
+  suggestion: Suggestion,
+  pieces: ReadonlyMap<string, TodayPiece>,
+  choice: OutfitChoice,
+  scale: number,
+): PlacedPiece[] {
+  const layers = shownLayers(choice);
+  const twoColumns = layers.length > 0;
+  const underDress = wearsOnePiece(choice, suggestion, pieces);
+  const rows = OUTFIT_ROWS.filter(
+    (row) => choice.shown[row] && rowGarments(choice, suggestion, row).length > 0,
+  );
+  const boxes = pieceBoxes(
+    rows,
+    layers.length,
+    twoColumns ? TWO_COLUMN : ONE_COLUMN,
+    twoColumns,
+    underDress,
+  );
+  const order = (key: PieceBox['key']) =>
+    typeof key === 'number' ? 1 + key / 10 : { top: 0, bottom: 2, shoes: 3 }[key];
+  return [...boxes]
+    .sort((a, b) => order(a.key) - order(b.key))
+    .flatMap((box) => {
+      const row = typeof box.key === 'number' ? layers[box.key] : box.key;
+      const piece = row ? pieces.get(currentGarment(choice, suggestion, row) ?? '') : undefined;
+      if (!piece) return [];
+      const onePiece = piece.slot === 'onePiece';
+      return [
+        {
+          piece,
+          left: box.left * scale,
+          top: box.top * scale,
+          width: (box.right - box.left) * scale,
+          height: (box.bottom - box.top) * scale,
+          alignTop: box.key === 'bottom' || (onePiece && !twoColumns),
+        },
+      ];
+    });
+}
+
 interface PieceBox {
   // The row, or the layer's place in the left column.
   key: OutfitRow | number;

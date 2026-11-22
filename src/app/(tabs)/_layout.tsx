@@ -1,9 +1,11 @@
 import { type Href, router, Tabs, usePathname } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { useDayWeather } from '../../features/today/useDayWeather';
 import { GlassStage } from '../../ui/GlassStage';
 import { motion } from '../../ui/motion';
 import { TabBar, type TabName } from '../../ui/TabBar';
+import { ShowTabBadgesContext, type TabBadges } from '../../ui/tabBadges';
 
 const HREF = {
   today: '/',
@@ -25,31 +27,40 @@ export default function TabsLayout() {
   const pathname = usePathname();
   // The menu takes the day's weather tint in the dark theme.
   const { weather } = useDayWeather();
+  // The « +N » badges of the evening sort's end, shown from Today.
+  const [badges, setBadges] = useState<TabBadges>({ key: 0, badges: {} });
+  const showBadges = useCallback(
+    (next: TabBadges['badges']) => setBadges((current) => ({ key: current.key + 1, badges: next })),
+    [],
+  );
   return (
-    <GlassStage
-      behind={
-        <Tabs
-          tabBar={noTabBar}
-          screenOptions={{
-            headerShown: false,
-            animation: 'fade',
-            transitionSpec: {
-              animation: 'timing',
-              config: { duration: motion.tabs.screenFade },
-            },
-          }}
-        >
-          <Tabs.Screen name="index" />
-          <Tabs.Screen name="laundry" />
-          <Tabs.Screen name="wardrobe" />
-        </Tabs>
-      }
-    >
-      <TabBar
-        active={tabOf(pathname)}
-        onSelect={(tab) => router.navigate(HREF[tab])}
-        ambience={weather.ambience}
-      />
-    </GlassStage>
+    <ShowTabBadgesContext value={showBadges}>
+      <GlassStage
+        behind={
+          <Tabs
+            tabBar={noTabBar}
+            screenOptions={{
+              headerShown: false,
+              animation: 'fade',
+              transitionSpec: {
+                animation: 'timing',
+                config: { duration: motion.tabs.screenFade },
+              },
+            }}
+          >
+            <Tabs.Screen name="index" />
+            <Tabs.Screen name="laundry" />
+            <Tabs.Screen name="wardrobe" />
+          </Tabs>
+        }
+      >
+        <TabBar
+          active={tabOf(pathname)}
+          onSelect={(tab) => router.navigate(HREF[tab])}
+          ambience={weather.ambience}
+          badges={badges}
+        />
+      </GlassStage>
+    </ShowTabBadgesContext>
   );
 }

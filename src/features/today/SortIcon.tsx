@@ -19,10 +19,19 @@ const SORT_ICONS: Record<SortDestination, { icon: IconName; laundry: boolean }> 
 /**
  * A piece's choice at the evening sort, 28 pt at its top right. It grows past
  * its size and settles when it appears, after `delay` when several appear
- * one after the other (« Ranger le reste »). Decorative: the piece's name
+ * one after the other (« Ranger le reste »), unless `still`. Decorative: the piece's name
  * says the choice.
  */
-export function SortIcon({ choice, delay = 0 }: { choice: SortDestination; delay?: number }) {
+export function SortIcon({
+  choice,
+  delay = 0,
+  still = false,
+}: {
+  choice: SortDestination;
+  delay?: number;
+  // Already there: it does not pop (the end of the sort).
+  still?: boolean;
+}) {
   const { colors } = useTheme();
   const reducedMotion = useReducedMotion();
   const { icon, laundry } = SORT_ICONS[choice];
@@ -36,7 +45,13 @@ export function SortIcon({ choice, delay = 0 }: { choice: SortDestination; delay
     .delay(delay);
   return (
     <Animated.View
-      entering={reducedMotion ? FadeIn.duration(motion.carousel.crossFade.duration) : pop}
+      entering={
+        still
+          ? undefined
+          : reducedMotion
+            ? FadeIn.duration(motion.carousel.crossFade.duration)
+            : pop
+      }
       style={[
         styles.badge,
         { backgroundColor: laundry ? colors.sortLingeBg : colors.sortReporteBg },
