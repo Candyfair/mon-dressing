@@ -2,7 +2,8 @@
 // probable outfit kept as the evening safety net, and the evening sort
 // (SPEC §7, §8.5). The wears and moves go through the lifecycle in the same
 // transaction as the outfit rows.
-import { and, eq, gte, inArray, TransactionRollbackError } from 'drizzle-orm';
+import { and, eq, gte, inArray, notExists, TransactionRollbackError } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 
 import type { OutfitSelection } from '../../domain/engine';
 import type { SortChoices } from '../../domain/eveningSort';
@@ -11,7 +12,7 @@ import { type LocalDate, localDate, zonedInstant } from '../../domain/time';
 import { type DayContext, type OutfitStatus, SLOTS } from '../../domain/types';
 import { garmentEvents, garments, outfitItems, outfits } from '../schema';
 import type { SyncDatabase } from '../types';
-import { type ApplyLifecycleResult, applyLifecycleIn } from './garmentLifecycle';
+import { type ApplyLifecycleResult, applyLifecycleIn, unwearCommand } from './garmentLifecycle';
 
 interface OutfitDeps {
   now: Date;
@@ -185,10 +186,12 @@ export function undoValidation(
       return { ok: false, reason: 'alreadySorted' };
     }
     tx.update(outfits).set({ validatedAt: null }).where(eq(outfits.id, row.id)).run();
-    const command: LifecycleCommand = { type: 'unwear', outfitId: row.id, source: 'today' };
     return applyLifecycleIn(
       tx,
-      garmentIds(selectionOf(tx, row.id)).map((garmentId) => ({ garmentId, command })),
+      garmentIds(selectionOf(tx, row.id)).map((garmentId) => ({
+        garmentId,
+        command: unwearCommand(tx, garmentId, row.id, 'today'),
+      })),
       deps,
     );
   });
@@ -325,7 +328,7 @@ export function finishSort(
           .filter((garmentId) => !wornIds.includes(garmentId))
           .map((garmentId) => ({
             garmentId,
-            command: { type: 'unwear', outfitId: id, source: 'eveningSort' } as const,
+            command: unwearCommand(tx, garmentId, id, 'eveningSort'),
           })),
         ...wornIds
           .filter((garmentId) => !wasWorn.includes(garmentId))
@@ -362,6 +365,19 @@ export function washesAvoidedThisMonth(
     .select({ id: garments.id })
     .from(garments)
     .where(eq(garments.wardrobeId, wardrobeId));
+  // A piece left unsorted goes back to the balcony with its `unworn`: not aired.
+  const takenBack = alias(garmentEvents, 'takenBack');
+  const returns = db
+    .select({ id: takenBack.id })
+    .from(takenBack)
+    .where(
+      and(
+        eq(takenBack.type, 'unworn'),
+        eq(takenBack.garmentId, garmentEvents.garmentId),
+        eq(takenBack.outfitId, garmentEvents.outfitId),
+        eq(takenBack.occurredAt, garmentEvents.occurredAt),
+      ),
+    );
   return db
     .select({ id: garmentEvents.id })
     .from(garmentEvents)
@@ -372,6 +388,7 @@ export function washesAvoidedThisMonth(
         eq(garmentEvents.toLocation, 'airing'),
         gte(garmentEvents.occurredAt, monthStart),
         inArray(garmentEvents.garmentId, wardrobeGarments),
+        notExists(returns),
       ),
     )
     .all().length;

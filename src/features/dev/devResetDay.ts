@@ -2,7 +2,11 @@ import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'expo-crypto';
 
 import { db } from '../../db/client';
-import { applyLifecycle, type LifecycleOperation } from '../../db/repositories/garmentLifecycle';
+import {
+  applyLifecycle,
+  type LifecycleOperation,
+  unwearCommand,
+} from '../../db/repositories/garmentLifecycle';
 import { selectionOf } from '../../db/repositories/outfits';
 import { garments, outfits } from '../../db/schema';
 import type { LocalDate } from '../../domain/time';
@@ -34,7 +38,7 @@ export function devResetDay(wardrobeId: string, date: LocalDate): void {
           : [];
       const unworn: LifecycleOperation[] =
         outfit.validatedAt !== null
-          ? [{ garmentId, command: { type: 'unwear', outfitId: outfit.id, source: 'today' } }]
+          ? [{ garmentId, command: unwearCommand(db, garmentId, outfit.id, 'today') }]
           : [];
       return [...back, ...unworn];
     });

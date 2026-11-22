@@ -259,6 +259,8 @@ describe('SPEC §8 walkthrough', () => {
 
     // Day 2: the aired t-shirt reaches its limit and goes to the basket.
     applyOk(db, [wear('tshirt', 'o2'), wear('jeans', 'o2')], at(24));
+    // Worn from the balcony: back in the wardrobe until the sort.
+    expect(state(db, 'tshirt')).toEqual({ location: 'stored', toIron: false, wearCount: 2 });
     sortAsRecommended(db, ['tshirt', 'jeans'], 'o2', at(37));
     expect(state(db, 'tshirt')).toEqual({ location: 'dirty', toIron: false, wearCount: 2 });
     expect(state(db, 'jeans')).toEqual({ location: 'airing', toIron: false, wearCount: 2 });
@@ -302,6 +304,7 @@ describe('SPEC §8 walkthrough', () => {
       'worn',
       'locationChanged', // → airing
       'worn',
+      'locationChanged', // worn: → stored
       'locationChanged', // → dirty
       'locationChanged', // → drying
       'locationChanged', // → onDryingRack
@@ -311,6 +314,7 @@ describe('SPEC §8 walkthrough', () => {
       'worn',
       'locationChanged', // → airing
       'worn',
+      'locationChanged', // worn: → stored
       'locationChanged', // airing again (a second wash avoided)
     ]);
     expect(eventTypes(db, 'shirt')).toEqual([

@@ -1,7 +1,7 @@
 // Single writer of the lifecycle columns (CLAUDE.md §3.6): the values come
 // from src/domain/lifecycle/ as branded patches and are written together with
 // their garmentEvents rows in one transaction.
-import { eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 
 import { getSubtype, type SubtypeKey } from '../../domain/catalogue/subtypes';
 import {
@@ -11,6 +11,7 @@ import {
   type LifecycleGarment,
   type LifecyclePatch,
   transition,
+  type WearRestore,
 } from '../../domain/lifecycle';
 import type { NewGarmentCutout, Usage } from '../../domain/types';
 import { garmentEvents, garments, garmentUsages } from '../schema';
@@ -139,4 +140,82 @@ export function applyLifecycleIn(
     }
   }
   return { ok: true };
+}
+
+// Locations a wear brings a piece back from (SPEC §8.4).
+const WEAR_BRINGS_BACK = ['airing', 'onDryingRack'] as const;
+
+/**
+ * Where taking back the wear of `outfitId` returns the garment (SPEC §8.4):
+ * the place the wear took it from, since the date it got there. Null when
+ * the wear did not move it, or when it moved again since (it stays where it
+ * was put). Read only; the lifecycle module decides.
+ */
+export function wearRestore(
+  tx: SyncDatabase,
+  garmentId: string,
+  outfitId: string,
+): WearRestore | null {
+  const moves = tx
+    .select()
+    .from(garmentEvents)
+    .where(and(eq(garmentEvents.garmentId, garmentId), eq(garmentEvents.type, 'locationChanged')))
+    .orderBy(desc(garmentEvents.occurredAt))
+    .limit(2)
+    .all();
+  const [last, beforeLast] = moves;
+  // A move written in the same batch after the wear (an evening sort) is
+  // later, even at the same time.
+  if (last === undefined || beforeLast?.occurredAt.getTime() === last.occurredAt.getTime()) {
+    return null;
+  }
+  const from = WEAR_BRINGS_BACK.find((location) => location === last.fromLocation);
+  if (from === undefined || last.toLocation !== 'stored' || last.outfitId !== outfitId) {
+    return null;
+  }
+  const worn = tx
+    .select({ id: garmentEvents.id })
+    .from(garmentEvents)
+    .where(
+      and(
+        eq(garmentEvents.garmentId, garmentId),
+        eq(garmentEvents.type, 'worn'),
+        eq(garmentEvents.outfitId, outfitId),
+        eq(garmentEvents.occurredAt, last.occurredAt),
+      ),
+    )
+    .get();
+  if (!worn) return null;
+
+  // It got there with the move before; a garment created there has none.
+  const arrival = tx
+    .select({ occurredAt: garmentEvents.occurredAt })
+    .from(garmentEvents)
+    .where(
+      and(
+        eq(garmentEvents.garmentId, garmentId),
+        eq(garmentEvents.type, 'locationChanged'),
+        eq(garmentEvents.toLocation, from),
+        lt(garmentEvents.occurredAt, last.occurredAt),
+      ),
+    )
+    .orderBy(desc(garmentEvents.occurredAt))
+    .get();
+  if (arrival) return { place: from, arrivedAt: arrival.occurredAt };
+  const garment = tx
+    .select({ createdAt: garments.createdAt })
+    .from(garments)
+    .where(eq(garments.id, garmentId))
+    .get();
+  return garment ? { place: from, arrivedAt: garment.createdAt } : null;
+}
+
+/** Takes back the wear of `outfitId`, returning the garment where the wear took it from. */
+export function unwearCommand(
+  tx: SyncDatabase,
+  garmentId: string,
+  outfitId: string,
+  source: 'today' | 'eveningSort',
+): LifecycleCommand {
+  return { type: 'unwear', outfitId, source, restore: wearRestore(tx, garmentId, outfitId) };
 }
