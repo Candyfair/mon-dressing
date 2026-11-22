@@ -38,14 +38,35 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - « Terminer le tri » est actif dès l’entrée du tri, à la place du bouton « Je porte cette tenue ».
 - Une pièce non triée n’a pas été portée : s’il en reste, le premier appui étire le bouton en pastille (« 2 pièces non triées · Non portées aujourd’hui ? »), annoncée, comme la confirmation d’une tenue incomplète ; un second appui termine. Rien n’est compté pour ces pièces, et le port du matin d’une tenue validée est repris.
 - Quand tout est trié : « Tout est trié, il reste à valider ».
-- Fin animée, jouée une fois : les pièces s’envolent vers les onglets (Buanderie, Dressing), l’écran se vide, puis « Tout est rangé », la météo de demain (« Demain : 11° → 16°, pluie l’après-midi ») et le personnage météo. La carte affiche d’abord « Tenue rangée », le résumé (« 1 au sale · 1 à aérer · 3 rangées ») et « Modifier », puis se retourne sur « 1 lavage évité » avec le compteur du mois qui s’incrémente (« 6 depuis le début du mois »). Des pastilles « +1 » et « +4 » apparaissent sur les onglets Buanderie et Dressing.
-- État final validé (AA2, AB2) : écran vidé, carte « 1 lavage évité », « Tout est rangé », météo de demain, personnage météo, pastilles sur les onglets. Les maquettes HTML d’AA2 et AB2 jouent l’animation en boucle ; la capture montre l’état final.
+- Fin animée, jouée une fois, plus rapide que la maquette AA2 (environ 2,5 s, décision de Candice du 22/11/2026) ; elle commence aussitôt, et le tri s’enregistre pendant l’envol : l’anneau plein, la coche apparaît ; chaque pièce grossit un peu, puis file en rétrécissant vers son onglet, l’une après l’autre (« au sale » vers Buanderie ; « à aérer » et « rangée » vers Dressing, car une pièce aérée se porte à nouveau comme une pièce rangée ; une pièce non triée, non portée, retourne à sa place, vers Dressing, et compte dans la pastille) ; l’écran se vide. Des pastilles « +1 » et « +4 » apparaissent sur les onglets à l’arrivée des pièces, puis s’effacent avant la fin de l’animation. Puis « Tout est rangé », la météo de demain et le personnage météo. La carte affiche d’abord « Tenue rangée » et le résumé (« 1 au sale · 1 à aérer · 3 rangées »), puis, si une pièce a été aérée, se retourne sur « 1 lavage évité » avec le compteur du mois qui s’incrémente (« 6 depuis le début du mois ») ; elle reste sur cette face.
+- Pas de lien « Modifier » : c’était une première version de l’animation (décision de Candice du 21/11/2026). Les maquettes AA2 et AB2 le montrent encore.
+- État final (AA2, AB2) : écran vidé, carte « 1 lavage évité » (ou « Tenue rangée » sans pièce aérée), « Tout est rangé », météo de demain, personnage météo. Rouvrir Aujourd’hui après le tri montre directement cet état, sans pastilles. Les maquettes HTML d’AA2 et AB2 jouent l’animation en boucle ; la capture montre l’état final.
+
+### Météo de demain
+- « Demain : 11° → 16°, pluie l’après-midi » : températures de l’air la plus basse et la plus haute de la journée active de demain, puis, dans cet ordre, la première qui s’applique :
+  - neige prévue : « neige » (icône flocon) ;
+  - pluie (probabilité d’au moins 40 % à une heure) : « pluie le matin », « pluie l’après-midi », « pluie le soir », deux moments (« pluie le matin et le soir ») ou « pluie toute la journée » (icône nuage de pluie). Matin avant 12 h, après-midi de 12 h à 18 h, soir après 18 h ;
+  - ciel dégagé toute la journée : « ensoleillé » (icône soleil) ;
+  - ciel surtout nuageux : « nuageux » (icône nuage) ;
+  - sinon : « ciel dégagé » (icône soleil).
+- Sans prévision pour demain (pas de ville, pas de réseau) : pas de ligne, et la grenouille d’accueil.
 - La tenue portée perd ses icônes de tri (sauf favori) ; le nombre de ports est conservé.
 
 - On garde l’animation de fin, le compteur animé et le personnage grenouille.
 
 ### Personnage météo
 - Grenouille kawaii en couleur, 116 pt, six tenues : forte chaleur, ensoleillé, nuageux, pluie, froid, neige. Les dessins définitifs sont dans `assets/mascot/`, identiques en clair et en sombre ; la planche AC n’est plus qu’une esquisse d’origine.
+- Sa tenue suit les catégories du moteur pour demain (le ressenti le plus bas sur les trajets et sorties, ou sur la journée active un jour sans sortie), la neige et la pluie d’abord (décision de Candice du 21/11/2026) :
+
+| Demain | Tenue | Nom accessible |
+|---|---|---|
+| Neige prévue dans la journée | neige (skis et bâtons) | « Personnage météo : grenouille en tenue de neige » |
+| Pluie d’au moins 40 % à une heure | pluie (parapluie et bottes) | « Personnage météo : grenouille en tenue de pluie » |
+| Chaud (ressenti d’au moins 22°) | forte chaleur | « Personnage météo : grenouille en tenue de forte chaleur » |
+| Doux (17° à 22°) | ensoleillé (lunettes de soleil) | « Personnage météo : grenouille en tenue de soleil » |
+| Frais (10° à 17°) | nuageux (manteau) | « Personnage météo : grenouille en tenue nuageuse » |
+| Froid (moins de 10°) | froid (bonnet et écharpe) | « Personnage météo : grenouille en tenue de froid » |
+| Pas de prévision | accueil | « Personnage météo : grenouille » |
 
 ## Accessibilité
 
@@ -58,7 +79,6 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 ## Questions ouvertes
 
 - Valeurs de départ des ports avant lavage (repères ADEME à confirmer).
-- Illustrations finales du personnage météo.
 
 ## Écrans validés
 
