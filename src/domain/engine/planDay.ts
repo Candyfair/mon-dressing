@@ -9,6 +9,8 @@ import {
   evaluateDay,
   type Forecast,
   isIndoorDay,
+  tomorrowOutlook,
+  type TomorrowOutlook,
   weatherLines,
   type WeatherLines,
   type WindowSettings,
@@ -75,6 +77,27 @@ export function planWeather({
     ambience: weather && lines ? ambience(weather, lines.sky) : null,
     indoorDay,
   };
+}
+
+/**
+ * Tomorrow at the end of the evening sort: its line and the frog's outfit
+ * (design spec 04). Null without a forecast covering it.
+ */
+export function planTomorrow({
+  date,
+  timeZone,
+  context,
+  settings,
+  forecast,
+}: PlanWeatherInput): TomorrowOutlook | null {
+  if (!forecast) return null;
+  const day = { date, timeZone };
+  return tomorrowOutlook({
+    forecast,
+    windows: constrainingWindows(day, context, settings),
+    activeDay: activeDayWindow(day, settings),
+    timeZone,
+  });
 }
 
 /** The outfit proposed for a day whose weather is already planned. */

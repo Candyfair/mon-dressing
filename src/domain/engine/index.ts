@@ -3,6 +3,7 @@ export { sameOutfit } from './defaultOutfit';
 export { isAvailable } from './eligibility';
 export {
   planDay,
+  planTomorrow,
   planWeather,
   suggestDay,
   type DayPlan,
