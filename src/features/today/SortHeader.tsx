@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -30,6 +30,43 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const DONE_CHECK = 22;
 const LEAF = 24;
 const FLIP_PERSPECTIVE = 600;
+// iOS hides what goes behind the screen's plane: a card turning in depth
+// loses one half, then the other. There it turns flat, with the same
+// perspective drawn by a projection that leaves every point at depth 0.
+const FLAT_FLIP = Platform.OS === 'ios';
+
+/** The card turned `angle` degrees about its horizontal axis, seen in perspective. */
+function flipTransform(angle: number) {
+  'worklet';
+  if (!FLAT_FLIP) {
+    return [{ perspective: FLIP_PERSPECTIVE }, { rotateX: `${angle}deg` }];
+  }
+  const rad = (angle * Math.PI) / 180;
+  // Columns as CATransform3D: y shrinks by the cosine, and the far half
+  // shrinks further through w, as the perspective would; z stays 0.
+  return [
+    {
+      matrix: [
+        1,
+        0,
+        0,
+        0,
+        0,
+        Math.cos(rad),
+        0,
+        -Math.sin(rad) / FLIP_PERSPECTIVE,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+      ],
+    },
+  ];
+}
 export const SORT_HEADER_HEIGHT = TOP_ROW + spacing.space8 + CARD_HEIGHT;
 
 const SUMMARY_ORDER: readonly SortDestination[] = ['dirty', 'airing', 'stored'];
@@ -194,8 +231,9 @@ function DoneCheck({ play }: { play: boolean }) {
 
 /**
  * The glass card, with a back once a piece was aired: at the end animation,
- * it flips onto it and stays there (AA2). Each face turns a half; only the
- * one facing the screen is drawn and read.
+ * it flips onto it and stays there (AA2). One card turns, and its content
+ * changes when it is edge-on: two faces turning apart would share a plane,
+ * which iOS draws cut in halves. Only the face showing is drawn and read.
  */
 function CardFaces({
   children,
@@ -216,9 +254,11 @@ function CardFaces({
     if (!reducedMotion) {
       turn.set(withDelay(flip.delay, withTiming(1, flip)));
     }
+    // Only the screen readers switch faces here: setting `turn` would cut the
+    // rotation short at its half.
     const timer = setTimeout(
       () => {
-        turn.set(1);
+        if (reducedMotion) turn.set(1);
         setBackShown(true);
       },
       reducedMotion ? flip.delay : flip.delay + flip.duration / 2,
@@ -227,39 +267,36 @@ function CardFaces({
     // Played once, when the card appears.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const front = useAnimatedStyle(() => ({
-    opacity: turn.get() < 0.5 ? 1 : 0,
-    transform: [{ perspective: FLIP_PERSPECTIVE }, { rotateX: `${turn.get() * 180}deg` }],
-  }));
-  const rear = useAnimatedStyle(() => ({
-    opacity: turn.get() < 0.5 ? 0 : 1,
-    transform: [{ perspective: FLIP_PERSPECTIVE }, { rotateX: `${(turn.get() - 1) * 180}deg` }],
-  }));
-  const card = [styles.card, { borderColor: colors.glassEdge }];
+  // The first half turns the front away, the second brings the back in from
+  // the other edge, so that it never shows mirrored.
+  const turning = useAnimatedStyle(() => {
+    const angle = turn.get() < 0.5 ? turn.get() * 180 : (turn.get() - 1) * 180;
+    return { transform: flipTransform(angle) };
+  });
+  const front = useAnimatedStyle(() => ({ opacity: turn.get() < 0.5 ? 1 : 0 }));
+  const rear = useAnimatedStyle(() => ({ opacity: turn.get() < 0.5 ? 0 : 1 }));
   return (
-    <View style={styles.faces}>
-      <Animated.View
-        style={[styles.face, front]}
-        accessibilityElementsHidden={backShown}
-        importantForAccessibility={backShown ? 'no-hide-descendants' : 'auto'}
-      >
-        <Glass kind="surface" style={card}>
-          {children}
-        </Glass>
-      </Animated.View>
-      {back === null ? null : (
+    <Animated.View style={[styles.faces, turning]}>
+      <Glass kind="surface" style={[styles.card, { borderColor: colors.glassEdge }]}>
         <Animated.View
-          style={[styles.face, rear]}
-          pointerEvents="none"
-          accessibilityElementsHidden={!backShown}
-          importantForAccessibility={backShown ? 'auto' : 'no-hide-descendants'}
+          style={[styles.face, front]}
+          accessibilityElementsHidden={backShown}
+          importantForAccessibility={backShown ? 'no-hide-descendants' : 'auto'}
         >
-          <Glass kind="surface" style={[card, styles.back]}>
-            {back}
-          </Glass>
+          {children}
         </Animated.View>
-      )}
-    </View>
+        {back === null ? null : (
+          <Animated.View
+            style={[styles.face, styles.back, rear]}
+            pointerEvents="none"
+            accessibilityElementsHidden={!backShown}
+            importantForAccessibility={backShown ? 'auto' : 'no-hide-descendants'}
+          >
+            {back}
+          </Animated.View>
+        )}
+      </Glass>
+    </Animated.View>
   );
 }
 
@@ -306,7 +343,19 @@ const styles = StyleSheet.create({
   topRow: { height: TOP_ROW, flexDirection: 'row', alignItems: 'center', gap: spacing.space8 },
   date: { flex: 1, minWidth: 0 },
   faces: { height: CARD_HEIGHT },
-  face: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  // A face's content, laid on the card.
+  face: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    paddingLeft: 18,
+    paddingRight: spacing.space14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   back: { paddingRight: 18, gap: spacing.space14 },
   leaf: {
     width: RING,
@@ -320,11 +369,6 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: radius.radiusCard,
     borderWidth: 1,
-    paddingLeft: 18,
-    paddingRight: spacing.space14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
   },
   texts: { flex: 1, minWidth: 0, gap: 5 },
   title: {
