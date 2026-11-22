@@ -138,11 +138,11 @@ Unique per (wardrobeId, date, status).
 |---|---|---|
 | `id` | text PK | UUID |
 | `garmentId` | text FK → garments, cascade | |
-| `type` | text `GarmentEventType` | `worn` on validation (or when a probable outfit is sorted), `unworn` when the validation is undone (cancels the `worn` of the same garment and outfit; written even if `wearCount` is already 0), `locationChanged` on every move (including airing → airing when a worn piece is aired again in the evening sort: a new airing period, `locationSince` reset), `ironingChanged` when `toIron` changes |
-| `source` | text `EventSource` | Where the change came from; the washes-avoided counter counts `locationChanged` → `airing` with source `eveningSort` in the current month |
+| `type` | text `GarmentEventType` | `worn` on validation (or when a probable outfit is sorted), `unworn` when the validation is undone (cancels the `worn` of the same garment and outfit; written even if `wearCount` is already 0), `locationChanged` on every move (including airing → airing when a worn piece is aired again in the evening sort: a new airing period, `locationSince` reset; airing or onDryingRack → stored when the piece is worn, with the `worn` event; back to that location when the wear is taken back, with the `unworn` event), `ironingChanged` when `toIron` changes |
+| `source` | text `EventSource` | Where the change came from; the washes-avoided counter counts `locationChanged` → `airing` with source `eveningSort` in the current month, except a return written with an `unworn` event (same garment, outfit and time) |
 | `fromLocation`, `toLocation` | text `Location`, nullable | For `locationChanged` |
 | `toIron` | boolean, nullable | New value, for `ironingChanged` |
-| `outfitId` | text FK → outfits, nullable, on delete set null | For `worn` and evening-sort moves; history survives the outfit |
+| `outfitId` | text FK → outfits, nullable, on delete set null | For `worn`, `unworn` and the moves of a wear or an evening sort; history survives the outfit |
 | `occurredAt` | integer ms | |
 Index: `(garmentId, type, occurredAt)` (last `worn` per garment for the rotation, SPEC §7), `(type, occurredAt)`. **Never updated or deleted** except by cascade (garment) or set null (`outfitId`).
 
