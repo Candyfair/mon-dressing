@@ -463,3 +463,97 @@ describe('washesAvoidedThisMonth', () => {
     ).toBe(0);
   });
 });
+
+describe('a piece worn from the balcony or the drying rack', () => {
+  const NIGHT_BEFORE = new Date('2026-11-18T19:30:00.000Z');
+
+  function since(db: TestDb, id: string) {
+    return db.select().from(garments).where(eq(garments.id, id)).get()?.locationSince;
+  }
+
+  // The tee aired last night, the jeans dry on the rack.
+  function setupAway() {
+    const setUp = setup();
+    applyLifecycle(
+      setUp.db,
+      [
+        { garmentId: 'tee', command: { type: 'setStatus', status: 'airing' } },
+        { garmentId: 'jeans', command: { type: 'setStatus', status: 'onDryingRack' } },
+      ],
+      deps(NIGHT_BEFORE),
+    );
+    return setUp;
+  }
+
+  it('comes back to the wardrobe when worn, and returns with its date when the wear is undone', () => {
+    const { db, wardrobeId } = setupAway();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    validateOutfit(db, { ...day, selection: { top: 'tee', bottom: 'jeans' } }, deps(T0));
+
+    expect([location(db, 'tee'), location(db, 'jeans')]).toEqual(['stored', 'stored']);
+    expect(events(db, 'tee').slice(1)).toEqual([
+      ['worn', 'today'],
+      ['locationChanged', 'today'],
+    ]);
+
+    undoValidation(db, wardrobeId, DATE, deps(LATER));
+
+    expect([location(db, 'tee'), location(db, 'jeans')]).toEqual(['airing', 'onDryingRack']);
+    // Still aired since last night, so still available this morning.
+    expect([since(db, 'tee'), since(db, 'jeans')]).toEqual([NIGHT_BEFORE, NIGHT_BEFORE]);
+  });
+
+  it('stays where it was put when it moved after the wear', () => {
+    const { db, wardrobeId } = setupAway();
+    const day = { wardrobeId, date: DATE, context: CONTEXT };
+    validateOutfit(db, { ...day, selection: { top: 'tee', bottom: 'jeans' } }, deps(T0));
+    applyLifecycle(
+      db,
+      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty' } }],
+      deps(LATER),
+    );
+
+    undoValidation(db, wardrobeId, DATE, deps(LATER));
+
+    expect([location(db, 'tee'), location(db, 'jeans')]).toEqual(['dirty', 'onDryingRack']);
+    expect(wearCount(db, 'tee')).toBe(0);
+  });
+
+  it('returns when left unsorted, without counting as a wash avoided', () => {
+    const { db, wardrobeId } = setupAway();
+    const selection = { top: 'tee', bottom: 'jeans' };
+    validateOutfit(db, { wardrobeId, date: DATE, context: CONTEXT, selection }, deps(T0));
+
+    finishSort(
+      db,
+      { wardrobeId, date: DATE, selection, choices: { jeans: 'stored' } },
+      deps(EVENING),
+    );
+
+    expect(location(db, 'tee')).toBe('airing');
+    expect(since(db, 'tee')).toEqual(NIGHT_BEFORE);
+    expect(location(db, 'jeans')).toBe('stored');
+    expect(washesAvoidedThisMonth(db, wardrobeId, EVENING, 'Europe/Paris')).toBe(0);
+  });
+
+  it('counts once when the aired piece of a probable outfit is aired again', () => {
+    const { db, wardrobeId } = setupAway();
+    const selection = { top: 'tee' };
+    saveProbableOutfit(db, { wardrobeId, date: DATE, context: CONTEXT, selection }, deps(T0));
+
+    finishSort(
+      db,
+      { wardrobeId, date: DATE, selection, choices: { tee: 'airing' } },
+      deps(EVENING),
+    );
+
+    expect(location(db, 'tee')).toBe('airing');
+    expect(since(db, 'tee')).toEqual(EVENING);
+    expect(events(db, 'tee').slice(1)).toEqual([
+      ['worn', 'eveningSort'],
+      ['locationChanged', 'eveningSort'],
+      ['locationChanged', 'eveningSort'],
+    ]);
+    expect(washesAvoidedThisMonth(db, wardrobeId, EVENING, 'Europe/Paris')).toBe(1);
+  });
+});

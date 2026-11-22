@@ -23,10 +23,15 @@ interface Target {
   // Starts a new period at the target location even when it is the current
   // one: airing a piece again after wearing it avoids another wash.
   renewsLocation: boolean;
+  // The period's start when it is not now: a taken-back wear returns the
+  // piece to the place and date it left.
+  since: Date | null;
 }
 
 // A worn piece was available, hence in one of these locations.
 const WORN_FROM: readonly Location[] = ['stored', 'airing', 'onDryingRack'];
+// Wearing a piece from these puts it back in the wardrobe (SPEC §8.4).
+const WEAR_BRINGS_BACK: readonly Location[] = ['airing', 'onDryingRack'];
 
 const NOT_ALLOWED = { ok: false, reason: 'notAllowed' } as const;
 const UNCHANGED = { ok: false, reason: 'unchanged' } as const;
@@ -59,7 +64,7 @@ export function transition(
   }
   if (next.location !== garment.location || target.renewsLocation) {
     patch.location = next.location;
-    patch.locationSince = now;
+    patch.locationSince = target.since ?? now;
     events.push({
       type: 'locationChanged',
       source,
@@ -100,18 +105,31 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
     toIron: garment.toIron,
     wear: null,
     renewsLocation: false,
+    since: null,
   };
   const moveFrom = (from: Location, to: Location): Target | null =>
     garment.location === from ? { ...unchanged, location: to } : null;
 
   switch (command.type) {
     case 'wear':
-      return WORN_FROM.includes(garment.location)
-        ? { ...unchanged, wear: { outfitId: command.outfitId, event: 'worn' } }
-        : null;
-    case 'unwear':
-      // Cancels a record, not a move: allowed wherever the garment is.
-      return { ...unchanged, wear: { outfitId: command.outfitId, event: 'unworn' } };
+      if (!WORN_FROM.includes(garment.location)) return null;
+      return {
+        ...unchanged,
+        location: WEAR_BRINGS_BACK.includes(garment.location) ? 'stored' : garment.location,
+        wear: { outfitId: command.outfitId, event: 'worn' },
+      };
+    case 'unwear': {
+      // Cancels a record: allowed wherever the garment is. It goes back only
+      // from the wardrobe, where the wear put it.
+      const taken = {
+        ...unchanged,
+        wear: { outfitId: command.outfitId, event: 'unworn' as const },
+      };
+      const { restore } = command;
+      return restore !== null && garment.location === 'stored'
+        ? { ...taken, location: restore.place, since: restore.arrivedAt }
+        : taken;
+    }
     case 'sort':
       return WORN_FROM.includes(garment.location)
         ? { ...unchanged, location: command.to, renewsLocation: command.to === 'airing' }

@@ -31,6 +31,7 @@ interface Row {
   wears?: true;
   unwears?: true;
   renewsLocation?: true; // records the move even when the location stays the same
+  bringsBack?: true; // from the balcony or the drying rack, back to stored
 }
 
 const WORN_FROM = ['stored', 'airing', 'onDryingRack'] as const;
@@ -42,10 +43,11 @@ const TABLE: Row[] = [
     from: WORN_FROM,
     to: 'same',
     wears: true,
+    bringsBack: true,
   },
   {
     label: 'unwear',
-    command: { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
+    command: { type: 'unwear', outfitId: 'outfit-1', source: 'today', restore: null },
     from: LOCATIONS,
     to: 'same',
     unwears: true,
@@ -128,7 +130,8 @@ function expectedOutcome({ row, start }: Case) {
   if (!allowed) {
     return 'notAllowed' as const;
   }
-  const location = row.to === 'same' ? start.location : row.to;
+  const back = row.bringsBack === true && ['airing', 'onDryingRack'].includes(start.location);
+  const location = back ? 'stored' : row.to === 'same' ? start.location : row.to;
   const entersDrying = location === 'drying' && start.location !== 'drying';
   const toIron = entersDrying ? start.needsIroning : (row.toIron ?? start.toIron);
   if (start.slot === 'shoes' && (location !== 'stored' || toIron)) {
@@ -199,7 +202,7 @@ describe('transition events', () => {
   it('takes back a wear with its outfit and the today source', () => {
     const result = transition(
       garment({ wearCount: 3 }),
-      { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
+      { type: 'unwear', outfitId: 'outfit-1', source: 'today', restore: null },
       NOW,
     );
 
@@ -213,7 +216,7 @@ describe('transition events', () => {
   it('takes back the wear of a piece left unsorted with the evening sort source', () => {
     const result = transition(
       garment({ wearCount: 3 }),
-      { type: 'unwear', outfitId: 'outfit-1', source: 'eveningSort' },
+      { type: 'unwear', outfitId: 'outfit-1', source: 'eveningSort', restore: null },
       NOW,
     );
 
@@ -227,13 +230,83 @@ describe('transition events', () => {
   it('records a taken-back wear even when the counter is already at 0', () => {
     const result = transition(
       garment({ wearCount: 0 }),
-      { type: 'unwear', outfitId: 'outfit-1', source: 'today' },
+      { type: 'unwear', outfitId: 'outfit-1', source: 'today', restore: null },
       NOW,
     );
 
     expect(result).toEqual({
       ok: true,
       patch: {},
+      events: [{ type: 'unworn', source: 'today', outfitId: 'outfit-1' }],
+    });
+  });
+
+  it('brings a piece worn from the balcony back to the wardrobe', () => {
+    const result = transition(
+      garment({ location: 'airing' }),
+      { type: 'wear', outfitId: 'outfit-1', source: 'today' },
+      NOW,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      patch: { location: 'stored', locationSince: NOW, wearCount: 2 },
+      events: [
+        { type: 'worn', source: 'today', outfitId: 'outfit-1' },
+        {
+          type: 'locationChanged',
+          source: 'today',
+          fromLocation: 'airing',
+          toLocation: 'stored',
+          outfitId: 'outfit-1',
+        },
+      ],
+    });
+  });
+
+  it('returns a taken-back wear to where it was, since its former date', () => {
+    const result = transition(
+      garment({ location: 'stored', locationSince: NOW, wearCount: 2 }),
+      {
+        type: 'unwear',
+        outfitId: 'outfit-1',
+        source: 'eveningSort',
+        restore: { place: 'onDryingRack', arrivedAt: BEFORE },
+      },
+      NOW,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      patch: { location: 'onDryingRack', locationSince: BEFORE, wearCount: 1 },
+      events: [
+        { type: 'unworn', source: 'eveningSort', outfitId: 'outfit-1' },
+        {
+          type: 'locationChanged',
+          source: 'eveningSort',
+          fromLocation: 'stored',
+          toLocation: 'onDryingRack',
+          outfitId: 'outfit-1',
+        },
+      ],
+    });
+  });
+
+  it('leaves a piece moved since the wear where it was put', () => {
+    const result = transition(
+      garment({ location: 'dirty', wearCount: 2 }),
+      {
+        type: 'unwear',
+        outfitId: 'outfit-1',
+        source: 'today',
+        restore: { place: 'airing', arrivedAt: BEFORE },
+      },
+      NOW,
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      patch: { wearCount: 1 },
       events: [{ type: 'unworn', source: 'today', outfitId: 'outfit-1' }],
     });
   });

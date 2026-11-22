@@ -6,12 +6,25 @@ export type WardrobeStatus = Location | 'toIron';
 
 export type SortDestination = 'airing' | 'dirty' | 'stored';
 
+// Where a worn piece came back from (the balcony or the drying rack), and since when.
+export interface WearRestore {
+  place: Location;
+  arrivedAt: Date;
+}
+
 export type LifecycleCommand =
   // Outfit validated on Today, or probable outfit sorted in the evening (SPEC §8.2, §8.5).
   | { type: 'wear'; outfitId: string; source: 'today' | 'eveningSort' }
   // Takes back the wear of that outfit: validation cancelled on Today, or a
   // validated piece left unsorted in the evening, so not worn (SPEC §8.5).
-  | { type: 'unwear'; outfitId: string; source: 'today' | 'eveningSort' }
+  // `restore` is where the wear took the piece from, read from the history,
+  // or null when it did not move it or something moved it since (§8.4).
+  | {
+      type: 'unwear';
+      outfitId: string;
+      source: 'today' | 'eveningSort';
+      restore: WearRestore | null;
+    }
   // Evening sort of a worn piece (SPEC §8.5).
   | { type: 'sort'; to: SortDestination; outfitId: string }
   // Laundry actions (SPEC §8.4, design/specs/06-linge.md).
