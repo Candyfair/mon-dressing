@@ -247,7 +247,9 @@ A garment has **one location** plus an independent **"to iron" flag**.
 ### §8.4 Transitions
 ```
 stored ──(worn + evening sort)──▶ airing | dirty | stored
-airing ──(next morning, automatic)──▶ available with "balcony" badge (location stays airing until put away)
+airing ──(next morning, automatic)──▶ available with "balcony" badge (location stays airing until worn or put away)
+airing | onDryingRack ──(worn)──▶ stored     (back in the wardrobe; toIron kept)
+stored ──(wear taken back)──▶ airing | onDryingRack, with its former date, if nothing moved it since
 dirty ──[Lessive faite]──▶ drying            (wearCount reset; toIron set if needsIroning)
 drying ──(auto after delay, default 24 h, or "Déjà sec ?")──▶ onDryingRack
 onDryingRack ──[Linge rangé]──▶ stored        (toIron kept)
@@ -255,6 +257,7 @@ toIron ──[Repassé]──▶ flag cleared
 Wardrobe long press: set any status directly (Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser);
 releasing on an active status removes it (location → stored, or toIron cleared).
 ```
+- Wearing a piece from the balcony or the drying rack puts it back in the wardrobe, as validation or as an evening sort. Taking that wear back (validation undone, piece left unsorted in the evening) returns it to where it was, with its former `locationSince` read from the history, so an aired piece stays available; a piece moved since stays where it was put.
 - When `wearCount` reaches the wear limit, the evening sort recommends "Au sale" (override allowed).
 - Laundry actions apply to the **selected** pieces of a section (§9.4).
 - The lifecycle is implemented as an **explicit state machine** (pure module, exhaustive transition tests).
@@ -534,6 +537,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-21 | Evening sort: each piece moved as it is sorted; "Terminer le tri" once everything is sorted; a probable outfit sorted as shown | Choices kept on screen and written at "Terminer le tri"; a piece left unsorted was not worn (in-place confirmation); a probable outfit's rows stay swipeable; « Ajouter la pièce portée » on an empty row | The probable outfit may not have been worn as shown, and a mistake must be fixable before anything is counted (Candice, S7) |
 | 2026-11-21 | Evening sort fan: Favori, Aérer, Au sale, Ranger, the recommendation always highlighted; morning badges kept; « Ranger le reste » as the round button until all is sorted (design) | Aérer, Au sale, Ranger; the choice made is highlighted (« Sélectionné : au sale ») instead of the recommendation; only the choice shows on a piece, and its accessible name says nothing more; « Ranger le reste » is a second round button, in the Ranger colours, asking « Ranger le reste et terminer ? » and finishing the sort | Favori is not a sort, and the favourite and statement badges read as a sort already made; the action colour belongs to « Terminer le tri »; putting the rest away saves a tap (Candice, S7) |
 | 2026-11-21 | End of the evening sort: « Modifier » on the card, "+N" badges kept on the tabs, mascot outfits and tomorrow's line not designed (design) | No « Modifier »; the badges last as long as the animation; aired pieces, and pieces not worn, fly to the Wardrobe; about 2.5 s, faster than the mockup; the mascot follows the engine's categories for tomorrow (snow, rain, then hot, mild, cool, cold); tomorrow's line names the rain's time of day; no forecast: no line, the welcome frog | « Modifier » was a first version of the animation; an aired piece is worn again like a stored one (Candice, S7) |
+| 2026-11-22 | Wearing a piece recorded the wear only; an aired or drying-rack piece stayed there until the evening sort | Wearing it moves it to `stored`; taking the wear back returns it to its former location and date | A piece worn is no longer on the balcony; a skipped sort left it there for good (Candice, S7) |
 
 ---
 
