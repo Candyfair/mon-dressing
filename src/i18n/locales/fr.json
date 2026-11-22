@@ -24,7 +24,8 @@
     "nav": "Navigation principale",
     "laundry": "Buanderie",
     "today": "Aujourd’hui",
-    "wardrobe": "Dressing"
+    "wardrobe": "Dressing",
+    "badge": "+{{count}}"
   },
   "today": {
     "and": "et",
@@ -128,6 +129,33 @@
         "stored_one": "{{count}} rangée",
         "stored_other": "{{count}} rangées",
         "separator": " · "
+      },
+      "allPutAway": "Tout est rangé",
+      "washes_one": "{{count}} lavage évité",
+      "washes_other": "{{count}} lavages évités",
+      "sinceMonthStart": "depuis le début du mois",
+      "tomorrow": "Demain : {{min}}° → {{max}}°, {{sky}}",
+      "tomorrowSky": {
+        "snow": "neige",
+        "rainAllDay": "pluie toute la journée",
+        "rain": "pluie {{periods}}",
+        "sunnyAllDay": "ensoleillé",
+        "cloudy": "nuageux",
+        "clearSky": "ciel dégagé"
+      },
+      "period": {
+        "morning": "le matin",
+        "afternoon": "l’après-midi",
+        "evening": "le soir"
+      },
+      "mascot": {
+        "snow": "Personnage météo : grenouille en tenue de neige",
+        "rain": "Personnage météo : grenouille en tenue de pluie",
+        "heatwave": "Personnage météo : grenouille en tenue de forte chaleur",
+        "sunny": "Personnage météo : grenouille en tenue de soleil",
+        "cloudy": "Personnage météo : grenouille en tenue nuageuse",
+        "cold": "Personnage météo : grenouille en tenue de froid",
+        "welcome": "Personnage météo : grenouille"
       }
     },
     "aPiece": {
@@ -371,6 +399,10 @@
       "add": "+ Pièce",
       "theme": "Thème",
       "resetDay": "Refaire la journée",
+      "evening": {
+        "on": "Soir : oui",
+        "off": "Soir : non"
+      },
       "guided": {
         "off": "Guidé : non",
         "empty": "Guidé : vide",

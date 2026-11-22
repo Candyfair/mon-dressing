@@ -25,12 +25,29 @@ export const animationControls = {
 
 const pendingTimings: ((finished: boolean) => void)[] = [];
 
-const layoutAnimation = { duration: () => undefined };
+// Layout animations chain their settings: `FadeIn.duration(…).delay(…)`.
+interface LayoutAnimation {
+  duration: () => LayoutAnimation;
+  delay: () => LayoutAnimation;
+}
+const layoutAnimation: LayoutAnimation = {
+  duration: () => layoutAnimation,
+  delay: () => layoutAnimation,
+};
+class Keyframe {
+  duration() {
+    return this;
+  }
+  delay() {
+    return this;
+  }
+}
 
 export const reanimated = {
   __esModule: true,
   FadeIn: layoutAnimation,
   FadeOut: layoutAnimation,
+  Keyframe,
   default: { View, createAnimatedComponent: <C>(component: C) => component },
   Easing: {
     out: easing,

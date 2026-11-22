@@ -3,12 +3,26 @@ import { useMemo, useState } from 'react';
 import { db } from '../../db/client';
 import { dayProgram } from '../../db/repositories/program';
 import { getSettings } from '../../db/repositories/settings';
+import type { Settings } from '../../db/schema';
 import { getActiveWardrobe } from '../../db/repositories/wardrobes';
 import { planWeather, resolveDayContext } from '../../domain/engine';
-import { localDate } from '../../domain/time';
+import { localDate, type LocalDate } from '../../domain/time';
 import type { DayContext } from '../../domain/types';
 import { headerTemperatures } from '../../domain/weather';
 import { useForecast } from '../weather/useForecast';
+
+/** A day's activity, commutes and occasion, from the program. */
+export function dayContext(date: LocalDate, settings: Settings): DayContext {
+  const program = dayProgram(db, date);
+  return (
+    resolveDayContext(program.weekdayActivity, program.override, settings.commuteModes) ?? {
+      // No weekly program before onboarding (S9): an office day until then.
+      activity: 'office',
+      commuteModes: settings.commuteModes,
+      occasion: 'everyday',
+    }
+  );
+}
 
 /**
  * Today's date, program and weather, read once when Today opens: shared by
@@ -23,17 +37,7 @@ export function useDayWeather() {
   const wardrobe = useMemo(() => getActiveWardrobe(db), []);
   const date = localDate(now, wardrobe.timeZone);
 
-  const context = useMemo((): DayContext => {
-    const program = dayProgram(db, date);
-    return (
-      resolveDayContext(program.weekdayActivity, program.override, settings.commuteModes) ?? {
-        // No weekly program before onboarding (S9): an office day until then.
-        activity: 'office',
-        commuteModes: settings.commuteModes,
-        occasion: 'everyday',
-      }
-    );
-  }, [date, settings]);
+  const context = useMemo(() => dayContext(date, settings), [date, settings]);
 
   const coordinates =
     wardrobe.latitude !== null && wardrobe.longitude !== null

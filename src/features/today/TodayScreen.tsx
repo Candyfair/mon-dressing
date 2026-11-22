@@ -8,6 +8,8 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,7 +18,8 @@ import { DevTodayTools } from '../dev/DevTodayTools';
 import { GlassStage } from '../../ui/GlassStage';
 import { Icon } from '../../ui/Icon';
 import { motion } from '../../ui/motion';
-import { tabBarBottom } from '../../ui/TabBar';
+import { sideTabIcon, tabBarBottom } from '../../ui/TabBar';
+import { type SideTabName, useShowTabBadges } from '../../ui/tabBadges';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { AskButton } from './AskButton';
@@ -25,12 +28,17 @@ import { ConfirmOutfitButton } from './ConfirmOutfitButton';
 import { StillNeeded } from './StillNeeded';
 import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
+import type { SortChoices } from '../../domain/eveningSort';
+import type { SortDestination } from '../../domain/lifecycle';
 import { type OutfitRow, rowsIn, type RowStatuses, widenRows } from './outfitChoice';
+import { SortEnding } from './SortEnding';
+import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
 import { TodayBackground } from './TodayBackground';
-import { OUTFIT_HEIGHT, OUTFIT_WIDTH, TodayOutfit } from './TodayOutfit';
+import { OUTFIT_HEIGHT, OUTFIT_WIDTH, placedPieces, TodayOutfit } from './TodayOutfit';
 import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
+import { useTomorrow } from './useTomorrow';
 import { ValidationStamp } from './ValidationStamp';
 import { WEATHER_HEADER_HEIGHT, WeatherHeader } from './WeatherHeader';
 
@@ -55,6 +63,14 @@ const CONFIRM_RIGHT = spacing.space40;
 const PUT_AWAY_RIGHT = CONFIRM_RIGHT + size.sizeCta + spacing.space8;
 // The sort card ends 8 pt above the outfit (X1 mockup).
 const SORT_GAP = spacing.space8;
+// « Tout est rangé » 114 pt under the card (AA2 mockup: 300 − 186 pt).
+const ENDING_GAP = 114;
+// Where each piece flies at the end of the sort: an aired piece is worn
+// again like a stored one, and a piece not worn goes back to its place
+// (Candice, 21-22/11/2026).
+function tabOf(choice: SortDestination | null): SideTabName {
+  return choice === 'dirty' ? 'laundry' : 'wardrobe';
+}
 
 /** Today (design specs 01, 02 and 03): the day's weather and the outfit to wear. */
 export function TodayScreen() {
@@ -63,7 +79,9 @@ export function TodayScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const today = useToday();
-  const evening = useEveningSort(today);
+  // Development only: the « Soir » tool starts the sort whatever the time.
+  const [devEvening, setDevEvening] = useState(false);
+  const evening = useEveningSort(today, __DEV__ && devEvening);
   const sorting = evening.phase === 'sort';
   const sorted = evening.phase === 'sorted';
   // « Terminer le tri » asking hides « Ranger le reste », which it covers.
@@ -75,6 +93,18 @@ export function TodayScreen() {
   const [reveal, setReveal] = useState<Readonly<Record<string, number>>>({});
   const [dash, setDash] = useState(0);
   const [impact, setImpact] = useState(0);
+  // The end animation: it starts at once, from what the card will say, and
+  // the sort is written while the pieces fly.
+  const [ending, setEnding] = useState<{
+    key: number;
+    flights: readonly Flight[];
+    outcome: ReturnType<typeof evening.outcome>;
+  } | null>(null);
+  const ended = sorted || ending !== null;
+  // The outfit keeps its sort look under its flying copies, even once written.
+  const sortView = sorting || ending !== null;
+  const showBadges = useShowTabBadges();
+  const tomorrow = useTomorrow(today, ended);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
     () => () => {
@@ -82,31 +112,6 @@ export function TodayScreen() {
     },
     [],
   );
-  const putAwayAndFinish = () => {
-    const rest = evening.unsorted;
-    const choices = evening.putAwayRest();
-    const finish = () => {
-      evening.finish(choices);
-      setPuttingAway(false);
-      setReveal({});
-    };
-    if (reducedMotion) {
-      finish();
-      return;
-    }
-    const { iconStagger, iconPop, beforeMerge, merge, afterValidation } = motion.sort;
-    // The icons wait for the pill to fold back.
-    const first = motion.validation.askClose.duration;
-    setPuttingAway(true);
-    setReveal(Object.fromEntries(rest.map((id, position) => [id, first + position * iconStagger])));
-    const dashAt = first + (rest.length - 1) * iconStagger + iconPop.duration + beforeMerge;
-    const impactAt = dashAt + merge.duration;
-    timers.current.push(
-      setTimeout(() => setDash((count) => count + 1), dashAt),
-      setTimeout(() => setImpact((count) => count + 1), impactAt),
-      setTimeout(finish, impactAt + IMPACT_TOTAL + afterValidation),
-    );
-  };
   // Each validation plays the stamp once; an undo hides it.
   const [validations, setValidations] = useState(0);
   const [stamp, setStamp] = useState<number | null>(null);
@@ -116,7 +121,22 @@ export function TodayScreen() {
   const [outlineBottom, setOutlineBottom] = useState<number | null>(null);
   // The outfit's shake at the stamp's impact: down, and half as much aside.
   const shake = useSharedValue(0);
+  // At the end of the sort, the outfit goes once its flying copies show: on
+  // the UI thread, at the planned moment, even while the writing holds JS.
+  const outfitOpacity = useSharedValue(1);
+  // Hidden from the same render as the copies' animations, so that both keep
+  // time; shown again for a new day (or the « Refaire la journée » tool).
+  const endingKey = ending?.key ?? null;
+  useEffect(() => {
+    if (endingKey !== null) {
+      outfitOpacity.set(withDelay(motion.sortEnd.swap, withTiming(0, { duration: 0 })));
+    }
+  }, [endingKey, outfitOpacity]);
+  useEffect(() => {
+    if (!ended) outfitOpacity.set(1);
+  }, [ended, outfitOpacity]);
   const shaken = useAnimatedStyle(() => ({
+    opacity: outfitOpacity.get(),
     transform: [{ translateX: shake.get() / 2 }, { translateY: shake.get() }],
   }));
   const validate = () => {
@@ -134,7 +154,7 @@ export function TodayScreen() {
   // The outfit zone keeps its proportions and shrinks on smaller screens.
   const headerTop = insets.top + HEADER_GAP;
   const hintTop = headerTop + HEADER_HEIGHT + spacing.space6;
-  const inSort = sorting || sorted;
+  const inSort = sorting || ended;
   const hasHint = !inSort && today.widenableRows.length > 0;
   const stillNeeded = inSort ? [] : rowsIn(today.rows, 'neverAdded');
   const outfitTop = inSort
@@ -163,22 +183,106 @@ export function TodayScreen() {
     width / 2 - (size.garmentShoes * scale) / 2 - NOTES_GAP - spacing.space16;
   const lift = outlineBottom === null ? 0 : Math.max(0, outfitBottom - (outfitTop + outlineBottom));
 
+  /**
+   * Writes the sort, then plays its end (design spec 04, AA2): each worn piece
+   * flies to its tab, one after the other, and the tab shows « +N » as its
+   * first piece lands. Reduced motion: the final state at once.
+   */
+  const endSort = (finalChoices?: SortChoices) => {
+    const choices = finalChoices ?? evening.choices;
+    const write = () => {
+      if (!evening.finish(finalChoices)) setEnding(null);
+    };
+    const zoneLeft = (width - OUTFIT_WIDTH * scale) / 2;
+    const { flight, badge, writeAt } = motion.sortEnd;
+    const landing: Partial<Record<SideTabName, number>> = {};
+    const counts: Partial<Record<SideTabName, number>> = {};
+    const flights = placedPieces(today.suggestion, today.pieces, today.choice, scale).map(
+      (piece, position): Flight => {
+        const choice = choices[piece.piece.id] ?? null;
+        const tab = tabOf(choice);
+        const delay = flight.delay + position * flight.stagger;
+        counts[tab] = (counts[tab] ?? 0) + 1;
+        landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
+        return {
+          ...piece,
+          left: zoneLeft + piece.left,
+          top: outfitTop + piece.top,
+          choice,
+          target: sideTabIcon(tab, { width, height }, insets.bottom),
+          delay,
+        };
+      },
+    );
+    showBadges(
+      Object.fromEntries(
+        (Object.keys(counts) as SideTabName[]).map((tab) => [
+          tab,
+          { count: counts[tab] ?? 0, delay: reducedMotion ? 0 : (landing[tab] ?? 0) },
+        ]),
+      ),
+    );
+    if (reducedMotion) {
+      write();
+      return;
+    }
+    const outcome = evening.outcome(finalChoices);
+    setEnding((current) => ({ key: (current?.key ?? 0) + 1, flights, outcome }));
+    timers.current.push(
+      // Writing holds the JS thread a moment: the animation already runs on
+      // the UI thread by then.
+      setTimeout(write, writeAt),
+      setTimeout(() => setEnding(null), badge.outAt + badge.out),
+    );
+  };
+
+  const putAwayAndFinish = () => {
+    const rest = evening.unsorted;
+    const choices = evening.putAwayRest();
+    const finish = () => {
+      endSort(choices);
+      setPuttingAway(false);
+      setReveal({});
+    };
+    if (reducedMotion) {
+      finish();
+      return;
+    }
+    const { iconStagger, iconPop, beforeMerge, merge, afterValidation } = motion.sort;
+    // The icons wait for the pill to fold back.
+    const first = motion.validation.askClose.duration;
+    setPuttingAway(true);
+    setReveal(Object.fromEntries(rest.map((id, position) => [id, first + position * iconStagger])));
+    const dashAt = first + (rest.length - 1) * iconStagger + iconPop.duration + beforeMerge;
+    const impactAt = dashAt + merge.duration;
+    timers.current.push(
+      setTimeout(() => setDash((count) => count + 1), dashAt),
+      setTimeout(() => setImpact((count) => count + 1), impactAt),
+      setTimeout(finish, impactAt + IMPACT_TOTAL + afterValidation),
+    );
+  };
   return (
     <GlassStage behind={<TodayBackground ambience={today.weather.ambience} />}>
       <View style={[styles.header, { top: headerTop }]}>
-        {sorting ? (
+        {sorting && ending === null ? (
           <SortHeader
             date={formatShortDate(today.date, t)}
             phase="sort"
             sorted={evening.sortedCount}
             total={evening.total}
           />
-        ) : sorted ? (
+        ) : ended ? (
+          // A new card, not the sort's: its end animation plays from the start.
           <SortHeader
+            key="sorted"
             date={formatShortDate(today.date, t)}
             phase="sorted"
-            summary={evening.summary}
-            total={evening.sortedTotal}
+            {...(ending?.outcome ?? {
+              summary: evening.summary,
+              total: evening.sortedTotal,
+              washes: { today: evening.summary.airing, month: evening.washesThisMonth },
+            })}
+            play={ending !== null}
           />
         ) : (
           <WeatherHeader
@@ -191,24 +295,33 @@ export function TodayScreen() {
         )}
       </View>
 
-      {/* Once sorted, the outfit is put away: the screen empties. */}
-      {sorted ? null : (
-        <Animated.View style={[styles.outfit, { top: outfitTop }, shaken]}>
+      {/* Once sorted, the outfit is put away: the screen empties. At the
+          end, it stays under its flying copies until their photos show
+          (`outfitOpacity`), then stays mounted, hidden, until the end. */}
+      {!sorted || ending !== null ? (
+        <Animated.View
+          style={[styles.outfit, { top: outfitTop }, shaken]}
+          pointerEvents={ending === null ? 'auto' : 'none'}
+          accessibilityElementsHidden={ending !== null}
+          importantForAccessibility={ending === null ? 'auto' : 'no-hide-descendants'}
+        >
           <TodayOutfit
             suggestion={today.suggestion}
             pieces={today.pieces}
             choice={today.choice}
             onChoiceChange={today.setChoice}
-            rowStatus={sorting ? sortRows : today.rows}
+            rowStatus={sortView ? sortRows : today.rows}
             onAddPiece={() => router.push('/add')}
             onSortLaundry={() => router.push('/laundry')}
-            locked={sorting ? evening.rowsLocked : today.frozen}
+            locked={sortView ? evening.rowsLocked : today.frozen}
             scale={scale}
             onOutlineBottom={setOutlineBottom}
             sort={
-              sorting
+              sortView
                 ? {
-                    choices: evening.choices,
+                    // At the end, only the flying copies show the choices: two
+                    // translucent badges on top of each other would darken.
+                    choices: ending === null ? evening.choices : {},
                     menuFor: evening.menuFor,
                     onSelect: evening.select,
                     revealDelay: (id) => reveal[id] ?? 0,
@@ -217,7 +330,19 @@ export function TodayScreen() {
             }
           />
         </Animated.View>
-      )}
+      ) : null}
+
+      {ended ? (
+        <>
+          <View
+            style={[styles.ending, { top: headerTop + SORT_HEADER_HEIGHT + ENDING_GAP }]}
+            pointerEvents="none"
+          >
+            <SortEnding tomorrow={tomorrow} play={ending !== null} />
+          </View>
+          {ending ? <SortFlights key={ending.key} flights={ending.flights} /> : null}
+        </>
+      ) : null}
 
       {hasHint ? (
         <Pressable
@@ -245,6 +370,8 @@ export function TodayScreen() {
             <DevTodayTools
               guided={today.devStage}
               onGuidedChange={today.setDevStage}
+              evening={devEvening}
+              onEveningChange={setDevEvening}
               onResetDay={
                 inSort
                   ? () => {
@@ -290,7 +417,7 @@ export function TodayScreen() {
         play={stamp}
       />
 
-      {sorting && (evening.unsorted.length > 0 || puttingAway) ? (
+      {sorting && ending === null && (evening.unsorted.length > 0 || puttingAway) ? (
         <View
           pointerEvents={finishAsking ? 'none' : 'box-none'}
           accessibilityElementsHidden={finishAsking || puttingAway}
@@ -319,7 +446,7 @@ export function TodayScreen() {
         </View>
       ) : null}
 
-      {sorting ? (
+      {sorting && ending === null ? (
         <View
           pointerEvents="box-none"
           style={[styles.sortButton, styles.confirm, { top: outfitBottom - size.sizeCta / 2 }]}
@@ -337,7 +464,7 @@ export function TodayScreen() {
                   }
                 : null
             }
-            onPress={() => evening.finish()}
+            onPress={() => endSort()}
             disabled={puttingAway}
             impact={impact}
             room={width - CONFIRM_RIGHT - spacing.space16}
@@ -369,6 +496,7 @@ export function TodayScreen() {
 
 const styles = StyleSheet.create({
   header: { position: 'absolute', left: spacing.space16, right: spacing.space16 },
+  ending: { position: 'absolute', left: 0, right: 0 },
   outfit: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   notes: {
     position: 'absolute',

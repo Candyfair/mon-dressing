@@ -110,6 +110,14 @@ const ICONS = {
       />,
     ],
   },
+  // The washes avoided (AA2 mockup).
+  leaf: {
+    strokeWidth: 1.9,
+    shapes: [
+      <Path key="a" d="M5 19C5 11 11 5 20 5c0 9-6 15-14 15" />,
+      <Path key="b" d="M5 19c3-4 6-6.5 10-8.5" />,
+    ],
+  },
   thermometer: {
     strokeWidth: 1.8,
     shapes: [<Path key="p" d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z" />],

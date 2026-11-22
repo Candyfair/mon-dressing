@@ -35,6 +35,7 @@ jest.mock('../../db/repositories/outfits', () => ({
   undoValidation: jest.fn(),
   saveProbableOutfit: jest.fn(),
   finishSort: jest.fn(() => ({ ok: true })),
+  washesAvoidedThisMonth: () => 6,
 }));
 let mockAiring: boolean | null = true;
 jest.mock('./useDayWeather', () => {
@@ -222,6 +223,12 @@ describe('useEveningSort', () => {
     await act(async () => mockRefocus());
 
     await act(async () => result.current.evening.select(top, 'airing'));
+    // What the card will say, read before writing: the end animation starts at once.
+    expect(result.current.evening.outcome()).toEqual({
+      summary: { dirty: 0, airing: 1, stored: 1 },
+      total: 2,
+      washes: { today: 1, month: 7 },
+    });
     jest.mocked(finishSort).mockImplementation(() => {
       mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: SORT_TIME };
       return { ok: true };
@@ -243,5 +250,7 @@ describe('useEveningSort', () => {
       expect.anything(),
     );
     expect(result.current.evening.phase).toBe('sorted');
+    // The washes avoided this month, read once sorted.
+    expect(result.current.evening.washesThisMonth).toBe(6);
   });
 });

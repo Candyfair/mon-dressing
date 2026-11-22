@@ -9,15 +9,21 @@ import { type GuidedStage, nextGuidedStage } from './guidedStageList';
 /**
  * Temporary test tools on Today (development builds only, not designed):
  * add garments, switch between the light and dark themes, walk through
- * the guided Today on the reference wardrobe, and start the day again.
+ * the guided Today on the reference wardrobe, start the evening sort
+ * whatever the time, and start the day again.
  */
 export function DevTodayTools({
   guided,
   onGuidedChange,
+  evening,
+  onEveningChange,
   onResetDay,
 }: {
   guided: GuidedStage;
   onGuidedChange: (stage: GuidedStage) => void;
+  // The sort starts at once, whatever the time (in memory only).
+  evening: boolean;
+  onEveningChange: (evening: boolean) => void;
   // Evening: starts the day again, to validate and sort it once more.
   onResetDay?: () => void;
 }) {
@@ -33,6 +39,10 @@ export function DevTodayTools({
       <Tool
         label={t(`dev.today.guided.${guided}`)}
         onPress={() => onGuidedChange(nextGuidedStage(guided))}
+      />
+      <Tool
+        label={t(`dev.today.evening.${evening ? 'on' : 'off'}`)}
+        onPress={() => onEveningChange(!evening)}
       />
       {onResetDay ? <Tool label={t('dev.today.resetDay')} onPress={onResetDay} /> : null}
     </View>
