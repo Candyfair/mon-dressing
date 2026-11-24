@@ -26,6 +26,7 @@ import { type DevGuided, type GuidedStage, moveToStage } from '../dev/guidedStag
 import {
   choiceFromSelection,
   chosenOutfit,
+  firstWornIn,
   frozenSuggestion,
   hiddenBottom,
   initialChoice,
@@ -35,9 +36,13 @@ import {
   rowStatuses,
   LOCKED_ROWS,
   type OutfitChoice,
+  type OutfitRow,
   widenableRows,
+  withWornAlso,
 } from './outfitChoice';
 import { useDayWeather } from './useDayWeather';
+
+const NO_IDS: readonly string[] = [];
 
 /** What only the display needs: it never changes the suggestion. */
 interface PieceLook {
@@ -111,14 +116,14 @@ export function useToday() {
     [wardrobe.id, t, devGuided],
   );
   const [loaded, setLoaded] = useState(load);
-  const reload = useCallback(() => {
-    const fresh = load();
+  const show = useCallback((fresh: LoadedWardrobe) => {
     setLoaded((current) => ({
       garments: keepIfSame(current.garments, fresh.garments),
       looks: keepIfSame(current.looks, fresh.looks),
       reference: fresh.reference,
     }));
-  }, [load]);
+  }, []);
+  const reload = useCallback(() => show(load()), [show, load]);
 
   // The day's validated outfit, read again for a new day or back on Today.
   const readFrozen = useCallback(
@@ -135,14 +140,17 @@ export function useToday() {
     setFrozenState(fresh);
   }
 
-  // Back on Today: garments may have been added or edited. A new photo or name
-  // only changes the display: the suggestion and the choice stay.
-  useFocusEffect(
-    useCallback(() => {
-      reload();
-      setFrozenState(readFrozen());
-    }, [reload, readFrozen]),
-  );
+  // « Ajouter la pièce portée » at the evening sort (design spec 04): the row,
+  // when the burst add opened, and the outfit then shown, kept on the way back.
+  const addingWorn = useRef<{ row: OutfitRow; since: Date; kept: KeptOutfit } | null>(null);
+  // The pieces added at the evening sort, for the day: not in the outfit's
+  // rows until « Terminer le tri » writes them.
+  const [wornAlso, setWornAlso] = useState<{ date: string; ids: readonly string[] }>({
+    date,
+    ids: [],
+  });
+  const addedToday = wornAlso.date === date ? wornAlso.ids : NO_IDS;
+
   const { garments, looks, reference } = loaded;
   const pieces = useMemo(
     () =>
@@ -184,7 +192,10 @@ export function useToday() {
     () => (frozenSelection ? { selection: frozenSelection, hiddenBottom: frozenBottom } : null),
     [frozenSelection, frozenBottom],
   );
-  const shown = useMemo(() => (kept ? frozenSuggestion(kept) : suggestion), [kept, suggestion]);
+  const shown = useMemo(
+    () => withWornAlso(kept ? frozenSuggestion(kept) : suggestion, addedToday, pieces),
+    [kept, suggestion, addedToday, pieces],
+  );
 
   // A new suggestion (the forecast arrived) starts the choice again; after an
   // undo, it starts from the outfit that was validated.
@@ -198,6 +209,40 @@ export function useToday() {
     choice = state.carryOver ? choiceFromSelection(shown, state.carryOver) : initialChoice(shown);
     setState({ suggestion: shown, choice, carryOver: null });
   }
+  // Back on Today: garments may have been added or edited. A new photo or name
+  // only changes the display: the suggestion and the choice stay.
+  useFocusEffect(
+    useCallback(() => {
+      const fresh = load();
+      show(fresh);
+      setFrozenState(readFrozen());
+      const adding = addingWorn.current;
+      addingWorn.current = null;
+      if (adding === null) return;
+      // Nothing saved: the outfit shown has not changed.
+      const saved = fresh.garments.filter(
+        (garment) => garment.createdAt.getTime() >= adding.since.getTime(),
+      );
+      if (saved.length === 0) return;
+      // The new garments renew the suggestion: the outfit shown is kept, with
+      // the first piece saved for the row.
+      const worn = firstWornIn(saved, adding.row, adding.since);
+      const selection = worn
+        ? { ...adding.kept.selection, [worn.slot]: worn.id }
+        : adding.kept.selection;
+      if (worn) {
+        setWornAlso((current) => ({
+          date,
+          ids: [...(current.date === date ? current.ids : []), worn.id],
+        }));
+      }
+      setState((current) => ({
+        ...current,
+        carryOver: { selection, hiddenBottom: worn ? null : adding.kept.hiddenBottom },
+      }));
+    }, [load, show, readFrozen, date]),
+  );
+
   // A gesture that ends after a new suggestion belongs to the old one.
   const setChoice = (update: (current: OutfitChoice) => OutfitChoice) =>
     setState((current) =>
@@ -270,6 +315,14 @@ export function useToday() {
       ...current,
       choice: choiceFromSelection(current.suggestion, { selection, hiddenBottom: null }),
     }));
+  /** « Ajouter la pièce portée »: the burst add opens for `row`. */
+  const addWornIn = (row: OutfitRow) => {
+    addingWorn.current = {
+      row,
+      since: new Date(),
+      kept: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
+    };
+  };
   /** After the evening sort: the day's outfit and the garments changed. */
   const refresh = () => {
     setFrozenState(readFrozen());
@@ -291,7 +344,10 @@ export function useToday() {
     reference,
     saveProbable,
     startFrom,
+    addWornIn,
     refresh,
+    // The rows the engine asked for today: an empty one offers its silhouette.
+    proposedRows: suggestion.proposedRows,
     // Silhouettes, laundry slots and « Encore… », until the outfit is validated.
     rows: isFrozen
       ? LOCKED_ROWS

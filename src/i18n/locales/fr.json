@@ -100,6 +100,12 @@
     "sort": {
       "title": "Ranger la tenue du jour",
       "hint": "Appui long sur chaque pièce",
+      "addWorn": {
+        "caption": "Ajouter la pièce portée",
+        "top": "Ajouter le haut porté",
+        "bottom": "Ajouter le bas porté",
+        "shoes": "Ajouter les chaussures portées"
+      },
       "allSorted": "Tout est trié, il reste à valider",
       "progress_one": "{{count}} pièce triée sur {{total}}",
       "progress_other": "{{count}} pièces triées sur {{total}}",

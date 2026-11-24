@@ -4,6 +4,7 @@ import {
   addLayer,
   choiceFromSelection,
   chosenOutfit,
+  firstWornIn,
   frozenSuggestion,
   LOCKED_ROWS,
   hasAnyPiece,
@@ -18,9 +19,11 @@ import {
   rowStatuses,
   showRow,
   shownLayers,
+  sortRowStatuses,
   wearsOnePiece,
   widenableRows,
   widenRows,
+  withWornAlso,
 } from './outfitChoice';
 
 const slots = new Map<string, { slot: Slot }>([
@@ -324,5 +327,66 @@ describe('frozen outfit', () => {
   it('keeps no bottom when the outfit has no dress', () => {
     const engine = suggestion();
     expect(hiddenBottom(initialChoice(engine), engine, slots)).toBeNull();
+  });
+});
+
+describe('the piece worn, added at the evening sort', () => {
+  const proposed = { top: true, bottom: true, shoes: true };
+
+  it('offers to add the piece worn in each empty row the engine asked for', () => {
+    expect(sortRowStatuses({ top: 'tee' }, proposed)).toEqual({
+      top: 'filled',
+      bottom: 'empty',
+      shoes: 'empty',
+    });
+    // Indoors, the engine asks for no shoes: no silhouette for them.
+    expect(sortRowStatuses({ top: 'tee' }, { ...proposed, shoes: false }).shoes).toBe(
+      'notProposed',
+    );
+  });
+
+  it('counts a one-piece as the top and the bottom', () => {
+    expect(sortRowStatuses({ onePiece: 'dress', shoes: 'boots' }, proposed)).toEqual({
+      top: 'filled',
+      bottom: 'filled',
+      shoes: 'filled',
+    });
+  });
+
+  it('takes the first piece saved for the row since the burst add opened', () => {
+    const since = new Date('2026-11-23T20:00:00Z');
+    const at = (time: string) => new Date(`2026-11-23T${time}Z`);
+    const garments = [
+      { id: 'old', slot: 'bottom' as const, createdAt: at('19:00:00') },
+      { id: 'second', slot: 'bottom' as const, createdAt: at('20:02:00') },
+      { id: 'shoes', slot: 'shoes' as const, createdAt: at('20:00:30') },
+      { id: 'first', slot: 'bottom' as const, createdAt: at('20:01:00') },
+    ];
+    expect(firstWornIn(garments, 'bottom', since)?.id).toBe('first');
+    expect(firstWornIn(garments, 'top', since)).toBeNull();
+    // A dress covers the bottom too.
+    const dress = { id: 'dress', slot: 'onePiece' as const, createdAt: at('20:03:00') };
+    expect(firstWornIn([dress], 'bottom', since)?.id).toBe('dress');
+  });
+
+  it('puts the piece added first in its row, which joins the outfit', () => {
+    const kept = frozenSuggestion({ selection: { top: 'tee' }, hiddenBottom: null });
+    const added = withWornAlso(kept, ['jeans'], slots);
+    expect(added.rows.bottom).toEqual(['jeans']);
+    expect(added.proposedRows.bottom).toBe(true);
+    const choice = choiceFromSelection(added, {
+      selection: { top: 'tee', bottom: 'jeans' },
+      hiddenBottom: null,
+    });
+    expect(chosenOutfit(choice, added, slots)).toEqual({ top: 'tee', bottom: 'jeans' });
+    // Already offered: it moves to the front, once.
+    expect(withWornAlso(suggestion(), ['skirt'], slots).rows.bottom).toEqual(['skirt', 'jeans']);
+    // A dress sits in the top row.
+    expect(withWornAlso(kept, ['dress'], slots).rows.top).toEqual(['dress', 'tee']);
+  });
+
+  it('leaves the suggestion as it is without a piece added', () => {
+    const shown = suggestion();
+    expect(withWornAlso(shown, [], slots)).toBe(shown);
   });
 });

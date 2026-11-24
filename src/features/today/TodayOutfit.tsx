@@ -397,7 +397,12 @@ export function TodayOutfit({
                   row === 'bottom' && styles.overShoes,
                 ]}
               >
-                <EmptySlot row={row} frame={frame} onPress={() => onAddPiece(row)} />
+                <EmptySlot
+                  row={row}
+                  frame={frame}
+                  worn={sort !== undefined}
+                  onPress={() => onAddPiece(row)}
+                />
               </View>
             );
           case 'inLaundry': {
