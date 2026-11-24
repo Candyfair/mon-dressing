@@ -30,7 +30,7 @@ import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
 import type { SortChoices } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
-import { type OutfitRow, rowsIn, type RowStatuses, widenRows } from './outfitChoice';
+import { rowsIn, sortRowStatuses, widenRows } from './outfitChoice';
 import { SortEnding } from './SortEnding';
 import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
@@ -162,13 +162,8 @@ export function TodayScreen() {
     : hasHint
       ? hintTop + HINT_HEIGHT
       : headerTop + HEADER_HEIGHT + OUTFIT_GAP_TOP;
-  // During the sort, a row shows its piece or nothing.
-  const sortRow = (row: OutfitRow) => (today.rows[row] === 'filled' ? 'filled' : 'notProposed');
-  const sortRows: RowStatuses = {
-    top: sortRow('top'),
-    bottom: sortRow('bottom'),
-    shoes: sortRow('shoes'),
-  };
+  // During the sort, a row shows its piece, or offers to add the piece worn.
+  const sortRows = sortRowStatuses(today.outfit, today.proposedRows);
   const menuTop = height - tabBarBottom(insets.bottom) - size.tabbarHeight;
   const scale = Math.min(
     1,
@@ -311,7 +306,10 @@ export function TodayScreen() {
             choice={today.choice}
             onChoiceChange={today.setChoice}
             rowStatus={sortView ? sortRows : today.rows}
-            onAddPiece={() => router.push('/add')}
+            onAddPiece={(row) => {
+              if (sortView) today.addWornIn(row);
+              router.push('/add');
+            }}
             onSortLaundry={() => router.push('/laundry')}
             locked={sortView ? evening.rowsLocked : today.frozen}
             scale={scale}

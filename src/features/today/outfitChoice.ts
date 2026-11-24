@@ -342,3 +342,59 @@ export function showRow(choice: OutfitChoice, row: RowSlot, shown: boolean): Out
 export function moveTo(choice: OutfitChoice, row: RowSlot, index: number): OutfitChoice {
   return { ...choice, index: { ...choice.index, [row]: index } };
 }
+
+/**
+ * The evening sort's rows (design spec 04): a row the outfit fills shows its
+ * piece; an empty one offers « Ajouter la pièce portée » when the engine asked
+ * for it that day (no shoes indoors, Candice, 23/11/2026).
+ */
+export function sortRowStatuses(
+  outfit: OutfitSelection,
+  proposedRows: Readonly<Record<OutfitRow, boolean>>,
+): RowStatuses {
+  const status = (row: OutfitRow): RowStatus => {
+    if (ROW_COVERS[row].some((slot) => outfit[slot] !== undefined)) return 'filled';
+    return proposedRows[row] ? 'empty' : 'notProposed';
+  };
+  return { top: status('top'), bottom: status('bottom'), shoes: status('shoes') };
+}
+
+/**
+ * The piece added for a row at the evening sort: the first garment saved
+ * since `since` that covers it (a one-piece covers the top and the bottom).
+ */
+export function firstWornIn<G extends Pick<EngineGarment, 'id' | 'slot' | 'createdAt'>>(
+  garments: Iterable<G>,
+  row: OutfitRow,
+  since: Date,
+): G | null {
+  let first: G | null = null;
+  for (const garment of garments) {
+    if (!ROW_COVERS[row].includes(garment.slot)) continue;
+    if (garment.createdAt.getTime() < since.getTime()) continue;
+    if (first === null || garment.createdAt.getTime() < first.createdAt.getTime()) first = garment;
+  }
+  return first;
+}
+
+/**
+ * A suggestion with the pieces added at the evening sort: each comes first in
+ * its row, which is now part of the outfit.
+ */
+export function withWornAlso(
+  suggestion: Suggestion,
+  added: readonly string[],
+  slots: GarmentSlots,
+): Suggestion {
+  if (added.length === 0) return suggestion;
+  const rows = { ...suggestion.rows };
+  const proposedRows = { ...suggestion.proposedRows };
+  for (const id of added) {
+    const garment = slots.get(id);
+    if (!garment) continue;
+    const row = rowOf(garment);
+    rows[row] = [id, ...rows[row].filter((other) => other !== id)];
+    proposedRows[row] = true;
+  }
+  return { ...suggestion, rows, proposedRows };
+}

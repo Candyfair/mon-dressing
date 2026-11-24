@@ -9,11 +9,14 @@ import type { OutfitSelection } from '../../domain/engine';
 import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
 
-let mockRefocus: () => void = () => undefined;
+// Each render registers Today's focus effect, then the sort's: coming back
+// runs the latest two, in that order.
+const mockFocusEffects: (() => void)[] = [];
+const mockRefocus = () => mockFocusEffects.slice(-2).forEach((effect) => effect());
 
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void) => {
-    mockRefocus = effect;
+    mockFocusEffects.push(effect);
   },
 }));
 jest.mock('../../db/client', () => ({ db: {} }));
@@ -84,6 +87,7 @@ describe('useEveningSort', () => {
     jest.clearAllMocks();
     jest.mocked(loadEngineGarments).mockReturnValue(garments);
     jest.mocked(garmentThumbnails).mockReturnValue([]);
+    mockFocusEffects.length = 0;
   });
   afterEach(() => jest.useRealTimers());
 
@@ -252,5 +256,68 @@ describe('useEveningSort', () => {
     expect(result.current.evening.phase).toBe('sorted');
     // The washes avoided this month, read once sorted.
     expect(result.current.evening.washesThisMonth).toBe(6);
+  });
+
+  it('adds the piece worn to an empty row, and sorts it like the others', async () => {
+    const result = await renderSort();
+    const { top, shoes } = result.current.today.outfit;
+    const selection = { top: top ?? '', shoes: shoes ?? '' };
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+    expect(result.current.today.outfit).toEqual(selection);
+
+    // The burst add opens for the bottom row, and saves two bottoms.
+    await act(async () => result.current.today.addWornIn('bottom'));
+    const bottom = garments.find((garment) => garment.slot === 'bottom');
+    if (!bottom) throw new Error('no bottom in the reference wardrobe');
+    const saved = (id: string, seconds: number) => ({
+      ...bottom,
+      id,
+      createdAt: new Date(SORT_TIME.getTime() + seconds * 1000),
+    });
+    jest
+      .mocked(loadEngineGarments)
+      .mockReturnValue([...garments, saved('later', 20), saved('worn', 10)]);
+    await act(async () => mockRefocus());
+
+    // The first one joins the outfit, without a choice.
+    expect(result.current.today.outfit).toEqual({ ...selection, bottom: 'worn' });
+    expect(result.current.evening.total).toBe(3);
+    expect(result.current.evening.choices.worn).toBeUndefined();
+
+    await act(async () => result.current.evening.select('worn', 'dirty'));
+    await act(async () => {
+      result.current.evening.finish();
+    });
+    expect(finishSort).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        selection: { ...selection, bottom: 'worn' },
+        choices: { worn: 'dirty', [selection.shoes]: 'stored' },
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('keeps the outfit shown when nothing is saved for the row', async () => {
+    const result = await renderSort();
+    const { top, shoes } = result.current.today.outfit;
+    const selection = { top: top ?? '', shoes: shoes ?? '' };
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.today.addWornIn('bottom'));
+    const shoe = garments.find((garment) => garment.slot === 'shoes');
+    if (!shoe) throw new Error('no shoes in the reference wardrobe');
+    jest
+      .mocked(loadEngineGarments)
+      .mockReturnValue([
+        ...garments,
+        { ...shoe, id: 'new-shoes', createdAt: new Date(SORT_TIME.getTime() + 1000) },
+      ]);
+    await act(async () => mockRefocus());
+
+    expect(result.current.today.outfit).toEqual(selection);
+    expect(result.current.evening.total).toBe(2);
   });
 });

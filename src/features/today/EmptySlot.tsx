@@ -1,14 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
+import { fontFamilies, spacing } from '../../ui/tokens';
 import type { OutfitRow } from './outfitChoice';
 
 const PLUS = 40;
 const PLUS_ICON = 20;
 const PLUS_STROKE = 2.2;
+// Wider than the shoes' frame: « Ajouter la pièce portée » holds on one line.
+const CAPTION_WIDTH = 220;
 
 // Silhouettes and "+" heights of the 03-aujourdhui-guide mockups (100 × 100).
 const SILHOUETTES: Record<OutfitRow, { path: string; plusAt: number }> = {
@@ -26,18 +29,23 @@ const SILHOUETTES: Record<OutfitRow, { path: string; plusAt: number }> = {
 interface EmptySlotProps {
   row: OutfitRow;
   frame: number;
+  // At the evening sort: the piece added is the one worn today.
+  worn?: boolean;
   onPress: () => void;
 }
 
-/** Dashed silhouette of a missing piece, with a "+" to add one (design-system EmptySlot). */
-export function EmptySlot({ row, frame, onPress }: EmptySlotProps) {
+/**
+ * Dashed silhouette of a missing piece, with a "+" to add one (design-system
+ * EmptySlot). At the evening sort, « Ajouter la pièce portée » under the "+".
+ */
+export function EmptySlot({ row, frame, worn = false, onPress }: EmptySlotProps) {
   const { t } = useTranslation();
   const { colors, shadows } = useTheme();
   const { path, plusAt } = SILHOUETTES[row];
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t(`today.addPiece.${row}`)}
+      accessibilityLabel={worn ? t(`today.sort.addWorn.${row}`) : t(`today.addPiece.${row}`)}
       onPress={onPress}
       style={{ width: frame, height: frame }}
     >
@@ -64,11 +72,35 @@ export function EmptySlot({ row, frame, onPress }: EmptySlotProps) {
       >
         <Icon name="plus" size={PLUS_ICON} color={colors.cream} strokeWidth={PLUS_STROKE} />
       </View>
+      {worn ? (
+        <Text
+          numberOfLines={2}
+          style={[
+            styles.caption,
+            {
+              top: frame * plusAt + PLUS / 2 + spacing.space8,
+              left: (frame - CAPTION_WIDTH) / 2,
+              color: colors.inkSecondary,
+            },
+          ]}
+        >
+          {t('today.sort.addWorn.caption')}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // Same text as « Appui long sur chaque pièce » (SortHeader).
+  caption: {
+    position: 'absolute',
+    width: CAPTION_WIDTH,
+    textAlign: 'center',
+    fontFamily: fontFamilies.text,
+    fontSize: 13,
+    lineHeight: 16,
+  },
   plus: {
     position: 'absolute',
     width: PLUS,
