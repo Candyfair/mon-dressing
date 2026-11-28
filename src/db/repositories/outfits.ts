@@ -2,7 +2,17 @@
 // probable outfit kept as the evening safety net, and the evening sort
 // (SPEC §7, §8.5). The wears and moves go through the lifecycle in the same
 // transaction as the outfit rows.
-import { and, eq, gte, inArray, notExists, TransactionRollbackError } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  notExists,
+  sql,
+  TransactionRollbackError,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 
 import type { OutfitSelection } from '../../domain/engine';
@@ -91,20 +101,24 @@ function writeOutfit(
   const id = existing?.id ?? newId();
   if (existing) {
     tx.update(outfits).set(snapshot).where(eq(outfits.id, id)).run();
-    tx.delete(outfitItems).where(eq(outfitItems.outfitId, id)).run();
   } else {
     tx.insert(outfits)
       .values({ id, wardrobeId, date, status, createdAt: now, ...snapshot })
       .run();
   }
+  replaceItems(tx, id, selection);
+  return id;
+}
+
+function replaceItems(tx: SyncDatabase, outfitId: string, selection: OutfitSelection): void {
+  tx.delete(outfitItems).where(eq(outfitItems.outfitId, outfitId)).run();
   const items = SLOTS.flatMap((slot) => {
     const garmentId = selection[slot];
-    return garmentId === undefined ? [] : [{ outfitId: id, slot, garmentId }];
+    return garmentId === undefined ? [] : [{ outfitId, slot, garmentId }];
   });
   if (items.length > 0) {
     tx.insert(outfitItems).values(items).run();
   }
-  return id;
 }
 
 /**
@@ -243,12 +257,16 @@ export type DaySort =
       sortedAt: Date | null;
     };
 
-export function daySort(db: SyncDatabase, wardrobeId: string, date: LocalDate): DaySort {
+// The outfit the evening sort is about: the validated one, else the probable one.
+function sortedOutfit(db: SyncDatabase, wardrobeId: string, date: LocalDate) {
   const validated = findOutfit(db, wardrobeId, date, 'validated');
-  const row =
-    validated && validated.validatedAt !== null
-      ? validated
-      : findOutfit(db, wardrobeId, date, 'probable');
+  return validated && validated.validatedAt !== null
+    ? validated
+    : findOutfit(db, wardrobeId, date, 'probable');
+}
+
+export function daySort(db: SyncDatabase, wardrobeId: string, date: LocalDate): DaySort {
+  const row = sortedOutfit(db, wardrobeId, date);
   if (!row) return { status: 'none' };
   return {
     status: row.status,
@@ -283,8 +301,8 @@ export function finishSort(
   deps: OutfitDeps,
 ): FinishSortResult {
   return withLifecycle<FinishSortResult>(db, (tx) => {
-    const day = daySort(tx, wardrobeId, date);
-    if (day.status === 'none') return { ok: false, reason: 'nothingToSort' };
+    const day = sortedOutfit(tx, wardrobeId, date);
+    if (!day) return { ok: false, reason: 'nothingToSort' };
     if (day.sortedAt !== null) return { ok: false, reason: 'alreadySorted' };
 
     const worn: OutfitSelection = {};
@@ -293,16 +311,14 @@ export function finishSort(
       if (garmentId !== undefined && choices[garmentId] !== undefined) worn[slot] = garmentId;
     }
     const wornIds = garmentIds(worn);
-    const wasWorn = day.status === 'validated' ? garmentIds(day.selection) : [];
+    const wasWorn = day.status === 'validated' ? garmentIds(selectionOf(tx, day.id)) : [];
 
     let id = day.id;
     if (day.status === 'probable' && wornIds.length > 0) {
-      const row = tx.select().from(outfits).where(eq(outfits.id, day.id)).get();
-      if (!row) return { ok: false, reason: 'nothingToSort' };
       const context: DayContext = {
-        activity: row.activity,
-        commuteModes: row.commuteModes,
-        occasion: row.occasion,
+        activity: day.activity,
+        commuteModes: day.commuteModes,
+        occasion: day.occasion,
       };
       id = writeOutfit(
         tx,
@@ -313,12 +329,7 @@ export function finishSort(
       );
       tx.delete(outfits).where(eq(outfits.id, day.id)).run();
     } else if (day.status === 'validated') {
-      tx.delete(outfitItems).where(eq(outfitItems.outfitId, id)).run();
-      const items = SLOTS.flatMap((slot) => {
-        const garmentId = worn[slot];
-        return garmentId === undefined ? [] : [{ outfitId: id, slot, garmentId }];
-      });
-      if (items.length > 0) tx.insert(outfitItems).values(items).run();
+      replaceItems(tx, id, worn);
     }
 
     const result = applyLifecycleIn(
@@ -348,6 +359,33 @@ export function finishSort(
     tx.update(outfits).set({ sortedAt: deps.now }).where(eq(outfits.id, id)).run();
     return { ok: true };
   });
+}
+
+/**
+ * What each piece of a sorted outfit became, as it was at the sort: where it
+ * stood once « Terminer le tri » was written. A piece moved later that evening
+ * does not change the card (Candice, 28/11/2026).
+ */
+export function sortedChoices(db: SyncDatabase, outfitId: string, sortedAt: Date): SortChoices {
+  return Object.fromEntries(
+    garmentIds(selectionOf(db, outfitId)).map((garmentId) => {
+      // The batch's moves share its time: the last one written wins.
+      const move = db
+        .select({ toLocation: garmentEvents.toLocation })
+        .from(garmentEvents)
+        .where(
+          and(
+            eq(garmentEvents.garmentId, garmentId),
+            eq(garmentEvents.type, 'locationChanged'),
+            lte(garmentEvents.occurredAt, sortedAt),
+          ),
+        )
+        .orderBy(desc(garmentEvents.occurredAt), desc(sql`rowid`))
+        .get();
+      const where = move?.toLocation;
+      return [garmentId, where === 'dirty' || where === 'airing' ? where : 'stored'];
+    }),
+  );
 }
 
 /**

@@ -32,6 +32,7 @@ interface Row {
   unwears?: true;
   renewsLocation?: true; // records the move even when the location stays the same
   bringsBack?: true; // from the balcony or the drying rack, back to stored
+  keepsElsewhere?: true; // outside WORN_FROM, allowed but the location stays
 }
 
 const WORN_FROM = ['stored', 'airing', 'onDryingRack'] as const;
@@ -46,6 +47,15 @@ const TABLE: Row[] = [
     bringsBack: true,
   },
   {
+    label: 'wear at the evening sort',
+    command: { type: 'wear', outfitId: 'outfit-1', source: 'eveningSort' },
+    from: LOCATIONS,
+    to: 'same',
+    wears: true,
+    bringsBack: true,
+    keepsElsewhere: true,
+  },
+  {
     label: 'unwear',
     command: { type: 'unwear', outfitId: 'outfit-1', source: 'today', restore: null },
     from: LOCATIONS,
@@ -55,7 +65,7 @@ const TABLE: Row[] = [
   ...(['airing', 'dirty', 'stored'] as const).map((to): Row => ({
     label: `sort → ${to}`,
     command: { type: 'sort', to, outfitId: 'outfit-1' },
-    from: WORN_FROM,
+    from: LOCATIONS,
     to,
     ...(to === 'airing' ? { renewsLocation: true as const } : {}),
   })),
@@ -131,7 +141,9 @@ function expectedOutcome({ row, start }: Case) {
     return 'notAllowed' as const;
   }
   const back = row.bringsBack === true && ['airing', 'onDryingRack'].includes(start.location);
-  const location = back ? 'stored' : row.to === 'same' ? start.location : row.to;
+  const stays =
+    row.keepsElsewhere === true && !(WORN_FROM as readonly string[]).includes(start.location);
+  const location = back ? 'stored' : row.to === 'same' || stays ? start.location : row.to;
   const entersDrying = location === 'drying' && start.location !== 'drying';
   const toIron = entersDrying ? start.needsIroning : (row.toIron ?? start.toIron);
   if (start.slot === 'shoes' && (location !== 'stored' || toIron)) {
@@ -139,7 +151,7 @@ function expectedOutcome({ row, start }: Case) {
   }
   const delta = row.wears ? 1 : row.unwears ? -1 : 0;
   const wearCount = entersDrying ? 0 : Math.max(0, start.wearCount + delta);
-  const moved = location !== start.location || row.renewsLocation === true;
+  const moved = location !== start.location || (row.renewsLocation === true && !stays);
   const changed =
     moved ||
     toIron !== start.toIron ||
