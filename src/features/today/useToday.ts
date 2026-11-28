@@ -353,9 +353,7 @@ export function useToday() {
     // Silhouettes, laundry slots and « Encore… », until the outfit is validated.
     rows: isFrozen
       ? LOCKED_ROWS
-      : rowStatuses(choice, shown, pieces, garments, (garment) =>
-          isAvailable(garment, date, wardrobe.timeZone, settings),
-        ),
+      : rowStatuses(choice, shown, pieces, garments, (garment) => isAvailable(garment, settings)),
     widenableRows: isFrozen ? [] : widenableRows(choice, shown, pieces),
     twoStatements: statementConflict(outfit, pieces),
     devStage: devGuided.stage,

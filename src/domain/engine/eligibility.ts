@@ -1,16 +1,13 @@
 import { hasReachedWearLimit } from '../lifecycle';
-import { localDate, type LocalDate } from '../time';
 import type { EngineGarment, EngineSettings } from './types';
 
 /**
- * SPEC §8.1, DATA_MODEL §2: not to iron, and stored, airing since before
- * today (from the morning after it was set), or on the drying rack when the
- * rack counts as storage.
+ * SPEC §8.1, DATA_MODEL §2: not to iron, and stored, airing on the balcony,
+ * or on the drying rack when the rack counts as storage. An aired piece is
+ * worn again at once, with its balcony badge (Candice, 28/11/2026).
  */
 export function isAvailable(
   garment: EngineGarment,
-  date: LocalDate,
-  timeZone: string,
   settings: Pick<EngineSettings, 'dryingRackCountsAsStorage'>,
 ): boolean {
   if (garment.toIron) {
@@ -18,9 +15,8 @@ export function isAvailable(
   }
   switch (garment.location) {
     case 'stored':
-      return true;
     case 'airing':
-      return localDate(garment.locationSince, timeZone) < date;
+      return true;
     case 'onDryingRack':
       return settings.dryingRackCountsAsStorage;
     case 'dirty':

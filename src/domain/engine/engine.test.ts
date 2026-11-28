@@ -51,36 +51,27 @@ describe('eligibility', () => {
   const settings = { dryingRackCountsAsStorage: true };
 
   it('keeps stored garments and drops dirty, drying and to-iron ones', () => {
-    expect(isAvailable(makeGarment({ id: 'a', slot: 'top' }), DATE, TZ, settings)).toBe(true);
+    expect(isAvailable(makeGarment({ id: 'a', slot: 'top' }), settings)).toBe(true);
     for (const location of ['dirty', 'drying'] as const) {
-      expect(isAvailable(makeGarment({ id: 'a', slot: 'top', location }), DATE, TZ, settings)).toBe(
-        false,
-      );
+      expect(isAvailable(makeGarment({ id: 'a', slot: 'top', location }), settings)).toBe(false);
     }
-    expect(
-      isAvailable(makeGarment({ id: 'a', slot: 'top', toIron: true }), DATE, TZ, settings),
-    ).toBe(false);
+    expect(isAvailable(makeGarment({ id: 'a', slot: 'top', toIron: true }), settings)).toBe(false);
   });
 
-  it('makes an airing garment available from the morning after', () => {
-    const airedLastNight = makeGarment({
+  it('makes an airing garment available at once, aired the same morning too', () => {
+    const airedThisMorning = makeGarment({
       id: 'a',
       slot: 'top',
       location: 'airing',
-      locationSince: new Date('2026-11-15T20:30:00.000Z'), // 21:30 in Paris
-    });
-    expect(isAvailable(airedLastNight, DATE, TZ, settings)).toBe(true);
-    const airedThisMorning = {
-      ...airedLastNight,
       locationSince: new Date('2026-11-16T06:00:00.000Z'),
-    };
-    expect(isAvailable(airedThisMorning, DATE, TZ, settings)).toBe(false);
+    });
+    expect(isAvailable(airedThisMorning, settings)).toBe(true);
   });
 
   it('follows the drying-rack setting', () => {
     const onRack = makeGarment({ id: 'a', slot: 'top', location: 'onDryingRack' });
-    expect(isAvailable(onRack, DATE, TZ, { dryingRackCountsAsStorage: true })).toBe(true);
-    expect(isAvailable(onRack, DATE, TZ, { dryingRackCountsAsStorage: false })).toBe(false);
+    expect(isAvailable(onRack, { dryingRackCountsAsStorage: true })).toBe(true);
+    expect(isAvailable(onRack, { dryingRackCountsAsStorage: false })).toBe(false);
   });
 
   it('drops a garment at its wear limit; shoes have none', () => {
