@@ -25,7 +25,8 @@ const GLOW_OPACITY = 0.25;
 
 /** A piece leaving at the end of the evening sort, in screen points. */
 export interface Flight extends PlacedPiece {
-  // Null: not worn (left unsorted), it goes back to its place, without icon.
+  // Null: no icon. Not worn (left unsorted), it goes back to its place; or
+  // a piece leaving the outfit through the day fan.
   choice: SortDestination | null;
   // The centre of the tab icon it flies to.
   target: { x: number; y: number };

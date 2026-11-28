@@ -6,7 +6,8 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
 import { loadEngineGarments, yesterdayOutfit } from '../../db/repositories/engineInputs';
-import { garmentThumbnails } from '../../db/repositories/garments';
+import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
+import { garmentThumbnails, setFavorite } from '../../db/repositories/garments';
 import {
   saveProbableOutfit,
   todayOutfit,
@@ -22,6 +23,7 @@ import {
   statementConflict,
   suggestDay,
 } from '../../domain/engine';
+import type { StatusAction } from '../../domain/statusMenu';
 import { type DevGuided, type GuidedStage, moveToStage } from '../dev/guidedStageList';
 import {
   choiceFromSelection,
@@ -325,6 +327,36 @@ export function useToday() {
       kept: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
     };
   };
+  /**
+   * The day fan's status (SPEC §9.3), written at once. The outfit shown is
+   * kept: a piece still available stays, one that is not leaves its row,
+   * which starts again on the engine's first piece. Null when not written.
+   */
+  const applyStatus = (garmentId: string, action: StatusAction): { left: boolean } | null => {
+    if (reference || isFrozen) return null;
+    const now = new Date();
+    try {
+      if (action.type === 'favorite') {
+        setFavorite(db, garmentId, action.isFavorite, { now });
+      } else if (
+        !applyLifecycle(db, [{ garmentId, command: action.command }], { now, newId: randomUUID }).ok
+      ) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+    const fresh = load();
+    show(fresh);
+    setState((current) => ({
+      ...current,
+      carryOver: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
+    }));
+    const garment = fresh.garments.find((candidate) => candidate.id === garmentId);
+    return {
+      left: garment === undefined || !isAvailable(garment, settings),
+    };
+  };
   /** After the evening sort: the day's outfit and the garments changed. */
   const refresh = () => {
     setFrozenState(readFrozen());
@@ -347,6 +379,7 @@ export function useToday() {
     saveProbable,
     startFrom,
     addWornIn,
+    applyStatus,
     refresh,
     // The rows the engine asked for today: an empty one offers its silhouette.
     proposedRows: suggestion.proposedRows,

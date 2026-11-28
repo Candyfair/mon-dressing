@@ -4,7 +4,8 @@ import { AppState, type AppStateStatus } from 'react-native';
 import '../../i18n';
 import { referenceWardrobe } from '../../domain/engine/__fixtures__/wardrobe';
 import { loadEngineGarments } from '../../db/repositories/engineInputs';
-import { garmentThumbnails } from '../../db/repositories/garments';
+import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
+import { garmentThumbnails, setFavorite } from '../../db/repositories/garments';
 import { saveProbableOutfit, undoValidation, validateOutfit } from '../../db/repositories/outfits';
 import type { OutfitSelection } from '../../domain/engine';
 import { moveTo } from './outfitChoice';
@@ -22,7 +23,13 @@ jest.mock('../../db/repositories/engineInputs', () => ({
   loadEngineGarments: jest.fn(),
   yesterdayOutfit: () => null,
 }));
-jest.mock('../../db/repositories/garments', () => ({ garmentThumbnails: jest.fn() }));
+jest.mock('../../db/repositories/garments', () => ({
+  garmentThumbnails: jest.fn(),
+  setFavorite: jest.fn(),
+}));
+jest.mock('../../db/repositories/garmentLifecycle', () => ({
+  applyLifecycle: jest.fn(() => ({ ok: true })),
+}));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 // The day's validated outfit, as the repository would store it.
 let mockValidated: OutfitSelection | null = null;
@@ -250,5 +257,85 @@ describe('useToday', () => {
     jest.mocked(saveProbableOutfit).mockClear();
     await background();
     expect(saveProbableOutfit).not.toHaveBeenCalled();
+  });
+
+  describe('applyStatus', () => {
+    it('lets a piece no longer available leave its row, the others unchanged', async () => {
+      const today = await renderToday();
+      await act(async () => today.current.setChoice((choice) => moveTo(choice, 'bottom', 1)));
+      const { top, bottom, shoes } = today.current.outfit;
+      expect(top).toBeDefined();
+
+      jest
+        .mocked(loadEngineGarments)
+        .mockReturnValue(
+          garments.map((garment) =>
+            garment.id === top ? { ...garment, location: 'dirty' } : garment,
+          ),
+        );
+      let result: ReturnType<typeof today.current.applyStatus> = null;
+      await act(async () => {
+        result = today.current.applyStatus(top ?? '', {
+          type: 'lifecycle',
+          command: { type: 'setStatus', status: 'dirty', source: 'today' },
+        });
+      });
+
+      expect(result).toEqual({ left: true });
+      expect(applyLifecycle).toHaveBeenCalledWith(
+        {},
+        [{ garmentId: top, command: { type: 'setStatus', status: 'dirty', source: 'today' } }],
+        expect.anything(),
+      );
+      expect(today.current.outfit.top).toBeDefined();
+      expect(today.current.outfit.top).not.toBe(top);
+      expect(today.current.outfit).toMatchObject({ bottom, shoes });
+    });
+
+    it('keeps a piece still available where it is', async () => {
+      const today = await renderToday();
+      await act(async () => today.current.setChoice((choice) => moveTo(choice, 'top', 1)));
+      const shown = today.current.outfit;
+      const top = shown.top ?? '';
+
+      jest
+        .mocked(loadEngineGarments)
+        .mockReturnValue(
+          garments.map((garment) =>
+            garment.id === top ? { ...garment, isFavorite: true } : garment,
+          ),
+        );
+      let result: ReturnType<typeof today.current.applyStatus> = null;
+      await act(async () => {
+        result = today.current.applyStatus(top, { type: 'favorite', isFavorite: true });
+      });
+
+      expect(result).toEqual({ left: false });
+      expect(setFavorite).toHaveBeenCalledWith({}, top, true, expect.anything());
+      expect(today.current.outfit).toEqual(shown);
+    });
+
+    it('writes nothing on a validated outfit, and says when the writing failed', async () => {
+      const today = await renderToday();
+      const top = today.current.outfit.top ?? '';
+      const dirty = {
+        type: 'lifecycle',
+        command: { type: 'setStatus', status: 'dirty', source: 'today' },
+      } as const;
+
+      jest.mocked(applyLifecycle).mockReturnValueOnce({
+        ok: false,
+        reason: 'notAllowed',
+        operation: { garmentId: top, command: dirty.command },
+      });
+      expect(today.current.applyStatus(top, dirty)).toBeNull();
+
+      await act(async () => {
+        today.current.validate();
+      });
+      jest.mocked(applyLifecycle).mockClear();
+      expect(today.current.applyStatus(top, dirty)).toBeNull();
+      expect(applyLifecycle).not.toHaveBeenCalled();
+    });
   });
 });
