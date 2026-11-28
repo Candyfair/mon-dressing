@@ -30,7 +30,7 @@ WeatherBackground (clair), NightBackground (sombre), WeatherHeader, ProgramChip,
 - Une colonne : haut, bas, chaussures. Deux colonnes dès qu’il y a des couches : couches à gauche (la couche 1 alignée sur le haut), haut / bas / chaussures à droite.
 - Pièce pleine hauteur (robe, salopette, combinaison) : une seule pièce à la place du haut et du bas.
 - Badge de localisation contre l’épaule d’une pièce qui n’est pas dans l’armoire (balcon, étendoir). Au repos, les badges passent au-dessus de toutes les photos : un pantalon long ne cache plus celui des chaussures (Candice, 28/11/2026). Pendant un balayage, ils suivent leur pièce.
-- « Ajouter une couche » à gauche du haut quand il n’y a qu’une colonne.
+- « Ajouter un haut » (couche intermédiaire) ou « Ajouter une veste » (couche extérieure) à gauche du haut quand il n’y a qu’une colonne. Pas de « couche » dans les nouveaux textes (Candice, 28/11/2026).
 - Toucher une pièce de la tenue ne mène pas à sa fiche : les fiches s’ouvrent seulement depuis le Dressing.
 - Après 20 h (réglable), l’écran devient le tri du soir (voir `04-tri-du-soir.md`).
 
@@ -44,6 +44,19 @@ Décisions de Candice du 28/11/2026 (`SPEC.md` §9.3). Pour une pièce portée e
 - Feuille des couches : même éventail sur la couche affichée. Une couche qui part est remplacée dans le carrousel de la feuille, qui reste ouverte, sans envol (le voile couvre les onglets) ; plus aucune couche : la feuille se ferme. Décision de Candice du 28/11/2026.
 - Tenue validée : pas d’éventail (la tenue est figée ; toucher de nouveau le bouton annule la validation).
 - Lecteur d’écran : les statuts sont des actions de la pièce. Après le geste, annonce « Chemise blanche : au sale ». Si l’écriture échoue, rien ne bouge et l’annonce dit « Le statut n’a pas pu être changé. Réessayez. » *Textes proposés par Claude, à valider.*
+
+### Autres pièces
+Décisions de Candice du 28/11/2026 (`SPEC.md` §7 étape 6, §9.3). Une pièce mal classée à l’ajout (saison, activité, occasion) n’est plus proposée : on doit pouvoir la retrouver et la porter quand même.
+- Pièces écartées d’une ligne : disponibles et sous leur limite de ports, mais écartées par leurs usages. Raison : le premier groupe qui l’écarte, dans l’ordre météo, activité, occasion.
+- S’il y en a, une tuile « Voir les 3 autres hauts » (« Voir l’autre haut » pour une seule) se place dans la boucle de la ligne, entre la dernière pièce et la première. Tuile en pointillés, à la taille d’une pièce. Quand elle est affichée, la ligne n’a pas de pièce : la validation demande confirmation, comme pour une ligne vide. Pas d’éventail sur la tuile.
+- Ligne sans pièce proposée mais avec des pièces écartées : la tuile prend la place de la silhouette (elle remplace « Des pièces existent, mais aucune ne convient aujourd’hui » et « Voir les autres ? »).
+- Toucher la tuile ouvre la feuille « Autres hauts » (« Autres bas », « Autres chaussures », « Autres vestes ») : les pièces sur une seule ligne qui défile, dans l’ordre météo, activité, occasion, sans titre de section : sous chaque pièce, ses usages du groupe en cause (« Chaud · Doux ») disent pourquoi (Candice, 28/11/2026).
+- Toucher une pièce la choisit : la feuille se ferme, la pièce devient celle de sa ligne et reste en tête de la ligne jusqu’au lendemain ; les autres lignes ne bougent pas.
+- Feuille des couches : la tuile « Voir les 2 autres vestes » est un arrêt du carrousel de la feuille seulement, hors des points de position ; la couche affichée derrière garde sa pièce. La toucher montre la liste dans la même feuille.
+- Couche demandée par la météo : avec seulement des pièces écartées, la tuile à sa place dans la colonne de gauche ; si toutes ses pièces sont indisponibles, « Tous vos hauts sont à laver ? » (couche intermédiaire) ou « Toutes vos vestes sont à laver ? » (couche extérieure) et le lien « Vérifier », comme pour les lignes.
+- Le bouton d’ajout ouvre directement la feuille quand la couche n’a que des pièces écartées ; refermer sans choisir n’ajoute rien.
+- Pas de tuile sur une tenue validée ni pendant le tri du soir. Pas de lien vers la fiche tant que le Dressing n’existe pas.
+- Lecteur d’écran : la ligne sur la tuile se lit « Haut : Voir les 3 autres hauts », l’activation ouvre la feuille ; chaque pièce de la feuille se lit « Chemise en lin, pas pour cette météo : Chaud ». *Visuel, textes et noms accessibles validés par Candice le 28/11/2026.*
 
 ### Choix de la tenue
 - L’application ne décide rien à la place de l’utilisatrice et ne fait pas de recommandation : elle filtre les pièces disponibles selon les usages que l’utilisatrice leur a donnés (météo, activité, occasion). Les usages de déplacement ne filtrent pas : une pièce qui a un mode en commun avec la journée passe devant, les autres restent proposées. *Décision de Candice du 19/11/2026, voir `SPEC.md` §7.*
