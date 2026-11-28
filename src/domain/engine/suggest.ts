@@ -61,7 +61,8 @@ export function suggest(input: SuggestInput): Suggestion {
       left[rowOf(garment)].push({
         ...entry,
         reason: match.refusedBy,
-        // Only the weather ones are ordered by it.
+        // Only the weather ones are ordered by it: refused by the weather
+        // means a weather is known (`&& weather` only narrows the type).
         distance:
           match.refusedBy === 'weather' && weather
             ? weatherDistance(garment.usages, weather.category)

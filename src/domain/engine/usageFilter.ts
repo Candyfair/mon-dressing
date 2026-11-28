@@ -13,9 +13,8 @@ import type {
 export type FilterGroup = 'weather' | 'activity' | 'occasion';
 
 export interface UsageMatch {
-  passes: boolean;
   // The first group that leaves it out (weather, activity, occasion), for
-  // Today's other pieces (SPEC §7 step 6); null when it passes.
+  // Today's other pieces (SPEC §7 step 6); null when the garment passes.
   refusedBy: FilterGroup | null;
   // Activity, commute and occasion groups where the garment has a usage that
   // explicitly matches the day: such garments come first in their row.
@@ -112,7 +111,6 @@ export function matchUsages(
           ? 'occasion'
           : null;
   return {
-    passes: refusedBy === null,
     refusedBy,
     contextMatches:
       filteringVerdicts.filter((value) => value === 'match').length + Number(commuteMatch),
