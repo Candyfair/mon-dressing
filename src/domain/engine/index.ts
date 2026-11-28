@@ -13,7 +13,7 @@ export {
   type WeatherPlan,
 } from './planDay';
 export { ROTATION_PRESETS } from './rotation';
-export { statementConflict, suggest } from './suggest';
+export { coordinatedStart, statementConflict, suggest } from './suggest';
 export {
   ROW_SLOTS,
   rowOf,

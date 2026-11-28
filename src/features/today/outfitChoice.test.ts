@@ -33,8 +33,12 @@ const slots = new Map<string, { slot: Slot }>([
   ['jeans', { slot: 'bottom' }],
   ['skirt', { slot: 'bottom' }],
   ['jumper', { slot: 'midLayer' }],
+  ['cardigan', { slot: 'midLayer' }],
   ['boots', { slot: 'shoes' }],
 ]);
+
+// No statement piece: nothing to coordinate.
+const PLAIN = new Map<string, { statementPiece: boolean }>();
 
 function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
   return {
@@ -272,10 +276,14 @@ describe('frozen outfit', () => {
   });
 
   it('goes back to the validated pieces on the engine rows after an undo', () => {
-    const choice = choiceFromSelection(suggestion(), {
-      selection: { top: 'shirt', bottom: 'skirt', midLayer: 'jumper' },
-      hiddenBottom: null,
-    });
+    const choice = choiceFromSelection(
+      suggestion(),
+      {
+        selection: { top: 'shirt', bottom: 'skirt', midLayer: 'jumper' },
+        hiddenBottom: null,
+      },
+      PLAIN,
+    );
 
     expect(chosenOutfit(choice, suggestion(), slots)).toEqual({
       top: 'shirt',
@@ -285,14 +293,51 @@ describe('frozen outfit', () => {
   });
 
   it('falls back to the engine where a validated piece is no longer offered', () => {
-    const choice = choiceFromSelection(suggestion(), {
-      selection: { top: 'gone', bottom: 'skirt', shoes: 'boots' },
-      hiddenBottom: null,
-    });
+    const choice = choiceFromSelection(
+      suggestion(),
+      {
+        selection: { top: 'gone', bottom: 'skirt', shoes: 'boots' },
+        hiddenBottom: null,
+      },
+      PLAIN,
+    );
 
     expect(chosenOutfit(choice, suggestion(), slots)).toEqual({
       top: 'tee',
       bottom: 'skirt',
+      shoes: 'boots',
+    });
+  });
+
+  it('keeps a layer of the outfit on another piece when its own is gone', () => {
+    const engine = suggestion({ rows: { ...suggestion().rows, midLayer: ['jumper', 'cardigan'] } });
+    const choice = choiceFromSelection(
+      engine,
+      { selection: { top: 'tee', bottom: 'jeans', midLayer: 'gone' }, hiddenBottom: null },
+      PLAIN,
+    );
+
+    // The engine did not propose a layer today; the user had added one.
+    expect(chosenOutfit(choice, engine, slots)).toMatchObject({ midLayer: 'jumper' });
+  });
+
+  it('refills a row without a second statement piece next to the pieces kept', () => {
+    const statements = new Map([
+      ['tee', { statementPiece: true }],
+      ['dress', { statementPiece: true }],
+      ['jumper', { statementPiece: true }],
+    ]);
+    const choice = choiceFromSelection(
+      suggestion({ proposedRows: { ...suggestion().proposedRows, midLayer: true } }),
+      { selection: { onePiece: 'gone', midLayer: 'jumper', shoes: 'boots' }, hiddenBottom: null },
+      statements,
+    );
+
+    // The tee and the dress would be a second statement piece next to the jumper.
+    expect(chosenOutfit(choice, suggestion(), slots)).toEqual({
+      top: 'shirt',
+      bottom: 'jeans',
+      midLayer: 'jumper',
       shoes: 'boots',
     });
   });
@@ -316,7 +361,7 @@ describe('frozen outfit', () => {
     expect(chosenOutfit(frozenChoice, frozen, slots)).toEqual(kept.selection);
 
     // After the undo, swiping the dress away shows the skirt again.
-    const undone = moveTo(choiceFromSelection(engine, kept), 'top', 2);
+    const undone = moveTo(choiceFromSelection(engine, kept, PLAIN), 'top', 2);
     expect(chosenOutfit(undone, engine, slots)).toEqual({
       top: 'shirt',
       bottom: 'skirt',
@@ -374,10 +419,14 @@ describe('the piece worn, added at the evening sort', () => {
     const added = withWornAlso(kept, ['jeans'], slots);
     expect(added.rows.bottom).toEqual(['jeans']);
     expect(added.proposedRows.bottom).toBe(true);
-    const choice = choiceFromSelection(added, {
-      selection: { top: 'tee', bottom: 'jeans' },
-      hiddenBottom: null,
-    });
+    const choice = choiceFromSelection(
+      added,
+      {
+        selection: { top: 'tee', bottom: 'jeans' },
+        hiddenBottom: null,
+      },
+      PLAIN,
+    );
     expect(chosenOutfit(choice, added, slots)).toEqual({ top: 'tee', bottom: 'jeans' });
     // Already offered: it moves to the front, once.
     expect(withWornAlso(suggestion(), ['skirt'], slots).rows.bottom).toEqual(['skirt', 'jeans']);
