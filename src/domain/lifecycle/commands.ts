@@ -4,6 +4,9 @@ import type { Location } from '../types';
 // "to iron" flag which is independent from the location.
 export type WardrobeStatus = Location | 'toIron';
 
+// Where a status set by hand comes from.
+export type StatusSource = 'wardrobe' | 'today';
+
 export type SortDestination = 'airing' | 'dirty' | 'stored';
 
 // Where a worn piece came back from (the balcony or the drying rack), and since when.
@@ -32,6 +35,7 @@ export type LifecycleCommand =
   | { type: 'markDry'; source: 'laundry' | 'automatic' }
   | { type: 'putAway' }
   | { type: 'ironed' }
-  // Wardrobe long press: set any status, or release an active one.
-  | { type: 'setStatus'; status: WardrobeStatus }
-  | { type: 'clearStatus'; status: WardrobeStatus };
+  // Wardrobe long press, or Today's day fan (SPEC §9.3): set any status, or
+  // release an active one. No wear is counted.
+  | { type: 'setStatus'; status: WardrobeStatus; source: StatusSource }
+  | { type: 'clearStatus'; status: WardrobeStatus; source: StatusSource };
