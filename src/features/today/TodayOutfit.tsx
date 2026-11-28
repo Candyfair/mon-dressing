@@ -144,6 +144,14 @@ export function TodayOutfit({
 }: TodayOutfitProps) {
   const { t } = useTranslation();
   const [swiping, setSwiping] = useState(false);
+  // Rows whose pieces are still moving: their fan waits for the piece to
+  // settle, else it would open on the piece before. A new suggestion moves
+  // the pieces itself, cutting a settle short: it starts again from rest.
+  const [moving, setMoving] = useState<{
+    suggestion: Suggestion;
+    rows: Partial<Record<RowSlot, boolean>>;
+  }>({ suggestion, rows: {} });
+  const movingRows = moving.suggestion === suggestion ? moving.rows : {};
   const [openLayer, setOpenLayer] = useState<LayerSlot | null>(null);
   const layerButtons = useRef<Partial<Record<LayerSlot, ComponentRef<typeof View> | null>>>({});
   const layers = shownLayers(choice);
@@ -328,6 +336,12 @@ export function TodayOutfit({
             height={bandHeight}
             edgeFade={twoColumns}
             locked={locked}
+            onMovingChange={(value) =>
+              setMoving((current) => ({
+                suggestion,
+                rows: { ...(current.suggestion === suggestion ? current.rows : {}), [row]: value },
+              }))
+            }
             onSwipeActiveChange={(active) => {
               setSwiping(active);
               if (active && row === 'top') setSwipedSuggestion(suggestion);
@@ -361,6 +375,7 @@ export function TodayOutfit({
                   actions={menu.actions}
                   recommendation={menu.recommendation}
                   onSelect={menu.onSelect}
+                  enabled={movingRows[row] !== true}
                   piece={
                     <View style={[styles.lifted, { width: columnWidth, height: bandHeight }]}>
                       {renderPiece(currentGarment(choice, suggestion, row) ?? '')}

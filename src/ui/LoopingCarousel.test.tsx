@@ -20,10 +20,12 @@ function Row({
   items = PIECES,
   onPress,
   locked,
+  onMovingChange,
 }: {
   items?: string[];
   onPress?: () => void;
   locked?: boolean;
+  onMovingChange?: (moving: boolean) => void;
 }) {
   const [index, setIndex] = useState(0);
   return (
@@ -36,6 +38,7 @@ function Row({
       height={200}
       onPress={onPress}
       locked={locked}
+      onMovingChange={onMovingChange}
       accessibilityLabel={`Haut : ${items[index]}`}
     />
   );
@@ -133,6 +136,18 @@ describe('LoopingCarousel', () => {
     expect(label()).toBe('Haut : T-shirt rayé');
     await swipe(0);
     expect(label()).toBe('Haut : Pull col roulé');
+  });
+
+  it('is moving from the drag until the new piece is reported', async () => {
+    const onMovingChange = jest.fn();
+    await render(<Row onMovingChange={onMovingChange} />);
+    await swipe(-150);
+    expect(onMovingChange.mock.calls).toEqual([[true]]);
+    expect(label()).toBe('Haut : Chemise blanche');
+
+    await act(async () => animationControls.finishTimings());
+    expect(onMovingChange.mock.calls).toEqual([[true], [false]]);
+    expect(label()).toBe('Haut : T-shirt rayé');
   });
 
   it('wraps an index past the end of the list', async () => {
