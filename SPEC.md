@@ -229,7 +229,7 @@ A garment has **one location** plus an independent **"to iron" flag**.
 | Location | Available to the engine | Badge |
 |---|---|---|
 | `stored` (wardrobe/drawers) | yes | — |
-| `airing` (balcony) | yes, from the next morning | balcony |
+| `airing` (balcony) | yes, at once | balcony |
 | `onDryingRack` (dry, not put away) | yes **if "L'étendoir sert de rangement" is on** (default on) | drying rack |
 | `dirty` (laundry basket) | no | — |
 | `drying` | no | — |
@@ -248,15 +248,16 @@ A garment has **one location** plus an independent **"to iron" flag**.
 ### §8.4 Transitions
 ```
 stored ──(worn + evening sort)──▶ airing | dirty | stored
-airing ──(next morning, automatic)──▶ available with "balcony" badge (location stays airing until worn or put away)
+airing: available at once, with the "balcony" badge (location stays airing until worn or put away)
 airing | onDryingRack ──(worn)──▶ stored     (back in the wardrobe; toIron kept)
 stored ──(wear taken back)──▶ airing | onDryingRack, with its former date, if nothing moved it since
 dirty ──[Lessive faite]──▶ drying            (wearCount reset; toIron set if needsIroning)
 drying ──(auto after delay, default 24 h, or "Déjà sec ?")──▶ onDryingRack
 onDryingRack ──[Linge rangé]──▶ stored        (toIron kept)
 toIron ──[Repassé]──▶ flag cleared
-Wardrobe long press: set any status directly (Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser);
-releasing on an active status removes it (location → stored, or toIron cleared).
+Wardrobe long press, and Today's long press during the day (§9.3): set any status directly (Aérer, Au sale,
+Ranger, À sécher, Sur l'étendoir, À repasser); releasing on an active status removes it (location → stored,
+or toIron cleared). No wear is counted.
 ```
 - Wearing a piece from the balcony or the drying rack puts it back in the wardrobe, as validation or as an evening sort. Taking that wear back (validation undone, piece left unsorted in the evening) returns it to where it was, with its former `locationSince` read from the history, so an aired piece stays available; a piece moved since stays where it was put.
 - When `wearCount` reaches the wear limit, the evening sort recommends "Au sale" (override allowed).
@@ -297,7 +298,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 |---|---|
 | Swipe | Choose another garment / browse — nothing else. **Every carousel loops**; a single compatible piece bounces back |
 | Tap | See it large / open it (Today: layer sheet; Wardrobe: garment sheet). **Exception: in Laundry, tap selects** |
-| Long press | Act on the garment: radial menu around the finger (press-drag-release). Evening sort: Aérer, Au sale, Ranger. Wardrobe: Favori, Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser |
+| Long press | Act on the garment: radial menu around the finger (press-drag-release). Evening sort: Aérer, Au sale, Ranger. Wardrobe, and Today during the day: Favori, Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser |
 - Recommended option highlighted (mustard ring) — a hint, never a decision.
 - Every gesture has an equivalent **accessibility action** (VoiceOver/TalkBack), e.g. "Pièce suivante" / "Pièce précédente" on each row.
 
@@ -316,6 +317,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 - Location badge against the shoulder of pieces not in the wardrobe (balcony, drying rack).
 - Round "Je porte cette tenue" button on the right, above the tab bar. Enabled as soon as the outfit has at least one piece (shoes and layers optional). Without a top + bottom or a one-piece, the first tap asks for a confirmation in place (« Il manque un bas · Valider quand même ? »), a second tap validates. Disabled only with no piece at all.
 - **Guided state** (`03`): for a category never added, a dotted silhouette with "+" opens burst add, nothing preselected; sentence "Encore 1 haut, 1 bas et 1 paire de chaussures"… If the category exists but everything is in the laundry: "Vos bas sont à la buanderie" + "Trier le linge".
+- **Day fan**: outside the evening sort, a long press on a piece of an outfit not validated opens the Wardrobe statuses (§9.1), for a piece worn meanwhile outside the app, after days away. Shoes: Favori, Aérer, Ranger only; Ranger only when the piece is not stored; Aérer hidden when airing is turned off. No recommendation: the fan highlights the active status (« Sélectionné : … »: a location other than stored, else À repasser, else Favori), and releasing on it removes it. Only the status changes: no wear is counted. A piece still eligible afterwards stays, its badge updated (an aired piece stays, with the balcony badge); one that is not (dirty, to dry, to iron, on the drying rack with the setting off) flies to the Laundry tab with a « +1 » badge, and its row starts again on the engine's first piece that adds no second statement piece to the pieces kept (else its first), the other rows unchanged. No fan on a validated outfit. In the layer sheet too: a layer that leaves is replaced in the sheet's carousel, which stays open, without flight (its scrim covers the tabs); no layer left, the sheet closes. Reduced motion: no flight, the next piece cross-fades in.
 - After the evening sort time → evening sort (§8.5).
 - Reduced motion: no background animation; piece changes by cross-fade.
 
@@ -480,7 +482,6 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | "Missing photo" state on cards (Android restore without photos, §11.4) | Before S11 |
 | "Frog-à-porter et moi" text, photo, contact e-mail | Before S12 |
 | Open-Meteo non-commercial confirmation | Before S12 |
-| Fan on Today during the day (not designed): send a proposed piece to the laundry in one gesture (worn meanwhile, after days away), the engine then proposing another; options, frozen outfit and motion to decide | Right after the evening sort PR |
 
 ### §14.2 Superseded decisions
 | Date | Old decision | New decision | Why |
@@ -545,6 +546,8 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-28 | « Tenue rangée » summary read from where the pieces are now | Read as they were at the sort | A piece moved later that evening does not rewrite the card (Candice, S7, pre-PR review) |
 | 2026-11-28 | Airing turned off: every piece under its wear limit advised « Ranger » | Tops and one-pieces advised « Au sale »; bottoms, layers and shoes « Ranger » | A top is worn against the skin: put away, it would come back worn (Candice, S7) |
 | 2026-11-28 | Shoes never sorted: always back to `stored`, the fan offering Aérer and Au sale, which the lifecycle refused | Shoes offer Aérer and Ranger (put away preselected); aired, they are not a wash avoided, and the next morning they come after the stored pairs, with the balcony badge | Shoes can air between two wears; the refusal failed the whole sort (Candice, S7, pre-PR review) |
+| 2026-11-28 | Fan on Today during the day: open item (§14.1) | The Wardrobe statuses, outside the evening sort, on an outfit not validated; no recommendation; status only, no wear counted; a piece no longer eligible flies to its tab and its row starts again on the engine's first piece that keeps the outfit coordinated, the others unchanged (§9.3) | A piece worn meanwhile outside the app must leave in one gesture; the Wardrobe grammar, not a new one (Candice, 28/11) |
+| 2026-11-28 | An aired piece is available from the morning after it was set | Available at once, with the balcony badge | Aired, a piece is put away on the balcony; the day fan's Aérer must not take it out of the outfit (Candice, 28/11) |
 
 ---
 
