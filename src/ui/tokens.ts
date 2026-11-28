@@ -351,6 +351,12 @@ export const typography = {
     lineHeight: 14,
     fontWeight: '500',
   },
+  tabBadge: {
+    fontFamily: 'Instrument Sans',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+  },
 } as const;
 
 export type ThemeName = keyof typeof themes;
