@@ -10,8 +10,13 @@ describe('recommendSort', () => {
     expect(recommendSort({ slot: 'bottom', wearCount: 11 }, 10, true)).toBe('dirty');
   });
 
-  it('recommends putting away under the limit when airing is off', () => {
-    expect(recommendSort({ slot: 'top', wearCount: 1 }, 2, false)).toBe('stored');
+  it('recommends putting away under the limit when airing is off, but washing tops', () => {
+    expect(recommendSort({ slot: 'bottom', wearCount: 1 }, 10, false)).toBe('stored');
+    expect(recommendSort({ slot: 'midLayer', wearCount: 1 }, 5, false)).toBe('stored');
+    expect(recommendSort({ slot: 'outerLayer', wearCount: 1 }, 10, false)).toBe('stored');
+    expect(recommendSort({ slot: 'shoes', wearCount: 1 }, 10, false)).toBe('stored');
+    expect(recommendSort({ slot: 'top', wearCount: 1 }, 2, false)).toBe('dirty');
+    expect(recommendSort({ slot: 'onePiece', wearCount: 1 }, 3, false)).toBe('dirty');
   });
 
   it('always puts shoes away', () => {
