@@ -11,6 +11,7 @@ import {
   type LifecycleGarment,
   type LifecyclePatch,
   transition,
+  wearBroughtBack,
   type WearRestore,
 } from '../../domain/lifecycle';
 import type { NewGarmentCutout, Usage } from '../../domain/types';
@@ -142,9 +143,6 @@ export function applyLifecycleIn(
   return { ok: true };
 }
 
-// Locations a wear brings a piece back from (SPEC §8.4).
-const WEAR_BRINGS_BACK = ['airing', 'onDryingRack'] as const;
-
 /**
  * Where taking back the wear of `outfitId` returns the garment (SPEC §8.4):
  * the place the wear took it from, since the date it got there. Null when
@@ -169,8 +167,8 @@ export function wearRestore(
   if (last === undefined || beforeLast?.occurredAt.getTime() === last.occurredAt.getTime()) {
     return null;
   }
-  const from = WEAR_BRINGS_BACK.find((location) => location === last.fromLocation);
-  if (from === undefined || last.toLocation !== 'stored' || last.outfitId !== outfitId) {
+  const from = last.fromLocation;
+  if (from === null || !wearBroughtBack(from, last.toLocation) || last.outfitId !== outfitId) {
     return null;
   }
   const worn = tx

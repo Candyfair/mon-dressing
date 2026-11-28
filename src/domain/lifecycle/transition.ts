@@ -33,6 +33,14 @@ const WORN_FROM: readonly Location[] = ['stored', 'airing', 'onDryingRack'];
 // Wearing a piece from these puts it back in the wardrobe (SPEC §8.4).
 const WEAR_BRINGS_BACK: readonly Location[] = ['airing', 'onDryingRack'];
 
+/**
+ * Whether wearing a piece moved it from `from` to `to`: back to the wardrobe
+ * from the balcony or the drying rack (SPEC §8.4).
+ */
+export function wearBroughtBack(from: Location, to: Location | null): boolean {
+  return WEAR_BRINGS_BACK.includes(from) && to === 'stored';
+}
+
 /** Whether a piece there could have been worn: available, not in the laundry. */
 export function isWearable(location: Location): boolean {
   return WORN_FROM.includes(location);
@@ -170,9 +178,11 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
   }
 }
 
-// Shoes are never sorted: always stored, never to iron (SPEC §8.1).
+// Shoes are never washed: stored or airing, never to iron (SPEC §8.1).
+const SHOE_LOCATIONS: readonly Location[] = ['stored', 'airing'];
+
 function breaksShoeRule(garment: LifecycleGarment, target: Target): boolean {
-  return garment.slot === 'shoes' && (target.location !== 'stored' || target.toIron);
+  return garment.slot === 'shoes' && (!SHOE_LOCATIONS.includes(target.location) || target.toIron);
 }
 
 function sourceOf(command: LifecycleCommand): EventSource {

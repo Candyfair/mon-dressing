@@ -121,7 +121,7 @@ interface Case {
 }
 
 // Every command × location × toIron × needsIroning for a top; shoes only
-// exist stored and not to iron.
+// exist stored or airing, and not to iron.
 const CASES: Case[] = TABLE.flatMap((row) => [
   ...LOCATIONS.flatMap((location) =>
     [false, true].flatMap((toIron) =>
@@ -133,6 +133,11 @@ const CASES: Case[] = TABLE.flatMap((row) => [
     ),
   ),
   { name: `${row.label} | shoes stored`, row, start: garment({ slot: 'shoes' }) },
+  {
+    name: `${row.label} | shoes airing`,
+    row,
+    start: garment({ slot: 'shoes', location: 'airing' }),
+  },
 ]);
 
 function expectedOutcome({ row, start }: Case) {
@@ -146,7 +151,7 @@ function expectedOutcome({ row, start }: Case) {
   const location = back ? 'stored' : row.to === 'same' || stays ? start.location : row.to;
   const entersDrying = location === 'drying' && start.location !== 'drying';
   const toIron = entersDrying ? start.needsIroning : (row.toIron ?? start.toIron);
-  if (start.slot === 'shoes' && (location !== 'stored' || toIron)) {
+  if (start.slot === 'shoes' && (!['stored', 'airing'].includes(location) || toIron)) {
     return 'notAllowed' as const;
   }
   const delta = row.wears ? 1 : row.unwears ? -1 : 0;

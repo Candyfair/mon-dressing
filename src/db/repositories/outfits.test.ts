@@ -564,6 +564,25 @@ describe('washesAvoidedThisMonth', () => {
       washesAvoidedThisMonth(db, wardrobeId, new Date('2026-11-30T23:00:00.000Z'), paris),
     ).toBe(0);
   });
+
+  it('does not count shoes aired: they are never washed', () => {
+    const { db, wardrobeId } = setup();
+    const selection = { top: 'tee', bottom: 'jeans', shoes: 'sneakers' };
+    validateOutfit(db, { wardrobeId, date: DATE, context: CONTEXT, selection }, deps(T0));
+    const result = finishSort(
+      db,
+      {
+        wardrobeId,
+        date: DATE,
+        selection,
+        choices: { tee: 'dirty', jeans: 'airing', sneakers: 'airing' },
+      },
+      deps(EVENING),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(washesAvoidedThisMonth(db, wardrobeId, EVENING, 'Europe/Paris')).toBe(1);
+  });
 });
 
 describe('a piece worn from the balcony or the drying rack', () => {
