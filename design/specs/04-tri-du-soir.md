@@ -22,7 +22,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 ### Trier une pièce
 - Appui long sur une pièce : éventail limité à Aérer, Au sale, Ranger, autour du doigt ; glisser vers une option puis relâcher. Relâcher sur un statut déjà actif le retire. Favori n’est pas un tri : il n’est pas dans l’éventail et reste dans le Dressing (décision de Candice du 21/11/2026).
 - « Aérer » est proposé tant que l’aération n’a pas été désactivée.
-- Une option « conseillée » est mise en avant (anneau moutarde, « Conseillé : aérer ») : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. C’est une indication, jamais une décision.
+- Une option « conseillée » est mise en avant (anneau moutarde, « Conseillé : aérer ») : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. Aération désactivée : sous la limite, « au sale » pour les hauts et les pièces une pièce (robe, combinaison), « ranger » pour les bas et les couches (décision de Candice du 28/11/2026). C’est une indication, jamais une décision.
 - Une pièce déjà triée : l’éventail met en avant le choix fait (« Sélectionné : au sale »), plus le conseil. Relâcher sur ce choix le retire, et le conseil revient (décision de Candice du 21/11/2026).
 - Pendant le tri, une pièce ne montre que son choix : les badges du matin (aération, étendoir, pièce forte, favori) sont masqués, pour ne pas laisser croire qu’elle est déjà triée (décision de Candice du 21/11/2026).
 - Chaussures : « Ranger » par défaut, déjà choisi à l’entrée du tri.

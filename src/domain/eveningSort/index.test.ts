@@ -108,8 +108,10 @@ describe('recommendedSort', () => {
     expect(recommendedSort(tshirt, { ...on, wornToday: false })).toBe('dirty');
   });
 
-  it('puts the piece away under its limit when airing is off', () => {
-    expect(recommendedSort(tshirt, { ...on, airingEnabled: false })).toBe('stored');
+  it('washes a top under its limit when airing is off, and puts a jean away', () => {
+    const jeans: SortPiece = { id: 'jeans', slot: 'bottom', wearCount: 1, maxWears: 10 };
+    expect(recommendedSort(tshirt, { ...on, airingEnabled: false })).toBe('dirty');
+    expect(recommendedSort(jeans, { ...on, airingEnabled: false })).toBe('stored');
   });
 
   it('always puts shoes away, which have no limit', () => {
