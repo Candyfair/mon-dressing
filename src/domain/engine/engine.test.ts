@@ -84,7 +84,6 @@ describe('eligibility', () => {
 describe('matchUsages', () => {
   it('lets a garment without usage through every case', () => {
     expect(matchUsages([], OFFICE_BIKE, ['cold', 'rain'])).toEqual({
-      passes: true,
       refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
@@ -92,28 +91,25 @@ describe('matchUsages', () => {
   });
 
   it('matches one of today’s weather conditions', () => {
-    expect(matchUsages(['weather.cold'], OFFICE_BIKE, ['mild']).passes).toBe(false);
+    expect(matchUsages(['weather.cold'], OFFICE_BIKE, ['mild']).refusedBy).toBe('weather');
     expect(matchUsages(['weather.cold', 'weather.rain'], OFFICE_BIKE, ['cool', 'rain'])).toEqual({
-      passes: true,
       refusedBy: null,
       contextMatches: 0,
       weatherMatch: true,
     });
     // Unknown weather: the Weather group passes.
-    expect(matchUsages(['weather.cold'], OFFICE_BIKE, null).passes).toBe(true);
+    expect(matchUsages(['weather.cold'], OFFICE_BIKE, null).refusedBy).toBeNull();
   });
 
   it('never filters on the commute: one shared mode puts the garment first', () => {
     const walking: DayContext = { ...OFFICE_BIKE, commuteModes: ['walking'] };
     expect(matchUsages(['commute.bike'], walking, ['mild'])).toEqual({
-      passes: true,
       refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
     });
     const walkingAndBike: DayContext = { ...OFFICE_BIKE, commuteModes: ['walking', 'bike'] };
     expect(matchUsages(['commute.bike'], walkingAndBike, ['mild'])).toEqual({
-      passes: true,
       refusedBy: null,
       contextMatches: 1,
       weatherMatch: false,
@@ -121,7 +117,6 @@ describe('matchUsages', () => {
     // No commute today: no priority.
     const remote: DayContext = { activity: 'remote', commuteModes: [], occasion: 'everyday' };
     expect(matchUsages(['commute.bike'], remote, ['mild'])).toEqual({
-      passes: true,
       refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
@@ -141,8 +136,6 @@ describe('matchUsages', () => {
   });
 
   it('filters on the activity and the occasion, and counts explicit matches', () => {
-    expect(matchUsages(['activity.sport'], OFFICE_BIKE, ['mild']).passes).toBe(false);
-    expect(matchUsages(['occasion.festive'], OFFICE_BIKE, ['mild']).passes).toBe(false);
     expect(matchUsages(['activity.sport'], OFFICE_BIKE, ['mild']).refusedBy).toBe('activity');
     expect(matchUsages(['occasion.festive'], OFFICE_BIKE, ['mild']).refusedBy).toBe('occasion');
     expect(matchUsages(['weather.hot', 'activity.sport'], OFFICE_BIKE, ['cold']).refusedBy).toBe(
@@ -150,7 +143,7 @@ describe('matchUsages', () => {
     );
     expect(
       matchUsages(['activity.office', 'occasion.everyday', 'commute.bike'], OFFICE_BIKE, ['mild']),
-    ).toEqual({ passes: true, refusedBy: null, contextMatches: 3, weatherMatch: false });
+    ).toEqual({ refusedBy: null, contextMatches: 3, weatherMatch: false });
   });
 });
 
