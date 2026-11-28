@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -31,7 +31,7 @@ import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
 import type { SortChoices } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
-import { lockedLayers, rowsIn, sortRowStatuses } from './outfitChoice';
+import { lockedLayers, rowsIn, sortRowStatuses, withoutOthers } from './outfitChoice';
 import { SortEnding } from './SortEnding';
 import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
@@ -111,6 +111,13 @@ export function TodayScreen() {
   const ended = sorted || ending !== null;
   // The outfit keeps its sort look under its flying copies, even once written.
   const sortView = sorting || ending !== null;
+  // No others' tile at the evening sort (SPEC §9.3): its rows go through
+  // their pieces only, and its layers show what the outfit holds.
+  const suggestion = useMemo(
+    () => (sortView ? withoutOthers(today.suggestion) : today.suggestion),
+    [sortView, today.suggestion],
+  );
+  const layerStatus = sortView ? lockedLayers(today.choice) : today.layers;
   const showBadges = useShowTabBadges();
   // During the day, a long press sets a piece's status (SPEC §9.3); a piece
   // that leaves the outfit flies to its tab.
@@ -220,20 +227,16 @@ export function TodayScreen() {
     const { flight, badge, writeAt } = motion.sortEnd;
     const landing: Partial<Record<SideTabName, number>> = {};
     const counts: Partial<Record<SideTabName, number>> = {};
-    const flights = placedPieces(
-      today.suggestion,
-      today.pieces,
-      today.choice,
-      today.layers,
-      scale,
-    ).map((piece, position): Flight => {
-      const choice = choices[piece.piece.id] ?? null;
-      const tab = tabOf(choice);
-      const delay = flight.delay + position * flight.stagger;
-      counts[tab] = (counts[tab] ?? 0) + 1;
-      landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
-      return flightTo(piece, tab, choice, delay);
-    });
+    const flights = placedPieces(suggestion, today.pieces, today.choice, layerStatus, scale).map(
+      (piece, position): Flight => {
+        const choice = choices[piece.piece.id] ?? null;
+        const tab = tabOf(choice);
+        const delay = flight.delay + position * flight.stagger;
+        counts[tab] = (counts[tab] ?? 0) + 1;
+        landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
+        return flightTo(piece, tab, choice, delay);
+      },
+    );
     showBadges(
       Object.fromEntries(
         (Object.keys(counts) as SideTabName[]).map((tab) => [
@@ -264,13 +267,9 @@ export function TodayScreen() {
    */
   const selectDayStatus = (id: string, actionId: string, from: FanOrigin) => {
     // Where the piece stands, read before the outfit changes.
-    const placed = placedPieces(
-      today.suggestion,
-      today.pieces,
-      today.choice,
-      today.layers,
-      scale,
-    ).find((candidate) => candidate.piece.id === id);
+    const placed = placedPieces(suggestion, today.pieces, today.choice, layerStatus, scale).find(
+      (candidate) => candidate.piece.id === id,
+    );
     const result = dayFan.select(id, actionId);
     if (result === null || !result.left || from === 'sheet') return;
     const { flight, badge } = motion.sortEnd;
@@ -361,12 +360,12 @@ export function TodayScreen() {
           importantForAccessibility={ending === null ? 'auto' : 'no-hide-descendants'}
         >
           <TodayOutfit
-            suggestion={today.suggestion}
+            suggestion={suggestion}
             pieces={today.pieces}
             choice={today.choice}
             onChoiceChange={today.setChoice}
             rowStatus={sortView ? sortRows : today.rows}
-            layerStatus={sortView ? lockedLayers(today.choice) : today.layers}
+            layerStatus={layerStatus}
             onChooseOther={today.chooseOther}
             onAddPiece={(row) => {
               if (sortView) today.addWornIn(row);

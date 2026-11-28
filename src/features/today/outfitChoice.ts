@@ -65,6 +65,9 @@ export function initialChoice(suggestion: Suggestion): OutfitChoice {
 export interface KeptOutfit {
   selection: OutfitSelection;
   hiddenBottom: string | null;
+  // Rows left on the others' tile: no piece in the selection, yet part of
+  // what is shown, and kept there when the choice is rebuilt.
+  onTile?: readonly RowSlot[];
 }
 
 /** The garment a kept outfit puts in a row: a one-piece sits in the top row. */
@@ -93,6 +96,16 @@ function selectedIn({ selection, hiddenBottom }: KeptOutfit, row: RowSlot): stri
  * dress keeps the bottom it covers under it, a top put back on brings it back.
  */
 export function withPieceIn(
+  kept: KeptOutfit,
+  garment: Pick<EngineGarment, 'id' | 'slot'>,
+): KeptOutfit {
+  const row = rowOf(garment);
+  // Its row now shows the piece, no longer the tile.
+  const onTile = kept.onTile?.filter((other) => other !== row);
+  return { ...placedIn(kept, garment), ...(onTile ? { onTile } : {}) };
+}
+
+function placedIn(
   { selection, hiddenBottom }: KeptOutfit,
   garment: Pick<EngineGarment, 'id' | 'slot'>,
 ): KeptOutfit {
@@ -165,17 +178,33 @@ export function choiceFromSelection(
   suggestion: Suggestion,
   kept: KeptOutfit,
   garments: ReadonlyMap<string, Pick<EngineGarment, 'statementPiece'>>,
+  // False at the evening sort (design spec 04): it shows what was worn and
+  // nothing else, so a top or bottom whose piece is not offered is not
+  // refilled by the engine, which would count a wear that never happened:
+  // it offers « Ajouter la pièce portée ». A bottom under a dress stays.
+  { refill = true }: { refill?: boolean } = {},
 ): OutfitChoice {
   const start = initialChoice(suggestion);
   const index = { ...start.index };
   const shown = { ...start.shown };
   const refilled: RowSlot[] = [];
   for (const row of ROW_SLOTS) {
+    if (kept.onTile?.includes(row) && suggestion.others[row].length > 0) {
+      // Still on the tile, which closes the row's loop.
+      index[row] = suggestion.rows[row].length;
+      shown[row] = true;
+      continue;
+    }
     const id = selectedIn(kept, row);
     const position = id === undefined ? -1 : suggestion.rows[row].indexOf(id);
     if (position >= 0) {
       index[row] = position;
       shown[row] = true;
+    } else if (
+      !refill &&
+      (row === 'top' || (row === 'bottom' && kept.selection.onePiece === undefined))
+    ) {
+      shown[row] = false;
     } else if (id === undefined && row !== 'top' && row !== 'bottom') {
       // A layer or shoes left out of the outfit stay out.
       shown[row] = false;
@@ -207,6 +236,16 @@ export function currentGarment(
   const items = rowItems(suggestion, row);
   const item = items[loopIndex(choice.index[row], items.length)];
   return typeof item === 'string' ? item : null;
+}
+
+/** The rows of the outfit shown on the others' tile, not on a piece. */
+export function tileRows(choice: OutfitChoice, suggestion: Suggestion): RowSlot[] {
+  return ROW_SLOTS.filter(
+    (row) =>
+      choice.shown[row] &&
+      suggestion.others[row].length > 0 &&
+      currentGarment(choice, suggestion, row) === null,
+  );
 }
 
 /** The garment a row currently shows, whether or not a dress hides it. */
@@ -287,11 +326,6 @@ export function hasAnyPiece(outfit: OutfitSelection): boolean {
  */
 export function columnLayers(status: Readonly<Record<LayerSlot, LayerStatus>>): LayerSlot[] {
   return LAYERS.filter((row) => status[row] !== 'none');
-}
-
-/** Layers in the outfit, in the order of the left column (Couche 1, Couche 2). */
-export function shownLayers(choice: OutfitChoice): LayerSlot[] {
-  return LAYERS.filter((row) => choice.shown[row]);
 }
 
 /**
@@ -461,9 +495,8 @@ export function firstWornIn<G extends Pick<EngineGarment, 'id' | 'slot' | 'creat
 }
 
 /**
- * A suggestion with pieces added for the day: worn also, at the evening sort,
- * or chosen among the others (SPEC §9.3). Each comes first in its row, which
- * is now part of the outfit, and leaves the others.
+ * A suggestion with the pieces added at the evening sort: each comes first in
+ * its row, which is now part of the outfit, and leaves the others.
  */
 export function withAddedPieces(
   suggestion: Suggestion,
@@ -483,4 +516,35 @@ export function withAddedPieces(
     proposedRows[row] = true;
   }
   return { ...suggestion, rows, others, proposedRows };
+}
+
+/** The row whose other pieces hold `id`, if any. */
+export function otherRowOf(suggestion: Suggestion, id: string): RowSlot | undefined {
+  return ROW_SLOTS.find((row) => suggestion.others[row].some((other) => other.id === id));
+}
+
+/**
+ * A suggestion with the pieces chosen among the others (SPEC §9.3): each one
+ * the engine still leaves out comes first in its row, which is now part of
+ * the outfit. One no longer among them (sent to the laundry, say) is not
+ * brought back.
+ */
+export function withChosenOthers(suggestion: Suggestion, chosen: readonly string[]): Suggestion {
+  if (chosen.length === 0) return suggestion;
+  const rows = { ...suggestion.rows };
+  const others = { ...suggestion.others };
+  const proposedRows = { ...suggestion.proposedRows };
+  for (const id of chosen) {
+    const row = otherRowOf({ ...suggestion, others }, id);
+    if (row === undefined) continue;
+    rows[row] = [id, ...rows[row]];
+    others[row] = others[row].filter((other) => other.id !== id);
+    proposedRows[row] = true;
+  }
+  return { ...suggestion, rows, others, proposedRows };
+}
+
+/** A suggestion without its other pieces: no tile in any row (the evening sort). */
+export function withoutOthers(suggestion: Suggestion): Suggestion {
+  return { ...suggestion, others: mapRows(() => []) };
 }

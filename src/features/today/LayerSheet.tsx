@@ -131,12 +131,14 @@ export function LayerSheet({
           >
             {listing ? (
               <OthersList row={layer} others={others} pieces={pieces} onChoose={onChooseOther} />
-            ) : fan ? (
+            ) : menu ? (
+              // Kept on the tile, without its fan: swapping the wrapper would
+              // remount the carousel.
               <RadialMenuTarget
-                actions={fan.actions}
-                recommendation={fan.recommendation}
-                onSelect={fan.onSelect}
-                enabled={!moving}
+                actions={menu.actions}
+                recommendation={menu.recommendation}
+                onSelect={menu.onSelect}
+                enabled={!moving && !onTile}
                 piece={current ? <OutfitPiece piece={current} frame={size.garmentSheet} /> : null}
                 style={styles.carousel}
               >

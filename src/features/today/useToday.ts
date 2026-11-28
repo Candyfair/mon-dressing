@@ -41,7 +41,10 @@ import {
   LOCKED_ROWS,
   type OutfitChoice,
   type OutfitRow,
+  otherRowOf,
+  tileRows,
   withAddedPieces,
+  withChosenOthers,
   withPieceIn,
 } from './outfitChoice';
 import { useDayWeather } from './useDayWeather';
@@ -206,7 +209,7 @@ export function useToday() {
   const shown = useMemo(
     () =>
       withAddedPieces(
-        kept ? frozenSuggestion(kept) : withAddedPieces(suggestion, chosenToday, pieces),
+        kept ? frozenSuggestion(kept) : withChosenOthers(suggestion, chosenToday),
         addedToday,
         pieces,
       ),
@@ -218,12 +221,13 @@ export function useToday() {
   const [state, setState] = useState<{
     suggestion: typeof shown;
     choice: OutfitChoice;
-    carryOver: KeptOutfit | null;
+    // The outfit to keep across a new suggestion; `refill` false at the sort.
+    carryOver: { kept: KeptOutfit; refill: boolean } | null;
   }>(() => ({ suggestion: shown, choice: initialChoice(shown), carryOver: null }));
   let { choice } = state;
   if (state.suggestion !== shown) {
     choice = state.carryOver
-      ? choiceFromSelection(shown, state.carryOver, pieces)
+      ? choiceFromSelection(shown, state.carryOver.kept, pieces, { refill: state.carryOver.refill })
       : initialChoice(shown);
     setState({ suggestion: shown, choice, carryOver: null });
   }
@@ -256,7 +260,15 @@ export function useToday() {
       }
       setState((current) => ({
         ...current,
-        carryOver: { selection, hiddenBottom: worn ? null : adding.kept.hiddenBottom },
+        // At the sort: only what was worn, nothing refilled.
+        carryOver: {
+          kept: {
+            ...adding.kept,
+            selection,
+            hiddenBottom: worn ? null : adding.kept.hiddenBottom,
+          },
+          refill: false,
+        },
       }));
     }, [load, show, readFrozen, date]),
   );
@@ -273,6 +285,12 @@ export function useToday() {
   const noPiece = !hasAnyPiece(outfit);
   const isFrozen = frozenSelection !== null;
 
+  /** The outfit shown, to keep across a new suggestion, its tile rows too. */
+  const keptNow = (): KeptOutfit => ({
+    selection: outfit,
+    hiddenBottom: hiddenBottom(choice, shown, pieces),
+    onTile: tileRows(choice, shown),
+  });
   const deps = () => ({ now: new Date(), newId: randomUUID });
   /** Validates the outfit shown; true when it is now frozen. */
   const validate = (): boolean => {
@@ -293,7 +311,7 @@ export function useToday() {
   const undo = (): boolean => {
     if (reference || kept === null) return false;
     if (!undoValidation(db, wardrobe.id, date, deps()).ok) return false;
-    setState((current) => ({ ...current, carryOver: kept }));
+    setState((current) => ({ ...current, carryOver: { kept, refill: true } }));
     setFrozenState(readFrozen());
     reload();
     AccessibilityInfo.announceForAccessibility(t('today.undoneAnnouncement'));
@@ -327,18 +345,32 @@ export function useToday() {
     return () => subscription.remove();
   }, [saveProbable]);
 
-  /** The evening sort starts from the probable outfit's pieces. */
-  const startFrom = (selection: OutfitSelection) =>
+  /**
+   * The evening sort starts from the probable outfit's pieces, nothing
+   * else. One chosen among the others but forgotten since (the app was
+   * closed) is chosen again, so that its row offers it.
+   */
+  const startFrom = (selection: OutfitSelection) => {
+    const kept = { selection, hiddenBottom: null };
+    const chosenAgain = Object.values(selection).filter(
+      (id) => !chosenToday.includes(id) && otherRowOf(shown, id) !== undefined,
+    );
+    if (chosenAgain.length > 0) {
+      setChosenOthers({ date, ids: [...chosenToday, ...chosenAgain] });
+    }
     setState((current) => ({
       ...current,
-      choice: choiceFromSelection(current.suggestion, { selection, hiddenBottom: null }, pieces),
+      choice: choiceFromSelection(current.suggestion, kept, pieces, { refill: false }),
+      // Once the chosen pieces are back in their rows, the same choice.
+      carryOver: chosenAgain.length > 0 ? { kept, refill: false } : current.carryOver,
     }));
+  };
   /** « Ajouter la pièce portée »: the burst add opens for `row`. */
   const addWornIn = (row: OutfitRow) => {
     addingWorn.current = {
       row,
       since: new Date(),
-      kept: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
+      kept: keptNow(),
     };
   };
   /**
@@ -364,7 +396,7 @@ export function useToday() {
     show(fresh);
     setState((current) => ({
       ...current,
-      carryOver: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
+      carryOver: { kept: keptNow(), refill: true },
     }));
     // A status changes only where the piece is, not its wears nor the weather:
     // availability alone decides whether the engine keeps it in its row.
@@ -389,10 +421,7 @@ export function useToday() {
     }));
     setState((current) => ({
       ...current,
-      carryOver: withPieceIn(
-        { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
-        garment,
-      ),
+      carryOver: { kept: withPieceIn(keptNow(), garment), refill: true },
     }));
   };
   /** After the evening sort: the day's outfit and the garments changed. */

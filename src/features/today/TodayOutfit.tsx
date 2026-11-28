@@ -99,6 +99,9 @@ const BADGE_TOP = spacing.space6;
 
 // Leaves the modal time to go before the focus returns to the touched layer.
 const FOCUS_RETURN_DELAY = 150;
+// A row's wrapper while its piece or tile has no fan.
+const NO_ACTIONS: readonly RadialAction[] = [];
+const ignore = () => {};
 
 /** The evening sort: each piece opens the fan, and shows its choice. */
 export interface OutfitSort {
@@ -257,7 +260,7 @@ export function TodayOutfit({
     opacity: followsSwipe ? 1 - onePieceShare(topPosition.get(), topOnePieces) : underDress ? 0 : 1,
   }));
 
-  const rows = shownRows(choice, suggestion, sort !== undefined);
+  const rows = shownRows(choice, suggestion);
   const columnLeft = twoColumns ? LANE.left * scale : 0;
   const columnWidth = (twoColumns ? LANE.width : OUTFIT_WIDTH) * scale;
   // The add button waits for a top; it then takes the next layer's place.
@@ -332,19 +335,18 @@ export function TodayOutfit({
             <OutfitPiece piece={piece} frame={frame} sorting={sort !== undefined} />
           </Pressable>
         );
-        const place = columnPlace;
         return menu ? (
           <RadialMenuTarget
             key={row}
             actions={menu.actions}
             recommendation={menu.recommendation}
             onSelect={menu.onSelect}
-            style={place}
+            style={columnPlace}
           >
             {layer}
           </RadialMenuTarget>
         ) : (
-          <View key={row} style={place}>
+          <View key={row} style={columnPlace}>
             {layer}
           </View>
         );
@@ -440,14 +442,16 @@ export function TodayOutfit({
               accessibilityElementsHidden={hiddenByDress}
               importantForAccessibility={hiddenByDress ? 'no-hide-descendants' : 'auto'}
             >
-              {menu === null ? (
+              {/* Wrapped whenever a fan exists, even on a piece or the tile
+                  without one: swapping the wrapper would remount the carousel. */}
+              {menuSource === undefined ? (
                 carousel
               ) : (
                 <RadialMenuTarget
-                  actions={menu.actions}
-                  recommendation={menu.recommendation}
-                  onSelect={menu.onSelect}
-                  enabled={movingRows[row] !== true}
+                  actions={menu?.actions ?? NO_ACTIONS}
+                  recommendation={menu?.recommendation}
+                  onSelect={menu?.onSelect ?? ignore}
+                  enabled={menu !== null && movingRows[row] !== true}
                   piece={
                     <View style={[styles.lifted, { width: columnWidth, height: bandHeight }]}>
                       {renderPiece(currentGarment(choice, suggestion, row) ?? '')}
@@ -484,7 +488,7 @@ export function TodayOutfit({
                   row={row}
                   count={suggestion.others[row].length}
                   frame={frame}
-                  onPress={() => setOthersOf(row)}
+                  onPress={locked ? undefined : () => setOthersOf(row)}
                 />
               </View>
             );
@@ -684,7 +688,7 @@ export function placedPieces(
   const layers = columnLayers(layerStatus);
   const twoColumns = layers.length > 0;
   const underDress = wearsOnePiece(choice, suggestion, pieces);
-  const rows = shownRows(choice, suggestion, false);
+  const rows = shownRows(choice, suggestion);
   const boxes = pieceBoxes(
     rows,
     layers.length,
@@ -714,18 +718,9 @@ export function placedPieces(
     });
 }
 
-/**
- * The rows drawn as carousels: shown, with a piece or the others' tile. At
- * the evening sort, a row on the tile has no piece: it offers « Ajouter la
- * pièce portée » instead.
- */
-function shownRows(choice: OutfitChoice, suggestion: Suggestion, sorting: boolean): OutfitRow[] {
-  return OUTFIT_ROWS.filter(
-    (row) =>
-      choice.shown[row] &&
-      rowItems(suggestion, row).length > 0 &&
-      (!sorting || currentGarment(choice, suggestion, row) !== null),
-  );
+/** The rows drawn as carousels: shown, with a piece or the others' tile. */
+function shownRows(choice: OutfitChoice, suggestion: Suggestion): OutfitRow[] {
+  return OUTFIT_ROWS.filter((row) => choice.shown[row] && rowItems(suggestion, row).length > 0);
 }
 
 interface PieceBox {

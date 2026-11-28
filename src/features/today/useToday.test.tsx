@@ -338,4 +338,25 @@ describe('useToday', () => {
       expect(applyLifecycle).not.toHaveBeenCalled();
     });
   });
+
+  describe('other pieces', () => {
+    it('keeps a row on the tile when another piece is chosen', async () => {
+      const today = await renderToday();
+      const tile = today.current.suggestion.rows.shoes.length;
+      await act(async () => today.current.setChoice((choice) => moveTo(choice, 'shoes', tile)));
+      await act(async () => today.current.chooseOther('blouseSilk'));
+
+      expect(today.current.outfit.top).toBe('blouseSilk');
+      expect(today.current.outfit.shoes).toBeUndefined();
+      expect(today.current.choice.shown.shoes).toBe(true);
+    });
+
+    it('starts the sort on what was worn, an other piece forgotten since included', async () => {
+      // The app was closed: the chosen top is among the others again.
+      const today = await renderToday();
+      await act(async () => today.current.startFrom({ top: 'blouseSilk', shoes: 'ankleBoots' }));
+
+      expect(today.current.outfit).toEqual({ top: 'blouseSilk', shoes: 'ankleBoots' });
+    });
+  });
 });
