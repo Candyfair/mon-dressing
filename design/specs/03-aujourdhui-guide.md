@@ -14,7 +14,7 @@ EmptySlot, ConfirmOutfitButton (désactivé sans aucune pièce, confirmation qua
 
 ### Quand
 - Seulement pour une catégorie jamais ajoutée (aucun haut, aucun bas, aucune paire de chaussures dans le dressing).
-- Si la catégorie existe mais que tout est au linge (AR4) : ce n’est pas le guidage. L’emplacement montre l’icône « au sale », « Tous vos bas sont à la buanderie ? » (« Tous vos hauts… », « Toutes vos chaussures… ») et le lien « Vérifier la buanderie » vers la Buanderie : après quelques jours sans l’app, la Buanderie n’est peut-être plus à jour. Demande de Candice du 28/11/2026, texte proposé par Claude, à valider (remplace « Vos bas sont à la buanderie » et « Trier le linge » du 21/11/2026).
+- Si la catégorie existe mais que tout est au linge (AR4) : ce n’est pas le guidage. L’emplacement montre l’icône « au sale », « Tous vos bas sont à laver ? » (« Tous vos hauts… », « Toutes vos chaussures… »), sur deux lignes au plus dans la colonne étroite (17 pt, « à laver ? » insécable), et le lien souligné « Vérifier » qui ouvre la Buanderie (nom accessible « Vérifier dans la buanderie ») : après quelques jours sans l’app, la Buanderie n’est peut-être plus à jour. Texte de Candice du 28/11/2026. Un bouton en contour (52 pt) a été essayé : dans la colonne étroite, il déborde sur les chaussures (remplace « Vos bas sont à la buanderie » et « Trier le linge » du 21/11/2026).
 
 ### Affichage
 - Les pièces présentes à leur place ; une silhouette en pointillés pour chaque pièce manquante, à la même taille, avec un « + » prune centré verticalement.
@@ -150,8 +150,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « → 27° »
 - « Ensoleillé toute la journée »
 - « Max. 27° vers 16 h »
-- « Tous vos bas sont à la buanderie ? »
-- « Vérifier la buanderie »
+- « Tous vos bas sont à laver ? »
+- « Vérifier »
 - « Buanderie »
 - « Aujourd’hui »
 - « Dressing »
@@ -277,8 +277,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « → 27° »
 - « Ensoleillé toute la journée »
 - « Max. 27° vers 16 h »
-- « Tous vos bas sont à la buanderie ? »
-- « Vérifier la buanderie »
+- « Tous vos bas sont à laver ? »
+- « Vérifier »
 - « Buanderie »
 - « Aujourd’hui »
 - « Dressing »

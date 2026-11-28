@@ -372,7 +372,7 @@ export function TodayScreen() {
               if (sortView) today.addWornIn(row);
               router.push('/add');
             }}
-            onSortLaundry={() => router.push('/laundry')}
+            onCheckLaundry={() => router.push('/laundry')}
             locked={sortView ? evening.rowsLocked : today.frozen}
             scale={scale}
             onOutlineBottom={setOutlineBottom}

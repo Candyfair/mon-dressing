@@ -15,15 +15,16 @@ const LINK_SLOP = (size.sizeTap - LINK_HEIGHT) / 2;
 interface LaundrySlotProps {
   row: OutfitRow;
   width: number;
-  onSortLaundry: () => void;
+  onCheckLaundry: () => void;
 }
 
 /**
  * A row whose garments are all at the laundry (design spec 03, AR4): the
- * « au sale » icon, what it means and the way to the Buanderie, in place of
- * the silhouette.
+ * « au sale » icon, the question and the way to the Buanderie, in place of
+ * the silhouette. The Buanderie may be out of date after days without the
+ * app (Candice, 28/11/2026).
  */
-export function LaundrySlot({ row, width, onSortLaundry }: LaundrySlotProps) {
+export function LaundrySlot({ row, width, onCheckLaundry }: LaundrySlotProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   return (
@@ -39,11 +40,14 @@ export function LaundrySlot({ row, width, onSortLaundry }: LaundrySlotProps) {
       <Text style={[styles.text, { color: colors.ink }]}>{t(`today.inLaundry.${row}`)}</Text>
       <Pressable
         accessibilityRole="button"
-        onPress={onSortLaundry}
+        accessibilityLabel={t('today.checkLaundry.accessibilityLabel')}
+        onPress={onCheckLaundry}
         hitSlop={{ top: LINK_SLOP, bottom: LINK_SLOP }}
         style={styles.link}
       >
-        <Text style={[styles.linkText, { color: colors.inkAccent }]}>{t('today.sortLaundry')}</Text>
+        <Text style={[styles.linkText, { color: colors.inkAccent }]}>
+          {t('today.checkLaundry.label')}
+        </Text>
       </Pressable>
     </View>
   );
@@ -61,9 +65,10 @@ const styles = StyleSheet.create({
   text: {
     marginTop: spacing.space10,
     fontFamily: fontFamilies.display,
-    fontSize: 19,
+    // Two lines at most in the two-column lane.
+    fontSize: 17,
     fontWeight: '600',
-    letterSpacing: -0.19,
+    letterSpacing: -0.17,
     textAlign: 'center',
   },
   link: {

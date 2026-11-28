@@ -212,11 +212,14 @@
     "noneToday": "Des pièces existent, mais aucune ne convient aujourd’hui",
     "seeOthers": "Voir les autres ?",
     "inLaundry": {
-      "top": "Tous vos hauts sont à la buanderie ?",
-      "bottom": "Tous vos bas sont à la buanderie ?",
-      "shoes": "Toutes vos chaussures sont à la buanderie ?"
+      "top": "Tous vos hauts sont à laver ?",
+      "bottom": "Tous vos bas sont à laver ?",
+      "shoes": "Toutes vos chaussures sont à laver ?"
     },
-    "sortLaundry": "Vérifier la buanderie",
+    "checkLaundry": {
+      "label": "Vérifier",
+      "accessibilityLabel": "Vérifier dans la buanderie"
+    },
     "addPiece": {
       "top": "Ajouter un haut",
       "bottom": "Ajouter un bas",
