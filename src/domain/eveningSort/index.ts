@@ -1,7 +1,13 @@
 // The evening sort (SPEC §8.5, design spec 04). Pure: the clock, the day's
 // outfit and the settings are passed in. The choices stay on screen and are
 // written only at « Terminer le tri », by the outfits repository.
-import { isWearable, type LifecycleState, recommendSort, type SortDestination } from '../lifecycle';
+import {
+  canBeAt,
+  isWearable,
+  type LifecycleState,
+  recommendSort,
+  type SortDestination,
+} from '../lifecycle';
 import { type LocalDate, type LocalTime, zonedInstant } from '../time';
 import type { Slot } from '../types';
 
@@ -141,15 +147,14 @@ const SORT_DESTINATIONS: readonly SortDestination[] = ['airing', 'dirty', 'store
 export function sortMenu(
   piece: Pick<SortPiece, 'slot' | 'location'>,
   choice: SortDestination | undefined,
-  { airingEnabled, recommended }: { airingEnabled: boolean; recommended: SortDestination | null },
+  { airingEnabled, recommended }: { airingEnabled: boolean; recommended: SortDestination },
 ): SortMenu {
   const destinations = SORT_DESTINATIONS.filter(
     (destination) =>
-      (destination !== 'airing' || airingEnabled) &&
-      (destination !== 'dirty' || piece.slot !== 'shoes'),
+      (destination !== 'airing' || airingEnabled) && canBeAt(piece.slot, destination),
   );
   const highlighted = choice ?? recommended;
-  if (highlighted === null || !destinations.includes(highlighted)) {
+  if (!destinations.includes(highlighted)) {
     return { destinations, highlight: null };
   }
   return {
@@ -172,6 +177,19 @@ export function asksAiring(
   advised: readonly (SortDestination | null)[],
 ): boolean {
   return airingEnabled === null && advised.includes('airing');
+}
+
+/**
+ * « N lavages évités »: the pieces aired instead of washed. Shoes air between
+ * two wears but are never washed (Candice, 28/11/2026).
+ */
+export function washesAvoided(
+  choices: SortChoices,
+  pieces: ReadonlyMap<string, Pick<SortPiece, 'slot'>>,
+): number {
+  return Object.entries(choices).filter(
+    ([id, destination]) => destination === 'airing' && pieces.get(id)?.slot !== 'shoes',
+  ).length;
 }
 
 /** « 1 au sale · 1 à aérer · 3 rangées », counted per destination. */

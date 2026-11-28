@@ -20,11 +20,13 @@ import {
   putAwayTheRest,
   recommendedSort,
   type SortChoices,
+  type SortPiece,
   sortMenu,
   sortPhase,
   sortStart,
   sortSummary,
   unsortedPieces,
+  washesAvoided,
 } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
 import { SLOTS } from '../../domain/types';
@@ -150,10 +152,11 @@ export function useEveningSort(
   // Only turned off airing leaves « Aérer » out; until it is chosen, it is offered.
   const airingEnabled = airingSetting !== false;
   const wornToday = day.status === 'validated' ? piecesOf(day.selection) : [];
+  const recommendationFor = (piece: SortPiece): SortDestination =>
+    recommendedSort(piece, { wornToday: wornToday.includes(piece.id), airingEnabled });
   const recommended = (id: string): SortDestination | null => {
     const piece = pieces.get(id);
-    if (!piece) return null;
-    return recommendedSort(piece, { wornToday: wornToday.includes(id), airingEnabled });
+    return piece ? recommendationFor(piece) : null;
   };
 
   // Closed without an answer: asked again at the next sort (Candice, 28/11/2026).
@@ -171,7 +174,7 @@ export function useEveningSort(
   const menuOf = (id: string) => {
     const piece = pieces.get(id);
     return piece
-      ? sortMenu(piece, choices[id], { airingEnabled, recommended: recommended(id) })
+      ? sortMenu(piece, choices[id], { airingEnabled, recommended: recommendationFor(piece) })
       : null;
   };
 
@@ -223,7 +226,7 @@ export function useEveningSort(
   const select = (id: string, actionId: string) => {
     const destination = menuOf(id)?.destinations.find((offered) => offered === actionId);
     if (destination === undefined) return;
-    setFailed(false);
+    setFailedDay(null);
     update((state) => ({ ...state, choices: chooseSort(state.choices, id, destination) }));
   };
 
@@ -255,12 +258,13 @@ export function useEveningSort(
     Object.fromEntries(ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])));
 
   // « Terminer le tri » could not write: said on the card until the next try.
-  const [failed, setFailed] = useState(false);
+  const [failedDay, setFailedDay] = useState<string | null>(null);
+  const failed = failedDay !== null && failedDay === dayId;
 
   /** « Terminer le tri »: writes everything at once; true when it did. */
   const finish = (finalChoices: SortChoices = choices): boolean => {
     if (phase !== 'sort' || today.reference) return false;
-    setFailed(false);
+    setFailedDay(null);
     const result = finishSort(
       db,
       {
@@ -272,7 +276,7 @@ export function useEveningSort(
       { now: new Date(), newId: randomUUID },
     );
     if (!result.ok) {
-      setFailed(true);
+      setFailedDay(dayId);
       AccessibilityInfo.announceForAccessibility(t('today.sort.failed'));
       return false;
     }
@@ -285,15 +289,14 @@ export function useEveningSort(
   const sortedAt = day.status === 'none' ? null : (day.sortedAt?.getTime() ?? null);
   // Once sorted: what each worn piece became, as it was at the sort.
   const sortedOutfitId = phase === 'sorted' && day.status === 'validated' ? day.id : null;
-  const summary = useMemo(
+  const sorted = useMemo(
     () =>
-      sortSummary(
-        sortedOutfitId === null || sortedAt === null
-          ? {}
-          : sortedChoices(db, sortedOutfitId, new Date(sortedAt)),
-      ),
+      sortedOutfitId === null || sortedAt === null
+        ? {}
+        : sortedChoices(db, sortedOutfitId, new Date(sortedAt)),
     [sortedOutfitId, sortedAt],
   );
+  const summary = sortSummary(sorted);
 
   // « N lavages évités » this month, read once sorted.
   const washesThisMonth = useMemo(
@@ -310,14 +313,13 @@ export function useEveningSort(
    */
   const outcome = (finalChoices: SortChoices = choices) => {
     const worn = wornChoices(finalChoices);
-    const sorted = sortSummary(worn);
+    const washes = washesAvoided(worn, pieces);
     return {
-      summary: sorted,
+      summary: sortSummary(worn),
       total: Object.keys(worn).length,
       washes: {
-        today: sorted.airing,
-        month:
-          washesAvoidedThisMonth(db, wardrobe.id, new Date(), wardrobe.timeZone) + sorted.airing,
+        today: washes,
+        month: washesAvoidedThisMonth(db, wardrobe.id, new Date(), wardrobe.timeZone) + washes,
       },
     };
   };
@@ -349,7 +351,8 @@ export function useEveningSort(
     failed,
     summary,
     sortedTotal: summary.dirty + summary.airing + summary.stored,
-    washesThisMonth,
+    // « N lavages évités » once sorted: today's, and this month's with them.
+    washes: { today: washesAvoided(sorted, pieces), month: washesThisMonth },
     outcome,
   };
 }

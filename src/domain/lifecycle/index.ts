@@ -1,6 +1,7 @@
 export type { LifecycleCommand, SortDestination, WardrobeStatus, WearRestore } from './commands';
 export { hasReachedWearLimit, isDryDue, recommendSort } from './recommendations';
 export {
+  canBeAt,
   initialLifecycle,
   isWearable,
   transition,

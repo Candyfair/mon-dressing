@@ -336,9 +336,21 @@ describe('useEveningSort', () => {
     );
     expect(result.current.evening.phase).toBe('sorted');
     // The washes avoided this month, and the card, read once sorted.
-    expect(result.current.evening.washesThisMonth).toBe(6);
+    expect(result.current.evening.washes).toEqual({ today: 1, month: 6 });
     expect(result.current.evening.summary).toEqual({ dirty: 0, airing: 1, stored: 1 });
     expect(result.current.evening.sortedTotal).toBe(2);
+  });
+
+  it('never counts aired shoes as a wash avoided', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.evening.select(selection.shoes ?? '', 'airing'));
+    const { summary, washes } = result.current.evening.outcome();
+    expect(summary.airing).toBe(1);
+    expect(washes.today).toBe(0);
   });
 
   it('says when the sort could not be written, until the next choice', async () => {

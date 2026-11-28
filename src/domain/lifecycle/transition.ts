@@ -1,6 +1,6 @@
 // Garment lifecycle state machine (SPEC §8, DATA_MODEL.md §4). Pure: the
 // garment and `now` are injected; it never reads the clock or the database.
-import type { EventSource, Location } from '../types';
+import type { EventSource, Location, Slot } from '../types';
 import type { LifecycleCommand } from './commands';
 import type {
   InitialLifecycle,
@@ -181,8 +181,13 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
 // Shoes are never washed: stored or airing, never to iron (SPEC §8.1).
 const SHOE_LOCATIONS: readonly Location[] = ['stored', 'airing'];
 
+/** Whether a garment of `slot` may be there: shoes are never washed (SPEC §8.1). */
+export function canBeAt(slot: Slot, location: Location): boolean {
+  return slot !== 'shoes' || SHOE_LOCATIONS.includes(location);
+}
+
 function breaksShoeRule(garment: LifecycleGarment, target: Target): boolean {
-  return garment.slot === 'shoes' && (!SHOE_LOCATIONS.includes(target.location) || target.toIron);
+  return !canBeAt(garment.slot, target.location) || (garment.slot === 'shoes' && target.toIron);
 }
 
 function sourceOf(command: LifecycleCommand): EventSource {
