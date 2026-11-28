@@ -372,7 +372,7 @@ function TabBadgeView({ tab, badge }: { tab: SideTabName; badge: Badge }) {
         look,
       ]}
     >
-      <Text allowFontScaling={false} style={[styles.badgeText, { color: colors.onAction }]}>
+      <Text allowFontScaling={false} style={[typography.tabBadge, { color: colors.onAction }]}>
         {t('tabs.badge', { count: badge.count })}
       </Text>
     </Animated.View>
@@ -487,7 +487,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: fontFamilies.text, fontSize: 12, fontWeight: '700' },
   sideLabelActive: { fontWeight: '600' },
   today: {
     position: 'absolute',
