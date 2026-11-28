@@ -302,7 +302,7 @@ function emptyRows(choice: OutfitChoice, suggestion: Suggestion, slots: GarmentS
  * - `neverAdded`: no garment that would do, wherever it is: a silhouette,
  *   named in « Encore 1 haut, 1 bas… »;
  * - `inLaundry`: the row's garments are all unavailable (dirty, drying, to
- *   iron…, AR4): « Vos bas sont à la buanderie », not a silhouette;
+ *   iron…, AR4): « Tous vos bas sont à la buanderie ? », not a silhouette;
  * - `empty`: none suits the day: a silhouette.
  */
 export type RowStatus = 'filled' | 'notProposed' | 'neverAdded' | 'inLaundry' | 'empty';

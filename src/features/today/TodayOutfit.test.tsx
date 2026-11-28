@@ -96,8 +96,8 @@ describe('TodayOutfit', () => {
 
     expect(screen.getByRole('button', { name: 'Ajouter un haut' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ajouter un bas' })).toBeNull();
-    expect(screen.getByText('Vos bas sont à la buanderie')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Trier le linge' }));
+    expect(screen.getByText('Tous vos bas sont à la buanderie ?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vérifier la buanderie' }));
     expect(onSortLaundry).toHaveBeenCalled();
   });
 });
