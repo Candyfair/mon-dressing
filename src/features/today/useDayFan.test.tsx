@@ -3,7 +3,8 @@ import { AccessibilityInfo } from 'react-native';
 
 import '../../i18n';
 import type { StatusPiece } from '../../domain/statusMenu';
-import { tabOfStatus, useDayFan } from './useDayFan';
+import { tabOfStatus } from './fanStatuses';
+import { useDayFan } from './useDayFan';
 import type { useToday } from './useToday';
 
 type Today = ReturnType<typeof useToday>;

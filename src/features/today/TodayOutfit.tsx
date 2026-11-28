@@ -503,7 +503,7 @@ export function TodayOutfit({
                 piece={piece}
                 style={[
                   styles.absolute,
-                  styles.sortIcons,
+                  styles.abovePhotos,
                   {
                     left: box.right * scale + BADGE_RIGHT - size.sizeBadge,
                     top: box.top * scale + BADGE_TOP,
@@ -529,7 +529,7 @@ export function TodayOutfit({
                 pointerEvents="none"
                 style={[
                   styles.absolute,
-                  styles.sortIcons,
+                  styles.abovePhotos,
                   {
                     left: box.right * scale + BADGE_RIGHT - size.sizeBadge,
                     top: box.top * scale + BADGE_TOP,
@@ -703,5 +703,6 @@ const styles = StyleSheet.create({
   // Layers and the add button: the right column's pieces slide under them,
   // and a dress's swipe area leaves the button touchable.
   overPieces: { zIndex: 2 },
-  sortIcons: { zIndex: 3 },
+  // The sort icons and the morning badges, above every photo.
+  abovePhotos: { zIndex: 3 },
 });
