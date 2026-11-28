@@ -41,6 +41,7 @@ jest.mock('../../db/repositories/outfits', () => ({
   saveProbableOutfit: jest.fn(),
   finishSort: jest.fn(() => ({ ok: true })),
   washesAvoidedThisMonth: () => 6,
+  sortedChoices: () => ({ top: 'airing', shoes: 'stored' }),
 }));
 let mockAiring: boolean | null = true;
 jest.mock('./useDayWeather', () => {
@@ -159,6 +160,32 @@ describe('useEveningSort', () => {
 
     await act(async () => result.current.evening.select(top, 'dirty'));
     expect(result.current.evening.choices[top]).toBeUndefined();
+  });
+
+  it('starts a piece sent to the laundry during the day « au sale », and lets it change', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    const top = selection.top ?? '';
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    // Coffee at noon: the top went to the laundry from the Wardrobe.
+    jest
+      .mocked(loadEngineGarments)
+      .mockReturnValue(
+        garments.map((garment) =>
+          garment.id === top ? { ...garment, location: 'dirty' as const } : garment,
+        ),
+      );
+    await act(async () => mockRefocus());
+
+    expect(result.current.evening.choices[top]).toBe('dirty');
+    expect(result.current.evening.menuFor(top).recommendation).toEqual({
+      actionId: 'dirty',
+      label: 'Déjà au sale',
+    });
+    // Washed and put away since: the evening says so.
+    await act(async () => result.current.evening.select(top, 'stored'));
+    expect(result.current.evening.choices[top]).toBe('stored');
+    expect(result.current.evening.menuFor(top).recommendation?.label).toBe('Sélectionné : ranger');
   });
 
   it('offers Aérer, Au sale and Ranger, the advised one named so', async () => {
@@ -303,8 +330,10 @@ describe('useEveningSort', () => {
       expect.anything(),
     );
     expect(result.current.evening.phase).toBe('sorted');
-    // The washes avoided this month, read once sorted.
+    // The washes avoided this month, and the card, read once sorted.
     expect(result.current.evening.washesThisMonth).toBe(6);
+    expect(result.current.evening.summary).toEqual({ dirty: 0, airing: 1, stored: 1 });
+    expect(result.current.evening.sortedTotal).toBe(2);
   });
 
   it('adds the piece worn to an empty row, and sorts it like the others', async () => {

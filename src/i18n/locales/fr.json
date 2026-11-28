@@ -18,7 +18,8 @@
     "recommended": "Conseillé : {{action}}",
     "recommendedAction": "{{action}}, conseillé",
     "selected": "Sélectionné : {{action}}",
-    "selectedAction": "{{action}}, sélectionné"
+    "selectedAction": "{{action}}, sélectionné",
+    "alreadyDirty": "Déjà au sale"
   },
   "tabs": {
     "nav": "Navigation principale",

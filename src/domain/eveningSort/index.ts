@@ -1,7 +1,7 @@
 // The evening sort (SPEC §8.5, design spec 04). Pure: the clock, the day's
 // outfit and the settings are passed in. The choices stay on screen and are
 // written only at « Terminer le tri », by the outfits repository.
-import { type LifecycleState, recommendSort, type SortDestination } from '../lifecycle';
+import { isWearable, type LifecycleState, recommendSort, type SortDestination } from '../lifecycle';
 import { type LocalDate, type LocalTime, zonedInstant } from '../time';
 import type { Slot } from '../types';
 
@@ -48,7 +48,7 @@ export function sortPhase({
 }
 
 /** A piece of the outfit being sorted. */
-export interface SortPiece extends Pick<LifecycleState, 'wearCount'> {
+export interface SortPiece extends Pick<LifecycleState, 'wearCount' | 'location'> {
   id: string;
   slot: Slot;
   // Wear limit of its type; null for shoes.
@@ -58,12 +58,27 @@ export interface SortPiece extends Pick<LifecycleState, 'wearCount'> {
 /** Each piece's destination, once chosen. A piece without one was not worn. */
 export type SortChoices = Readonly<Record<string, SortDestination>>;
 
-/** At the start of the sort, shoes are already put away (design spec 04). */
-export function initialSortChoices(pieces: readonly Pick<SortPiece, 'id' | 'slot'>[]): SortChoices {
+/**
+ * A worn piece sent to the laundry during the day (from the Wardrobe, say):
+ * no longer wearable. The sort says so, and leaves the choice free (Candice,
+ * 28/11/2026).
+ */
+export function isAlreadyDirty(piece: Pick<SortPiece, 'location'>): boolean {
+  return !isWearable(piece.location);
+}
+
+/**
+ * At the start of the sort, shoes are already put away (design spec 04), and
+ * a piece already in the laundry is « au sale ».
+ */
+export function initialSortChoices(
+  pieces: readonly Pick<SortPiece, 'id' | 'slot' | 'location'>[],
+): SortChoices {
   return Object.fromEntries(
-    pieces
-      .filter((piece) => piece.slot === 'shoes')
-      .map((piece): [string, SortDestination] => [piece.id, 'stored']),
+    pieces.flatMap((piece): [string, SortDestination][] => {
+      if (isAlreadyDirty(piece)) return [[piece.id, 'dirty']];
+      return piece.slot === 'shoes' ? [[piece.id, 'stored']] : [];
+    }),
   );
 }
 
@@ -98,6 +113,7 @@ export function recommendedSort(
   piece: SortPiece,
   { wornToday, airingEnabled }: { wornToday: boolean; airingEnabled: boolean },
 ): SortDestination {
+  if (isAlreadyDirty(piece)) return 'dirty';
   // One more wear reaches the limit one wear earlier.
   const limit = (piece.maxWears ?? Number.POSITIVE_INFINITY) - (wornToday ? 0 : 1);
   return recommendSort(piece, limit, airingEnabled);
