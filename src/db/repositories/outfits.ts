@@ -9,6 +9,7 @@ import {
   gte,
   inArray,
   lte,
+  ne,
   notExists,
   sql,
   TransactionRollbackError,
@@ -399,10 +400,11 @@ export function washesAvoidedThisMonth(
   timeZone: string,
 ): number {
   const monthStart = zonedInstant(`${localDate(now, timeZone).slice(0, 8)}01`, '00:00', timeZone);
+  // Shoes air between two wears, but are never washed: no wash avoided.
   const wardrobeGarments = db
     .select({ id: garments.id })
     .from(garments)
-    .where(eq(garments.wardrobeId, wardrobeId));
+    .where(and(eq(garments.wardrobeId, wardrobeId), ne(garments.slot, 'shoes')));
   // A piece left unsorted goes back to the balcony with its `unworn`: not aired.
   const takenBack = alias(garmentEvents, 'takenBack');
   const returns = db
