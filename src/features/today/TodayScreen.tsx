@@ -280,7 +280,7 @@ export function TodayScreen() {
             {...(ending?.outcome ?? {
               summary: evening.summary,
               total: evening.sortedTotal,
-              washes: { today: evening.summary.airing, month: evening.washesThisMonth },
+              washes: evening.washes,
             })}
             play={ending !== null}
           />

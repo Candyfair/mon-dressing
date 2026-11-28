@@ -12,6 +12,7 @@ import {
   sortStart,
   sortSummary,
   unsortedPieces,
+  washesAvoided,
 } from '.';
 
 const PARIS = 'Europe/Paris';
@@ -211,5 +212,17 @@ describe('asksAiring', () => {
   it('waits for a piece that could be aired', () => {
     expect(asksAiring(null, ['dirty', 'stored', null])).toBe(false);
     expect(asksAiring(null, [])).toBe(false);
+  });
+});
+
+describe('washesAvoided', () => {
+  it('counts the pieces aired, never the shoes', () => {
+    const pieces = new Map([
+      ['sweater', { slot: 'top' }],
+      ['jeans', { slot: 'bottom' }],
+      ['boots', { slot: 'shoes' }],
+    ] as const);
+    expect(washesAvoided({ sweater: 'airing', jeans: 'dirty', boots: 'airing' }, pieces)).toBe(1);
+    expect(washesAvoided({ boots: 'airing' }, pieces)).toBe(0);
   });
 });
