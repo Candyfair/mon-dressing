@@ -11,6 +11,7 @@ import { selectionOf } from '../../db/repositories/outfits';
 import { garments, outfits } from '../../db/schema';
 import type { LocalDate } from '../../domain/time';
 import { SLOTS } from '../../domain/types';
+import { devCleanAll } from './devCleanAll';
 
 /**
  * Development only: starts the day again, to validate and sort it once more
@@ -62,4 +63,11 @@ export function devResetDay(wardrobeId: string, date: LocalDate): void {
     // A development tool: the day stays as it was, and the console says why.
     console.warn(error);
   }
+}
+
+/** Development only: `devCleanAll` on the app's database; false if refused. */
+export function devCleanWardrobe(wardrobeId: string): boolean {
+  const done = devCleanAll(db, wardrobeId, { now: new Date(), newId: randomUUID });
+  if (!done) console.warn('devCleanWardrobe: the lifecycle refused a step');
+  return done;
 }

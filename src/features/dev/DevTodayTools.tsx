@@ -18,6 +18,7 @@ export function DevTodayTools({
   evening,
   onEveningChange,
   onResetDay,
+  onCleanAll,
 }: {
   guided: GuidedStage;
   onGuidedChange: (stage: GuidedStage) => void;
@@ -26,6 +27,8 @@ export function DevTodayTools({
   onEveningChange: (evening: boolean) => void;
   // Evening: starts the day again, to validate and sort it once more.
   onResetDay?: () => void;
+  // Every garment back in the wardrobe, until the Laundry exists (S8).
+  onCleanAll?: () => void;
 }) {
   const { t } = useTranslation();
   const scheme = useColorScheme();
@@ -45,6 +48,7 @@ export function DevTodayTools({
         onPress={() => onEveningChange(!evening)}
       />
       {onResetDay ? <Tool label={t('dev.today.resetDay')} onPress={onResetDay} /> : null}
+      {onCleanAll ? <Tool label={t('dev.today.cleanAll')} onPress={onCleanAll} /> : null}
     </View>
   );
 }
