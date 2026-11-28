@@ -40,7 +40,7 @@ export function suggest(input: SuggestInput): Suggestion {
   };
   for (const garment of garments) {
     // Step 1: eligible garments. The caller passes the active wardrobe only.
-    if (!isAvailable(garment, date, timeZone, settings) || !isWithinWearLimit(garment)) continue;
+    if (!isAvailable(garment, settings) || !isWithinWearLimit(garment)) continue;
     // Step 2: usage filter.
     const match = matchUsages(garment.usages, context, conditions);
     const entry: RankedGarment = {
