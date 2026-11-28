@@ -352,6 +352,8 @@ export function useToday() {
       ...current,
       carryOver: { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
     }));
+    // A status changes only where the piece is, not its wears nor the weather:
+    // availability alone decides whether the engine keeps it in its row.
     const garment = fresh.garments.find((candidate) => candidate.id === garmentId);
     return {
       left: garment === undefined || !isAvailable(garment, settings),

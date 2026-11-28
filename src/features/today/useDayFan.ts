@@ -1,62 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
-import {
-  isActive,
-  type StatusMenu,
-  type StatusOption,
-  statusAction,
-  statusMenu,
-} from '../../domain/statusMenu';
+import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domain/statusMenu';
 import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
 import type { SideTabName } from '../../ui/tabBadges';
+import { fanStatusOf, tabOfStatus } from './fanStatuses';
 import type { useToday } from './useToday';
-
-interface FanAction {
-  labelKey: `garmentActions.${'favorite' | 'air' | 'dirty' | 'putAway' | 'toDry' | 'onRack' | 'toIron'}`;
-  icon: RadialAction['icon'];
-  status: RadialAction['status'];
-  fillWhenActive?: boolean;
-}
-
-// The Wardrobe's statuses (design spec 05); the labels are translated in the hook.
-function fanAction(option: StatusOption): FanAction {
-  switch (option) {
-    case 'favorite':
-      return {
-        labelKey: 'garmentActions.favorite',
-        icon: 'favorite',
-        status: 'Favori',
-        fillWhenActive: true,
-      };
-    case 'airing':
-      return { labelKey: 'garmentActions.air', icon: 'airing', status: 'Balcon' };
-    case 'dirty':
-      return { labelKey: 'garmentActions.dirty', icon: 'washingMachine', status: 'Sale' };
-    case 'stored':
-      return { labelKey: 'garmentActions.putAway', icon: 'wardrobe', status: undefined };
-    case 'drying':
-      return { labelKey: 'garmentActions.toDry', icon: 'toDry', status: 'Secher' };
-    case 'onDryingRack':
-      return { labelKey: 'garmentActions.onRack', icon: 'dryingRack', status: 'Etendoir' };
-    case 'toIron':
-      return { labelKey: 'garmentActions.toIron', icon: 'ironSteam', status: 'Repasser' };
-    default: {
-      const never: never = option;
-      return never;
-    }
-  }
-}
-
-/**
- * The tab a piece leaving the outfit flies to: an aired piece is worn again
- * like a stored one (as at the evening sort), the others are laundry.
- */
-export function tabOfStatus(option: StatusOption): SideTabName {
-  return option === 'airing' || option === 'stored' || option === 'favorite'
-    ? 'wardrobe'
-    : 'laundry';
-}
 
 /** A status chosen in the day fan: whether the piece left the outfit, and for where. */
 export type DayFanResult = { left: false } | { left: true; tab: SideTabName };
@@ -84,14 +33,14 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
     const menu = menuOf(id);
     if (!piece || menu === null) return null;
     const actions = menu.options.map((option): RadialAction => {
-      const { labelKey, icon, status, ...rest } = fanAction(option);
+      const { labelKey, icon, status, fillWhenActive } = fanStatusOf(option);
       const label = t(labelKey);
       return {
         id: option,
         label,
         icon,
         status,
-        ...rest,
+        fillWhenActive,
         active: isActive(piece, option),
         ...(option === menu.selected
           ? { accessibilityLabel: t('garmentActions.selectedAction', { action: label }) }
@@ -104,7 +53,7 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
       recommendation: {
         actionId: menu.selected,
         label: t('garmentActions.selected', {
-          action: t(fanAction(menu.selected).labelKey).toLocaleLowerCase('fr'),
+          action: t(fanStatusOf(menu.selected).labelKey).toLocaleLowerCase('fr'),
         }),
       },
     };
@@ -117,6 +66,7 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
   const select = (id: string, actionId: string): DayFanResult | null => {
     const piece = pieces.get(id);
     const menu = menuOf(id);
+    // The id back to a status: none for an option the fan did not offer.
     const option = menu?.options.find((offered) => offered === actionId);
     if (!piece || !menu || option === undefined) return null;
     const action = statusAction(piece, menu, option, 'today');

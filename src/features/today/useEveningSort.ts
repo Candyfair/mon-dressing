@@ -31,6 +31,7 @@ import {
 import type { SortDestination } from '../../domain/lifecycle';
 import { SLOTS } from '../../domain/types';
 import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import { fanStatusOf } from './fanStatuses';
 import type { useToday } from './useToday';
 
 // The sort time of the « Soir » development tool: from midnight.
@@ -38,16 +39,6 @@ const DEV_SORT_TIME = '00:00';
 
 // setTimeout keeps its delay in 32 bits: longer waits fire at once.
 const MAX_WAIT = 2 ** 31 - 1;
-
-// The sort fan's options (design spec 04); the labels are translated in the hook.
-const FAN_ACTIONS = {
-  airing: { labelKey: 'garmentActions.airShort', icon: 'airing', status: 'Balcon' },
-  dirty: { labelKey: 'garmentActions.dirty', icon: 'washingMachine', status: 'Sale' },
-  stored: { labelKey: 'garmentActions.putAway', icon: 'wardrobe', status: undefined },
-} as const satisfies Record<
-  SortDestination,
-  { labelKey: string; icon: RadialAction['icon']; status: RadialAction['status'] }
->;
 
 function piecesOf(selection: OutfitSelection): string[] {
   return SLOTS.flatMap((slot) => selection[slot] ?? []);
@@ -193,8 +184,8 @@ export function useEveningSort(
 
   // A destination as a fan action, its label translated.
   const actionOf = (destination: SortDestination): Omit<RadialAction, 'active'> => {
-    const { labelKey, icon, status } = FAN_ACTIONS[destination];
-    return { id: destination, label: t(labelKey), icon, status };
+    const { labelKey, shortLabelKey, icon, status } = fanStatusOf(destination);
+    return { id: destination, label: t(shortLabelKey ?? labelKey), icon, status };
   };
 
   /** The fan's actions and its highlight, as labels. */

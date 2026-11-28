@@ -40,9 +40,11 @@ import {
   type FanOrigin,
   OUTFIT_HEIGHT,
   OUTFIT_WIDTH,
+  type PlacedPiece,
   placedPieces,
   TodayOutfit,
 } from './TodayOutfit';
+import { tabOfStatus } from './fanStatuses';
 import { useDayFan } from './useDayFan';
 import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
@@ -77,7 +79,7 @@ const ENDING_GAP = 114;
 // again like a stored one, and a piece not worn goes back to its place
 // (Candice, 21-22/11/2026).
 function tabOf(choice: SortDestination | null): SideTabName {
-  return choice === 'dirty' ? 'laundry' : 'wardrobe';
+  return choice === null ? 'wardrobe' : tabOfStatus(choice);
 }
 
 /** Today (design specs 01, 02 and 03): the day's weather and the outfit to wear. */
@@ -193,6 +195,21 @@ export function TodayScreen() {
     width / 2 - (size.garmentShoes * scale) / 2 - NOTES_GAP - spacing.space16;
   const lift = outlineBottom === null ? 0 : Math.max(0, outfitBottom - (outfitTop + outlineBottom));
 
+  // A piece of the outfit flying from where it stands to its tab.
+  const flightTo = (
+    placed: PlacedPiece,
+    tab: SideTabName,
+    choice: SortDestination | null,
+    delay: number,
+  ): Flight => ({
+    ...placed,
+    left: (width - OUTFIT_WIDTH * scale) / 2 + placed.left,
+    top: outfitTop + placed.top,
+    choice,
+    target: sideTabIcon(tab, { width, height }, insets.bottom),
+    delay,
+  });
+
   /**
    * Writes the sort, then plays its end (design spec 04, AA2): each worn piece
    * flies to its tab, one after the other, and the tab shows « +N » as its
@@ -206,7 +223,6 @@ export function TodayScreen() {
       showBadges({});
       setEnding(null);
     };
-    const zoneLeft = (width - OUTFIT_WIDTH * scale) / 2;
     const { flight, badge, writeAt } = motion.sortEnd;
     const landing: Partial<Record<SideTabName, number>> = {};
     const counts: Partial<Record<SideTabName, number>> = {};
@@ -217,14 +233,7 @@ export function TodayScreen() {
         const delay = flight.delay + position * flight.stagger;
         counts[tab] = (counts[tab] ?? 0) + 1;
         landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
-        return {
-          ...piece,
-          left: zoneLeft + piece.left,
-          top: outfitTop + piece.top,
-          choice,
-          target: sideTabIcon(tab, { width, height }, insets.bottom),
-          delay,
-        };
+        return flightTo(piece, tab, choice, delay);
       },
     );
     showBadges(
@@ -270,20 +279,7 @@ export function TodayScreen() {
     if (reducedMotion || !placed) return;
     dayFlights.current += 1;
     const key = dayFlights.current;
-    const zoneLeft = (width - OUTFIT_WIDTH * scale) / 2;
-    setDayFlight({
-      key,
-      flights: [
-        {
-          ...placed,
-          left: zoneLeft + placed.left,
-          top: outfitTop + placed.top,
-          choice: null,
-          target: sideTabIcon(result.tab, { width, height }, insets.bottom),
-          delay: 0,
-        },
-      ],
-    });
+    setDayFlight({ key, flights: [flightTo(placed, result.tab, null, 0)] });
     timers.current.push(
       setTimeout(
         () => setDayFlight((current) => (current?.key === key ? null : current)),
