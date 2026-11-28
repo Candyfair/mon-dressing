@@ -50,6 +50,9 @@ interface LoopingCarouselProps<T> {
   position?: SharedValue<number>;
   // Drag started or ended, to fade out "Ajouter une couche" meanwhile.
   onSwipeActiveChange?: (active: boolean) => void;
+  // From the drag's start until the pieces rest and `index` follows: the
+  // current piece is not settled yet (no radial menu on it meanwhile).
+  onMovingChange?: (moving: boolean) => void;
   // Tap: see the piece large / open it.
   onPress?: () => void;
   // No swiping and no next / previous actions (Today's validated outfit).
@@ -82,6 +85,7 @@ export function LoopingCarousel<T>({
   edgeFade = false,
   position: sharedPosition,
   onSwipeActiveChange,
+  onMovingChange,
   onPress,
   locked = false,
   accessibilityLabel,
@@ -111,6 +115,12 @@ export function LoopingCarousel<T>({
   const commit = (target: number) => {
     setBase(target);
     onIndexChange(loopIndex(target, count));
+  };
+  const moving = (value: boolean) => onMovingChange?.(value);
+  // The pieces rest on `target`: it becomes the current one.
+  const settle = (target: number) => {
+    commit(target);
+    moving(false);
   };
 
   // Follow an index set from outside (accessibility action, new suggestion).
@@ -152,6 +162,7 @@ export function LoopingCarousel<T>({
         revealed.set(withTiming(1, motion.carousel.neighbourFadeIn));
       }
       scheduleOnRN(swipeActive, true);
+      scheduleOnRN(moving, true);
     })
     .onUpdate((event) => {
       if (reducedMotion) return;
@@ -170,7 +181,11 @@ export function LoopingCarousel<T>({
       scheduleOnRN(swipeActive, false);
 
       if (moveBy === 0) {
-        position.set(withSpring(target, motion.carousel.bounce));
+        position.set(
+          withSpring(target, motion.carousel.bounce, (finished) => {
+            if (finished) scheduleOnRN(moving, false);
+          }),
+        );
         return;
       }
       if (reducedMotion) {
@@ -180,7 +195,7 @@ export function LoopingCarousel<T>({
             if (!finished) return;
             crossFadeTarget.set(null);
             position.set(target);
-            scheduleOnRN(commit, target);
+            scheduleOnRN(settle, target);
             fade.set(withTiming(1, motion.carousel.crossFade));
           }),
         );
@@ -188,7 +203,7 @@ export function LoopingCarousel<T>({
       }
       position.set(
         withTiming(target, motion.carousel.settle, (finished) => {
-          if (finished) scheduleOnRN(commit, target);
+          if (finished) scheduleOnRN(settle, target);
         }),
       );
     });

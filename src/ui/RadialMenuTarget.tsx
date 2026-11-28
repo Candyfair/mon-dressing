@@ -19,6 +19,8 @@ interface RadialMenuTargetProps {
   // needed around a carousel, whose touchable area is the whole row.
   piece?: ReactNode;
   style?: StyleProp<ViewStyle>;
+  // False while the piece is not settled (its carousel still moving).
+  enabled?: boolean;
   children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function RadialMenuTarget({
   children,
   piece = children,
   style,
+  enabled = true,
 }: RadialMenuTargetProps) {
   const { bounds, hovered, finger, show, hide } = useRadialMenu();
   const [pieceSize, setPieceSize] = useState({ width: 0, height: 0 });
@@ -66,6 +69,7 @@ export function RadialMenuTarget({
   };
 
   const gesture = Gesture.Pan()
+    .enabled(enabled)
     .activateAfterLongPress(motion.radial.longPress)
     .maxPointers(1)
     .onStart((event) => {
