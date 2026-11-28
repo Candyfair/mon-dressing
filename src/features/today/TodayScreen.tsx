@@ -36,7 +36,14 @@ import { SortEnding } from './SortEnding';
 import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
 import { TodayBackground } from './TodayBackground';
-import { OUTFIT_HEIGHT, OUTFIT_WIDTH, placedPieces, TodayOutfit } from './TodayOutfit';
+import {
+  type FanOrigin,
+  OUTFIT_HEIGHT,
+  OUTFIT_WIDTH,
+  placedPieces,
+  TodayOutfit,
+} from './TodayOutfit';
+import { useDayFan } from './useDayFan';
 import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
 import { useTomorrow } from './useTomorrow';
@@ -105,6 +112,13 @@ export function TodayScreen() {
   // The outfit keeps its sort look under its flying copies, even once written.
   const sortView = sorting || ending !== null;
   const showBadges = useShowTabBadges();
+  // During the day, a long press sets a piece's status (SPEC §9.3); a piece
+  // that leaves the outfit flies to its tab.
+  const dayFan = useDayFan(today, !sortView && !ended);
+  const [dayFlight, setDayFlight] = useState<{ key: number; flights: readonly Flight[] } | null>(
+    null,
+  );
+  const dayFlights = useRef(0);
   const tomorrow = useTomorrow(today, ended);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
@@ -235,6 +249,49 @@ export function TodayScreen() {
     );
   };
 
+  /**
+   * A status chosen in the day fan: a piece no longer available flies to its
+   * tab, which shows « +1 », while its row moves on to the next piece.
+   * Reduced motion: no flight, the badge only. From the layer sheet, whose
+   * scrim covers the tabs: neither, the sheet's carousel moves on.
+   */
+  const selectDayStatus = (id: string, actionId: string, from: FanOrigin) => {
+    // Where the piece stands, read before the outfit changes.
+    const placed = placedPieces(today.suggestion, today.pieces, today.choice, scale).find(
+      (candidate) => candidate.piece.id === id,
+    );
+    const result = dayFan.select(id, actionId);
+    if (result === null || !result.left || from === 'sheet') return;
+    const { flight, badge } = motion.sortEnd;
+    const landing = flight.grow.duration + flight.fly.duration;
+    showBadges({
+      [result.tab]: { count: 1, delay: reducedMotion ? 0 : landing - badge.lead },
+    });
+    if (reducedMotion || !placed) return;
+    dayFlights.current += 1;
+    const key = dayFlights.current;
+    const zoneLeft = (width - OUTFIT_WIDTH * scale) / 2;
+    setDayFlight({
+      key,
+      flights: [
+        {
+          ...placed,
+          left: zoneLeft + placed.left,
+          top: outfitTop + placed.top,
+          choice: null,
+          target: sideTabIcon(result.tab, { width, height }, insets.bottom),
+          delay: 0,
+        },
+      ],
+    });
+    timers.current.push(
+      setTimeout(
+        () => setDayFlight((current) => (current?.key === key ? null : current)),
+        landing + flight.fadeOut,
+      ),
+    );
+  };
+
   const putAwayAndFinish = () => {
     const rest = evening.unsorted;
     const choices = evening.putAwayRest();
@@ -331,9 +388,11 @@ export function TodayScreen() {
                   }
                 : undefined
             }
+            fan={dayFan.on ? { menuFor: dayFan.menuFor, onSelect: selectDayStatus } : undefined}
           />
         </Animated.View>
       ) : null}
+      {dayFlight ? <SortFlights key={dayFlight.key} flights={dayFlight.flights} /> : null}
 
       {ended ? (
         <>

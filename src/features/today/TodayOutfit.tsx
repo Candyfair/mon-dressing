@@ -126,7 +126,21 @@ interface TodayOutfitProps {
   onOutlineBottom?: (bottom: number) => void;
   // During the evening sort: no outline and no layer to add.
   sort?: OutfitSort;
+  // During the day: the statuses fan of a piece (SPEC §9.3); null: none.
+  fan?: PieceFan;
 }
+
+/** A long-press fan on the outfit's pieces, outside the sort. */
+export interface PieceFan {
+  menuFor: (garmentId: string) => {
+    actions: readonly RadialAction[];
+    recommendation?: RadialRecommendation;
+  } | null;
+  // `from`: the outfit, or the layer sheet, whose scrim covers the tabs.
+  onSelect: (garmentId: string, actionId: string, from: FanOrigin) => void;
+}
+
+export type FanOrigin = 'outfit' | 'sheet';
 
 /** The outfit of the day: one column, or layers on the left and a lane. */
 export function TodayOutfit({
@@ -141,6 +155,7 @@ export function TodayOutfit({
   scale,
   onOutlineBottom,
   sort,
+  fan,
 }: TodayOutfitProps) {
   const { t } = useTranslation();
   const [swiping, setSwiping] = useState(false);
@@ -177,14 +192,17 @@ export function TodayOutfit({
     const piece = currentPiece(row);
     return piece ? named(slot, piece) : slot;
   };
-  // The fan's options, also offered to screen readers.
-  const sortMenu = (piece: TodayPiece | undefined) => {
-    if (!sort || !piece) return null;
-    const menu = sort.menuFor(piece.id);
+  // The fan's options, also offered to screen readers: the sort's in the
+  // evening, else the statuses during the day.
+  const menuSource: PieceFan | undefined = sort ?? fan;
+  const pieceMenu = (piece: TodayPiece | undefined, from: FanOrigin = 'outfit') => {
+    if (!menuSource || !piece) return null;
+    const menu = menuSource.menuFor(piece.id);
+    if (menu === null) return null;
     return {
       ...menu,
       accessibilityActions: radialAccessibilityActions(menu.actions),
-      onSelect: (actionId: string) => sort.onSelect(piece.id, actionId),
+      onSelect: (actionId: string) => menuSource.onSelect(piece.id, actionId, from),
     };
   };
 
@@ -253,7 +271,7 @@ export function TodayOutfit({
         const piece = currentPiece(row);
         if (!piece) return null;
         const frame = COLUMN * scale;
-        const menu = sortMenu(piece);
+        const menu = pieceMenu(piece);
         const layer = (
           <Pressable
             ref={(button) => {
@@ -324,7 +342,7 @@ export function TodayOutfit({
             </View>
           );
         };
-        const menu = sortMenu(currentPiece(row));
+        const menu = pieceMenu(currentPiece(row));
         const carousel = (
           <LoopingCarousel
             items={rowGarments(choice, suggestion, row)}
@@ -511,6 +529,7 @@ export function TodayOutfit({
             closeLayerSheet(sheetLayer);
           }}
           onClose={() => closeLayerSheet(sheetLayer)}
+          menu={pieceMenu(currentPiece(sheetLayer), 'sheet')}
         />
       ) : null}
     </View>
