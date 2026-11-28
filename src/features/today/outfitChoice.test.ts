@@ -23,10 +23,12 @@ import {
   rowsIn,
   rowStatuses,
   showRow,
-  shownLayers,
   sortRowStatuses,
   wearsOnePiece,
+  tileRows,
   withAddedPieces,
+  withChosenOthers,
+  withoutOthers,
   withPieceIn,
 } from './outfitChoice';
 
@@ -188,10 +190,8 @@ describe('outfit choice', () => {
     const choice = initialChoice(engine);
     expect(nextLayer(choice, engine)).toBe('midLayer');
     const layered = showRow(choice, 'midLayer', true);
-    expect(shownLayers(layered)).toEqual(['midLayer']);
     expect(nextLayer(layered, engine)).toBeNull();
     expect(chosenOutfit(layered, engine, slots).midLayer).toBe('jumper');
-    expect(shownLayers(showRow(layered, 'midLayer', false))).toEqual([]);
   });
 
   it('closes a row’s loop with the others’ tile, a stop without a piece', () => {
@@ -466,9 +466,96 @@ describe('the piece worn, added at the evening sort', () => {
       others: { ...base.others, bottom: [{ id: 'skirt', reason: 'occasion' }] },
       rows: { ...base.rows, bottom: ['jeans'] },
     });
-    const added = withAddedPieces(engine, ['skirt'], slots);
+    const added = withChosenOthers(engine, ['skirt']);
     expect(added.rows.bottom).toEqual(['skirt', 'jeans']);
     expect(added.others.bottom).toEqual([]);
+    expect(added.proposedRows.bottom).toBe(true);
+  });
+
+  it('starts the sort on the probable outfit only, without refilling a row', () => {
+    // The top was left on the tile: no top in the probable outfit.
+    const engine = suggestion();
+    const sort = { refill: false };
+    const choice = choiceFromSelection(
+      engine,
+      { selection: { bottom: 'skirt', shoes: 'boots' }, hiddenBottom: null },
+      PLAIN,
+      sort,
+    );
+    expect(chosenOutfit(choice, engine, slots)).toEqual({ bottom: 'skirt', shoes: 'boots' });
+    expect(sortRowStatuses({ bottom: 'skirt', shoes: 'boots' }, engine.proposedRows).top).toBe(
+      'empty',
+    );
+    // A dress keeps the bottom row under it as it was.
+    const dressed = choiceFromSelection(
+      engine,
+      { selection: { onePiece: 'dress', shoes: 'boots' }, hiddenBottom: null },
+      PLAIN,
+      sort,
+    );
+    expect(dressed.shown.bottom).toBe(true);
+    expect(chosenOutfit(dressed, engine, slots)).toEqual({ onePiece: 'dress', shoes: 'boots' });
+    // A worn top the rows no longer offer: no other top in its place.
+    const gone = choiceFromSelection(
+      engine,
+      { selection: { top: 'linen', bottom: 'jeans' }, hiddenBottom: null },
+      PLAIN,
+      sort,
+    );
+    expect(chosenOutfit(gone, engine, slots)).toEqual({ bottom: 'jeans' });
+    // Off the sort, the same row is refilled.
+    expect(
+      chosenOutfit(
+        choiceFromSelection(
+          engine,
+          { selection: { top: 'linen', bottom: 'jeans' }, hiddenBottom: null },
+          PLAIN,
+        ),
+        engine,
+        slots,
+      ).top,
+    ).toBe('tee');
+  });
+
+  it('offers no tile at the evening sort', () => {
+    const base = suggestion();
+    const engine = suggestion({
+      others: { ...base.others, shoes: [{ id: 'sandals', reason: 'weather' }] },
+    });
+    expect(rowItems(engine, 'shoes')).toEqual(['boots', OTHERS_TILE]);
+    expect(rowItems(withoutOthers(engine), 'shoes')).toEqual(['boots']);
+  });
+
+  it('does not bring back a chosen piece the engine no longer leaves out', () => {
+    // Sent to the laundry by the day fan: neither in the rows nor the others.
+    const engine = suggestion();
+    expect(withChosenOthers(engine, ['cardigan'])).toEqual(engine);
+  });
+
+  it('keeps a row on the tile when the choice is rebuilt', () => {
+    const base = suggestion();
+    const engine = suggestion({
+      others: { ...base.others, shoes: [{ id: 'sandals', reason: 'weather' }] },
+    });
+    const onTile = moveTo(initialChoice(engine), 'shoes', 1);
+    expect(tileRows(onTile, engine)).toEqual(['shoes']);
+    const kept = { selection: { top: 'shirt', bottom: 'jeans' }, hiddenBottom: null };
+    const rebuilt = choiceFromSelection(engine, { ...kept, onTile: ['shoes'] }, PLAIN);
+    expect(rebuilt.shown.shoes).toBe(true);
+    expect(currentGarment(rebuilt, engine, 'shoes')).toBeNull();
+    expect(currentGarment(rebuilt, engine, 'top')).toBe('shirt');
+    // Without others left, the row goes back to a piece as before.
+    const bareShoes = choiceFromSelection(base, { ...kept, onTile: ['shoes'] }, PLAIN);
+    expect(bareShoes.shown.shoes).toBe(false);
+  });
+
+  it('takes the row of a chosen piece off the tile', () => {
+    const kept = {
+      selection: { top: 'tee' },
+      hiddenBottom: null,
+      onTile: ['bottom', 'shoes'] as const,
+    };
+    expect(withPieceIn(kept, { id: 'skirt', slot: 'bottom' }).onTile).toEqual(['shoes']);
   });
 
   it('puts a chosen piece in its row, the others as they were', () => {
