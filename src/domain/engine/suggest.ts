@@ -45,6 +45,7 @@ export function suggest(input: SuggestInput): Suggestion {
     const match = matchUsages(garment.usages, context, conditions);
     const entry: RankedGarment = {
       garment,
+      airingShoes: garment.slot === 'shoes' && garment.location === 'airing',
       contextMatches: match.contextMatches,
       weatherMatch: match.weatherMatch,
       wornYesterday: wasWornYesterday(garment, date, timeZone, yesterdayIds),

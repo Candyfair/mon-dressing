@@ -268,6 +268,36 @@ describe('suggest — rows', () => {
     expect(suggestion.rows.midLayer).toEqual(['sweater']);
     expect(suggestion.outfit.midLayer).toBeUndefined();
   });
+
+  it('proposes shoes on the balcony after the stored ones, still one swipe away', () => {
+    const garments = [
+      makeGarment({
+        id: 'aired',
+        slot: 'shoes',
+        location: 'airing',
+        locationSince: new Date('2026-11-14T20:30:00.000Z'),
+        lastWornAt: wornDaysAgo(2),
+      }),
+      makeGarment({ id: 'stored', slot: 'shoes', lastWornAt: wornDaysAgo(1) }),
+    ];
+    const suggestion = suggest(input(garments));
+    expect(suggestion.rows.shoes).toEqual(['stored', 'aired']);
+    expect(suggestion.outfit.shoes).toBe('stored');
+  });
+
+  it('keeps the rank of another piece on the balcony', () => {
+    const garments = [
+      makeGarment({
+        id: 'aired',
+        slot: 'top',
+        location: 'airing',
+        locationSince: new Date('2026-11-14T20:30:00.000Z'),
+        lastWornAt: wornDaysAgo(10),
+      }),
+      makeGarment({ id: 'stored', slot: 'top', lastWornAt: wornDaysAgo(3) }),
+    ];
+    expect(suggest(input(garments)).rows.top).toEqual(['aired', 'stored']);
+  });
 });
 
 describe('suggest — closest pieces', () => {
