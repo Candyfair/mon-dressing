@@ -37,7 +37,12 @@ export function devResetDay(wardrobeId: string, date: LocalDate): void {
           if (!garment) return [];
           const back: LifecycleOperation[] =
             outfit.sortedAt !== null && garment.location !== 'stored'
-              ? [{ garmentId, command: { type: 'clearStatus', status: garment.location } }]
+              ? [
+                  {
+                    garmentId,
+                    command: { type: 'clearStatus', status: garment.location, source: 'wardrobe' },
+                  },
+                ]
               : [];
           const unworn: LifecycleOperation[] =
             outfit.validatedAt !== null

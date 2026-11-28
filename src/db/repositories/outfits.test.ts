@@ -107,7 +107,7 @@ describe('validateOutfit', () => {
     const { db, wardrobeId } = setup();
     applyLifecycle(
       db,
-      [{ garmentId: 'jeans', command: { type: 'setStatus', status: 'dirty' } }],
+      [{ garmentId: 'jeans', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } }],
       deps(T0),
     );
 
@@ -407,8 +407,8 @@ describe('finishSort', () => {
     applyLifecycle(
       db,
       [
-        { garmentId: 'tee', command: { type: 'setStatus', status: 'dirty' } },
-        { garmentId: 'jeans', command: { type: 'setStatus', status: 'dirty' } },
+        { garmentId: 'tee', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } },
+        { garmentId: 'jeans', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } },
       ],
       deps(LATER),
     );
@@ -431,7 +431,7 @@ describe('finishSort', () => {
     saveProbableOutfit(db, { wardrobeId, date: DATE, context: CONTEXT, selection }, deps(T0));
     applyLifecycle(
       db,
-      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty' } }],
+      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } }],
       deps(LATER),
     );
 
@@ -499,7 +499,7 @@ describe('sortedChoices', () => {
     // Later that evening, the aired tee goes to the laundry after all.
     applyLifecycle(
       db,
-      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty' } }],
+      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } }],
       deps(new Date(EVENING.getTime() + 60_000)),
     );
 
@@ -515,7 +515,7 @@ describe('sortedChoices', () => {
     const { db, wardrobeId } = setup();
     applyLifecycle(
       db,
-      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'airing' } }],
+      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'airing', source: 'wardrobe' } }],
       deps(T0),
     );
     const selection = { top: 'tee' };
@@ -539,7 +539,12 @@ describe('washesAvoidedThisMonth', () => {
     // An airing from the Wardrobe does not count.
     applyLifecycle(
       db,
-      [{ garmentId: 'jeans', command: { type: 'setStatus', status: 'airing' } }],
+      [
+        {
+          garmentId: 'jeans',
+          command: { type: 'setStatus', status: 'airing', source: 'wardrobe' },
+        },
+      ],
       deps(T0),
     );
     validateOutfit(
@@ -598,8 +603,11 @@ describe('a piece worn from the balcony or the drying rack', () => {
     applyLifecycle(
       setUp.db,
       [
-        { garmentId: 'tee', command: { type: 'setStatus', status: 'airing' } },
-        { garmentId: 'jeans', command: { type: 'setStatus', status: 'onDryingRack' } },
+        { garmentId: 'tee', command: { type: 'setStatus', status: 'airing', source: 'wardrobe' } },
+        {
+          garmentId: 'jeans',
+          command: { type: 'setStatus', status: 'onDryingRack', source: 'wardrobe' },
+        },
       ],
       deps(NIGHT_BEFORE),
     );
@@ -645,7 +653,7 @@ describe('a piece worn from the balcony or the drying rack', () => {
     validateOutfit(db, { ...day, selection: { top: 'tee', bottom: 'jeans' } }, deps(T0));
     applyLifecycle(
       db,
-      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty' } }],
+      [{ garmentId: 'tee', command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } }],
       deps(LATER),
     );
 

@@ -87,26 +87,26 @@ const TABLE: Row[] = [
   },
   ...LOCATIONS.map((status): Row => ({
     label: `setStatus ${status}`,
-    command: { type: 'setStatus', status },
+    command: { type: 'setStatus', status, source: 'wardrobe' },
     from: LOCATIONS,
     to: status,
   })),
   {
     label: 'setStatus toIron',
-    command: { type: 'setStatus', status: 'toIron' },
+    command: { type: 'setStatus', status: 'toIron', source: 'wardrobe' },
     from: LOCATIONS,
     to: 'same',
     toIron: true,
   },
   ...LOCATIONS.map((status): Row => ({
     label: `clearStatus ${status}`,
-    command: { type: 'clearStatus', status },
+    command: { type: 'clearStatus', status, source: 'wardrobe' },
     from: [status],
     to: 'stored',
   })),
   {
     label: 'clearStatus toIron',
-    command: { type: 'clearStatus', status: 'toIron' },
+    command: { type: 'clearStatus', status: 'toIron', source: 'wardrobe' },
     from: LOCATIONS,
     to: 'same',
     toIron: false,
@@ -397,8 +397,31 @@ describe('transition events', () => {
     expect(result.ok && result.events[0].source).toBe('automatic');
   });
 
+  it("attributes the day fan's changes to Today, without a wear", () => {
+    const result = transition(
+      garment({ wearCount: 1 }),
+      { type: 'setStatus', status: 'dirty', source: 'today' },
+      NOW,
+    );
+
+    expect(result.ok && result.patch).toEqual({ location: 'dirty', locationSince: NOW });
+    expect(result.ok && result.events).toEqual([
+      {
+        type: 'locationChanged',
+        source: 'today',
+        fromLocation: 'stored',
+        toLocation: 'dirty',
+        outfitId: null,
+      },
+    ]);
+  });
+
   it('attributes Wardrobe long-press changes to the wardrobe', () => {
-    const result = transition(garment(), { type: 'setStatus', status: 'toIron' }, NOW);
+    const result = transition(
+      garment(),
+      { type: 'setStatus', status: 'toIron', source: 'wardrobe' },
+      NOW,
+    );
 
     expect(result.ok && result.events).toEqual([
       { type: 'ironingChanged', source: 'wardrobe', toIron: true, outfitId: null },

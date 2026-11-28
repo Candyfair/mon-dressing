@@ -204,7 +204,7 @@ function sourceOf(command: LifecycleCommand): EventSource {
       return 'laundry';
     case 'setStatus':
     case 'clearStatus':
-      return 'wardrobe';
+      return command.source;
     default: {
       const unreachable: never = command;
       return unreachable;

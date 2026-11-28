@@ -117,6 +117,24 @@ describe('applyLifecycle', () => {
     ]);
   });
 
+  it("writes the day fan's status from Today, without a wear", () => {
+    const { db } = createTestDb();
+    seed(db);
+    const before = state(db, 'tshirt');
+
+    const result = apply(
+      db,
+      [{ garmentId: 'tshirt', command: { type: 'setStatus', status: 'dirty', source: 'today' } }],
+      at(9),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(state(db, 'tshirt')).toEqual({ ...before, location: 'dirty' });
+    expect(db.select().from(garmentEvents).all()).toEqual([
+      expect.objectContaining({ type: 'locationChanged', source: 'today', toLocation: 'dirty' }),
+    ]);
+  });
+
   it('writes nothing when one operation of the batch is not allowed', () => {
     const { db } = createTestDb();
     seed(db);
@@ -136,8 +154,14 @@ describe('applyLifecycle', () => {
     const result = apply(
       db,
       [
-        { garmentId: 'tshirt', command: { type: 'setStatus', status: 'dirty' } },
-        { garmentId: 'sneakers', command: { type: 'setStatus', status: 'dirty' } },
+        {
+          garmentId: 'tshirt',
+          command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' },
+        },
+        {
+          garmentId: 'sneakers',
+          command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' },
+        },
       ],
       at(1),
     );
@@ -145,7 +169,10 @@ describe('applyLifecycle', () => {
     expect(result).toEqual({
       ok: false,
       reason: 'notAllowed',
-      operation: { garmentId: 'sneakers', command: { type: 'setStatus', status: 'dirty' } },
+      operation: {
+        garmentId: 'sneakers',
+        command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' },
+      },
     });
     expect(state(db, 'tshirt').location).toBe('stored');
     expect(db.select().from(garmentEvents).all()).toHaveLength(0);
@@ -158,8 +185,14 @@ describe('applyLifecycle', () => {
     const result = apply(
       db,
       [
-        { garmentId: 'tshirt', command: { type: 'setStatus', status: 'dirty' } },
-        { garmentId: 'missing', command: { type: 'setStatus', status: 'dirty' } },
+        {
+          garmentId: 'tshirt',
+          command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' },
+        },
+        {
+          garmentId: 'missing',
+          command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' },
+        },
       ],
       at(1),
     );
