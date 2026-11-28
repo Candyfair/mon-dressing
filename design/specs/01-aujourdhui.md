@@ -29,7 +29,7 @@ WeatherBackground (clair), NightBackground (sombre), WeatherHeader, ProgramChip,
 ### Tenue
 - Une colonne : haut, bas, chaussures. Deux colonnes dès qu’il y a des couches : couches à gauche (la couche 1 alignée sur le haut), haut / bas / chaussures à droite.
 - Pièce pleine hauteur (robe, salopette, combinaison) : une seule pièce à la place du haut et du bas.
-- Badge de localisation contre l’épaule d’une pièce qui n’est pas dans l’armoire (balcon, étendoir).
+- Badge de localisation contre l’épaule d’une pièce qui n’est pas dans l’armoire (balcon, étendoir). Au repos, les badges passent au-dessus de toutes les photos : un pantalon long ne cache plus celui des chaussures (Candice, 28/11/2026). Pendant un balayage, ils suivent leur pièce.
 - « Ajouter une couche » à gauche du haut quand il n’y a qu’une colonne.
 - Toucher une pièce de la tenue ne mène pas à sa fiche : les fiches s’ouvrent seulement depuis le Dressing.
 - Après 20 h (réglable), l’écran devient le tri du soir (voir `04-tri-du-soir.md`).

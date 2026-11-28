@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { splitAlpha } from '../../ui/color';
@@ -34,6 +34,8 @@ interface OutfitPieceProps {
   // The evening sort hides the morning's badges, which read as a sort already
   // made (Candice, 21/11/2026); the choice is drawn above the outfit.
   sorting?: boolean;
+  // Drawn by Today above every photo instead (`PieceBadges`).
+  badges?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function OutfitPiece({
   height = frame,
   alignTop = false,
   sorting = false,
+  badges = true,
 }: OutfitPieceProps) {
   const { colors } = useTheme();
   // Height / width of the photo, known once it is loaded.
@@ -59,12 +62,6 @@ export function OutfitPiece({
     alignTop && visibleHeight < height
       ? visibleHeight - SHADOW_HEIGHT / 2
       : height * (height > frame ? TALL_SHADOW_TOP : SHADOW_TOP);
-  const badge =
-    piece.location === 'airing'
-      ? 'airing'
-      : piece.location === 'onDryingRack'
-        ? 'dryingRack'
-        : null;
   return (
     <View style={{ width: frame, height }}>
       <Svg
@@ -120,18 +117,40 @@ export function OutfitPiece({
           accessible={false}
         />
       )}
-      {!sorting && (badge !== null || piece.statementPiece) ? (
-        <View style={styles.badges}>
-          {badge !== null ? (
-            <View style={[styles.badge, { backgroundColor: colors.locationTint }]}>
-              <Icon name={badge} size={BADGE_ICON} color={colors.locationInk} />
-            </View>
-          ) : null}
-          {piece.statementPiece ? (
-            <View style={[styles.badge, { backgroundColor: colors.statusFavoriBg }]}>
-              <Icon name="statementPiece" size={BADGE_ICON} color={colors.statusFavori} />
-            </View>
-          ) : null}
+      {!sorting && badges ? <PieceBadges piece={piece} style={styles.badges} /> : null}
+    </View>
+  );
+}
+
+/**
+ * The morning badges of a piece, one under the other: where it rests (the
+ * balcony, the drying rack) and the statement piece. Nothing without one.
+ */
+export function PieceBadges({
+  piece,
+  style,
+}: {
+  piece: Pick<TodayPiece, 'location' | 'statementPiece'>;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const badge =
+    piece.location === 'airing'
+      ? 'airing'
+      : piece.location === 'onDryingRack'
+        ? 'dryingRack'
+        : null;
+  if (badge === null && !piece.statementPiece) return null;
+  return (
+    <View style={[styles.column, style]} pointerEvents="none">
+      {badge !== null ? (
+        <View style={[styles.badge, { backgroundColor: colors.locationTint }]}>
+          <Icon name={badge} size={BADGE_ICON} color={colors.locationInk} />
+        </View>
+      ) : null}
+      {piece.statementPiece ? (
+        <View style={[styles.badge, { backgroundColor: colors.statusFavoriBg }]}>
+          <Icon name="statementPiece" size={BADGE_ICON} color={colors.statusFavori} />
         </View>
       ) : null}
     </View>
@@ -147,7 +166,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // Against the right shoulder, one under the other.
-  badges: { position: 'absolute', right: -1, top: spacing.space6, gap: spacing.space6 },
+  badges: { position: 'absolute', right: -1, top: spacing.space6 },
+  column: { gap: spacing.space6 },
   badge: {
     width: size.sizeBadge,
     height: size.sizeBadge,
