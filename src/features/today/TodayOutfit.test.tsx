@@ -50,7 +50,7 @@ function outfit(choice: OutfitChoice, locked = false) {
       onChoiceChange={jest.fn()}
       rowStatus={LOCKED_ROWS}
       onAddPiece={jest.fn()}
-      onSortLaundry={jest.fn()}
+      onCheckLaundry={jest.fn()}
       locked={locked}
       scale={1}
     />
@@ -80,7 +80,7 @@ describe('TodayOutfit', () => {
   });
 
   it('says a row is at the laundry instead of drawing its silhouette', async () => {
-    const onSortLaundry = jest.fn();
+    const onCheckLaundry = jest.fn();
     await render(
       <TodayOutfit
         suggestion={SUGGESTION}
@@ -89,15 +89,15 @@ describe('TodayOutfit', () => {
         onChoiceChange={jest.fn()}
         rowStatus={{ top: 'neverAdded', bottom: 'inLaundry', shoes: 'filled' }}
         onAddPiece={jest.fn()}
-        onSortLaundry={onSortLaundry}
+        onCheckLaundry={onCheckLaundry}
         scale={1}
       />,
     );
 
     expect(screen.getByRole('button', { name: 'Ajouter un haut' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ajouter un bas' })).toBeNull();
-    expect(screen.getByText('Tous vos bas sont à la buanderie ?')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Vérifier la buanderie' }));
-    expect(onSortLaundry).toHaveBeenCalled();
+    expect(screen.getByText('Tous vos bas sont à laver ?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vérifier dans la buanderie' }));
+    expect(onCheckLaundry).toHaveBeenCalled();
   });
 });

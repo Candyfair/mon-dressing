@@ -116,7 +116,7 @@ interface TodayOutfitProps {
   rowStatus: RowStatuses;
   // Touching a silhouette, and the laundry slot's link.
   onAddPiece: (row: OutfitRow) => void;
-  onSortLaundry: () => void;
+  onCheckLaundry: () => void;
   // Validated outfit: nothing swipes, no layer to add or change.
   locked?: boolean;
   // Outfit zone scale: 1 on the 375 × 812 pt reference screen.
@@ -150,7 +150,7 @@ export function TodayOutfit({
   onChoiceChange,
   rowStatus,
   onAddPiece,
-  onSortLaundry,
+  onCheckLaundry,
   locked = false,
   scale,
   onOutlineBottom,
@@ -456,7 +456,7 @@ export function TodayOutfit({
                   },
                 ]}
               >
-                <LaundrySlot row={row} width={columnWidth} onSortLaundry={onSortLaundry} />
+                <LaundrySlot row={row} width={columnWidth} onCheckLaundry={onCheckLaundry} />
               </View>
             );
           }
