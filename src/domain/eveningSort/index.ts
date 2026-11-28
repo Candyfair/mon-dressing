@@ -119,6 +119,49 @@ export function recommendedSort(
   return recommendSort(piece, limit, airingEnabled);
 }
 
+/** What a piece's fan offers, and the option it highlights. */
+export interface SortMenu {
+  destinations: readonly SortDestination[];
+  highlight: {
+    destination: SortDestination;
+    // The choice made, else the advice.
+    kind: 'selected' | 'recommended';
+    // « Déjà au sale »: sent to the laundry during the day, said, not imposed.
+    alreadyDirty: boolean;
+  } | null;
+}
+
+const SORT_DESTINATIONS: readonly SortDestination[] = ['airing', 'dirty', 'stored'];
+
+/**
+ * The fan of a piece (SPEC §8.5): Aérer, Au sale, Ranger; Aérer only while
+ * airing is on; shoes air or are put away, never washed (Candice,
+ * 28/11/2026). The choice made is highlighted, else the advice.
+ */
+export function sortMenu(
+  piece: Pick<SortPiece, 'slot' | 'location'>,
+  choice: SortDestination | undefined,
+  { airingEnabled, recommended }: { airingEnabled: boolean; recommended: SortDestination | null },
+): SortMenu {
+  const destinations = SORT_DESTINATIONS.filter(
+    (destination) =>
+      (destination !== 'airing' || airingEnabled) &&
+      (destination !== 'dirty' || piece.slot !== 'shoes'),
+  );
+  const highlighted = choice ?? recommended;
+  if (highlighted === null || !destinations.includes(highlighted)) {
+    return { destinations, highlight: null };
+  }
+  return {
+    destinations,
+    highlight: {
+      destination: highlighted,
+      kind: choice === undefined ? 'recommended' : 'selected',
+      alreadyDirty: highlighted === 'dirty' && isAlreadyDirty(piece),
+    },
+  };
+}
+
 /**
  * « Aérer plutôt que laver ? » is asked at the start of a sort, until it is
  * answered, when a piece could be aired (design spec 04): one advised to air
