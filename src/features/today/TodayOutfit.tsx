@@ -37,7 +37,7 @@ import {
   shownLayers,
   wearsOnePiece,
 } from './outfitChoice';
-import { OutfitPiece } from './OutfitPiece';
+import { OutfitPiece, PieceBadges } from './OutfitPiece';
 import { pieceDescription } from './pieceDescription';
 import { SortIcon } from './SortIcon';
 import type { TodayPiece } from './useToday';
@@ -88,9 +88,10 @@ const ONE_PIECE_HEIGHT_RATIO = 1.6;
 // Empty space between two pieces of a row while swiping (Candice, S6).
 const PIECE_GAP = spacing.space16;
 
-// A sort icon against the piece's right shoulder, as the morning badges.
-const SORT_ICON_RIGHT = 1;
-const SORT_ICON_TOP = spacing.space6;
+// The morning badges and the sort icons, against the piece's right shoulder.
+// (OutfitPiece's `right: -1`: one point past the frame).
+const BADGE_RIGHT = 1;
+const BADGE_TOP = spacing.space6;
 
 // Leaves the modal time to go before the focus returns to the touched layer.
 const FOCUS_RETURN_DELAY = 150;
@@ -338,6 +339,9 @@ export function TodayOutfit({
                 height={height}
                 alignTop={row === 'bottom' || (onePiece && !twoColumns)}
                 sorting={sort !== undefined}
+                // At rest, the current piece's badges are drawn above every
+                // photo; they move with it while it swipes.
+                badges={movingRows[row] === true || id !== currentGarment(choice, suggestion, row)}
               />
             </View>
           );
@@ -485,6 +489,30 @@ export function TodayOutfit({
         </View>
       ) : null}
 
+      {/* The morning badges of the pieces at rest, above every photo: a long
+          pair of trousers would hide the shoes' (Candice, 28/11/2026). */}
+      {sort
+        ? null
+        : boxes.map((box) => {
+            if (typeof box.key === 'number' || movingRows[box.key] === true) return null;
+            const piece = currentPiece(box.key);
+            if (!piece) return null;
+            return (
+              <PieceBadges
+                key={`${box.key}-${piece.id}`}
+                piece={piece}
+                style={[
+                  styles.absolute,
+                  styles.sortIcons,
+                  {
+                    left: box.right * scale + BADGE_RIGHT - size.sizeBadge,
+                    top: box.top * scale + BADGE_TOP,
+                  },
+                ]}
+              />
+            );
+          })}
+
       {/* The sort's choices, above every photo: a long pair of trousers would
           hide the shoes' (Candice, 21/11/2026). Hidden while a row swipes. */}
       {sort
@@ -503,8 +531,8 @@ export function TodayOutfit({
                   styles.absolute,
                   styles.sortIcons,
                   {
-                    left: box.right * scale + SORT_ICON_RIGHT - size.sizeBadge,
-                    top: box.top * scale + SORT_ICON_TOP,
+                    left: box.right * scale + BADGE_RIGHT - size.sizeBadge,
+                    top: box.top * scale + BADGE_TOP,
                     opacity: swiping ? 0 : 1,
                   },
                 ]}
