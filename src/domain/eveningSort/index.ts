@@ -103,6 +103,18 @@ export function recommendedSort(
   return recommendSort(piece, limit, airingEnabled);
 }
 
+/**
+ * « Aérer plutôt que laver ? » is asked at the start of a sort, until it is
+ * answered, when a piece could be aired (design spec 04): one advised to air
+ * while airing is still offered. Shoes are never advised to air.
+ */
+export function asksAiring(
+  airingEnabled: boolean | null,
+  advised: readonly (SortDestination | null)[],
+): boolean {
+  return airingEnabled === null && advised.includes('airing');
+}
+
 /** « 1 au sale · 1 à aérer · 3 rangées », counted per destination. */
 export function sortSummary(choices: SortChoices): Record<SortDestination, number> {
   const summary: Record<SortDestination, number> = { dirty: 0, airing: 0, stored: 0 };

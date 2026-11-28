@@ -5,6 +5,7 @@ import { referenceWardrobe } from '../../domain/engine/__fixtures__/wardrobe';
 import { loadEngineGarments } from '../../db/repositories/engineInputs';
 import { garmentThumbnails } from '../../db/repositories/garments';
 import { type DaySort, finishSort, saveProbableOutfit } from '../../db/repositories/outfits';
+import { setAiringEnabled } from '../../db/repositories/settings';
 import type { OutfitSelection } from '../../domain/engine';
 import { useEveningSort } from './useEveningSort';
 import { useToday } from './useToday';
@@ -25,6 +26,7 @@ jest.mock('../../db/repositories/engineInputs', () => ({
   yesterdayOutfit: () => null,
 }));
 jest.mock('../../db/repositories/garments', () => ({ garmentThumbnails: jest.fn() }));
+jest.mock('../../db/repositories/settings', () => ({ setAiringEnabled: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 // The day's outfit, as the repository would store it.
 let mockDay: DaySort = { status: 'none' };
@@ -206,6 +208,53 @@ describe('useEveningSort', () => {
 
     const ids = result.current.evening.menuFor(selection.top ?? '').actions.map((a) => a.id);
     expect(ids).toEqual(['airing', 'dirty', 'stored']);
+  });
+
+  it('asks « Aérer plutôt que laver ? » at the start of the sort, until answered', async () => {
+    mockAiring = null;
+    const result = await renderSort();
+    expect(result.current.evening.asksAiring).toBe(false);
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+    expect(result.current.evening.asksAiring).toBe(true);
+
+    await act(async () => result.current.evening.answerAiring(true));
+    expect(setAiringEnabled).toHaveBeenCalledWith({}, true);
+    expect(result.current.evening.asksAiring).toBe(false);
+    expect(result.current.evening.airingEnabled).toBe(true);
+  });
+
+  it('turns airing off on « Pas maintenant »', async () => {
+    mockAiring = null;
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.evening.answerAiring(false));
+    expect(setAiringEnabled).toHaveBeenCalledWith({}, false);
+    expect(result.current.evening.asksAiring).toBe(false);
+    const ids = result.current.evening.menuFor(selection.top ?? '').actions.map((a) => a.id);
+    expect(ids).toEqual(['dirty', 'stored']);
+  });
+
+  it('asks again at the next sort when closed without an answer', async () => {
+    mockAiring = null;
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+
+    await act(async () => result.current.evening.putOffAiring());
+    expect(result.current.evening.asksAiring).toBe(false);
+    expect(setAiringEnabled).not.toHaveBeenCalled();
+    // Aérer is still offered tonight.
+    expect(result.current.evening.airingEnabled).toBe(true);
+
+    mockDay = { status: 'validated', id: 'next', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+    expect(result.current.evening.asksAiring).toBe(true);
   });
 
   it('leaves Aérer out when airing is off', async () => {
