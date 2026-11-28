@@ -73,18 +73,20 @@ const SUMMARY_ORDER: readonly SortDestination[] = ['dirty', 'airing', 'stored'];
 
 type SortHeaderProps = {
   date: string;
-} & (
-  | { phase: 'sort'; sorted: number; total: number }
-  // `total`: the pieces worn and sorted. `washes`: aired today, and this month
-  // with today. `play`: the end animation, else its final state.
-  | {
-      phase: 'sorted';
-      summary: Record<SortDestination, number>;
-      total: number;
-      washes: { today: number; month: number };
-      play: boolean;
-    }
-);
+} &
+  // `failed`: « Terminer le tri » could not write the sort.
+  (
+    | { phase: 'sort'; sorted: number; total: number; failed: boolean }
+    // `total`: the pieces worn and sorted. `washes`: aired today, and this month
+    // with today. `play`: the end animation, else its final state.
+    | {
+        phase: 'sorted';
+        summary: Record<SortDestination, number>;
+        total: number;
+        washes: { today: number; month: number };
+        play: boolean;
+      }
+  );
 
 /**
  * Today's header during the evening sort (design spec 04, SortCard): the date
@@ -97,10 +99,13 @@ export function SortHeader(props: SortHeaderProps) {
   const sorting = props.phase === 'sort';
   const sorted = sorting ? props.sorted : total;
   const title = sorting ? t('today.sort.title') : t('today.sort.done');
+  const failed = sorting && props.failed;
   const subtitle = sorting
-    ? sorted === total
-      ? t('today.sort.allSorted')
-      : t('today.sort.hint')
+    ? failed
+      ? t('today.sort.failed')
+      : sorted === total
+        ? t('today.sort.allSorted')
+        : t('today.sort.hint')
     : SUMMARY_ORDER.filter((destination) => props.summary[destination] > 0)
         .map((destination) =>
           t(`today.sort.summary.${destination}`, { count: props.summary[destination] }),
@@ -147,7 +152,7 @@ export function SortHeader(props: SortHeaderProps) {
               maxFontSizeMultiplier={HEADER_TOP_MAX_MULTIPLIER}
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[styles.subtitle, { color: colors.inkSecondary }]}
+              style={[styles.subtitle, { color: failed ? colors.ink : colors.inkSecondary }]}
             >
               {subtitle}
             </Text>

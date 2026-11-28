@@ -101,6 +101,7 @@
     "sort": {
       "title": "Ranger la tenue du jour",
       "hint": "Appui long sur chaque pièce",
+      "failed": "Le tri n’a pas pu être enregistré. Réessayez.",
       "airingInvite": {
         "title": "Aérer plutôt que laver ?",
         "body": "Un pull ou une veste peut se porter plusieurs fois. Frog-à-porter vous proposera de l’aérer, puis le remettra dans vos tenues.",

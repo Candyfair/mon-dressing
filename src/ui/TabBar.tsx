@@ -62,9 +62,12 @@ const ANDROID_NAV_GAP = spacing.space8;
 
 // The « +N » badge, against the icon's top right (AA2 mockup).
 const BADGE = { fromCentre: 18, top: 22, height: 22 };
-// The centre of a side tab's icon, from the menu's top.
+// The centre of a side tab's icon, from the menu's top: the icon and its
+// label are centred together in the capsule.
 const SIDE_ICON_CENTRE =
-  CAPSULE_TOP + (CAPSULE.height - SIDE_ICON - spacing.space2 - 14) / 2 + SIDE_ICON / 2;
+  CAPSULE_TOP +
+  (CAPSULE.height - SIDE_ICON - spacing.space2 - typography.tabLabel.lineHeight) / 2 +
+  SIDE_ICON / 2;
 
 const SIDE_TABS = {
   laundry: { icon: 'washingMachine', centre: SIDE_CENTRE },

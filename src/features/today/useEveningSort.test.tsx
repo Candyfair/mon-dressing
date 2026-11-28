@@ -341,6 +341,30 @@ describe('useEveningSort', () => {
     expect(result.current.evening.sortedTotal).toBe(2);
   });
 
+  it('says when the sort could not be written, until the next choice', async () => {
+    const result = await renderSort();
+    const selection = result.current.today.outfit;
+    const top = selection.top ?? '';
+    mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
+    await act(async () => mockRefocus());
+    jest.mocked(finishSort).mockImplementationOnce(() => ({
+      ok: false,
+      reason: 'notAllowed',
+      operation: { garmentId: top, command: { type: 'sort', to: 'dirty', outfitId: 'outfit' } },
+    }));
+
+    let finished = true;
+    await act(async () => {
+      finished = result.current.evening.finish();
+    });
+
+    expect(finished).toBe(false);
+    expect(result.current.evening.phase).toBe('sort');
+    expect(result.current.evening.failed).toBe(true);
+    await act(async () => result.current.evening.select(top, 'dirty'));
+    expect(result.current.evening.failed).toBe(false);
+  });
+
   it('adds the piece worn to an empty row, and sorts it like the others', async () => {
     const result = await renderSort();
     const { top, shoes } = result.current.today.outfit;

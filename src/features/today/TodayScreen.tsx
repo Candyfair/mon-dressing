@@ -187,7 +187,10 @@ export function TodayScreen() {
   const endSort = (finalChoices?: SortChoices) => {
     const choices = finalChoices ?? evening.choices;
     const write = () => {
-      if (!evening.finish(finalChoices)) setEnding(null);
+      if (evening.finish(finalChoices)) return;
+      // Not written: the pieces come back, the badges go, the card says so.
+      showBadges({});
+      setEnding(null);
     };
     const zoneLeft = (width - OUTFIT_WIDTH * scale) / 2;
     const { flight, badge, writeAt } = motion.sortEnd;
@@ -266,6 +269,7 @@ export function TodayScreen() {
             phase="sort"
             sorted={evening.sortedCount}
             total={evening.total}
+            failed={evening.failed}
           />
         ) : ended ? (
           // A new card, not the sort's: its end animation plays from the start.

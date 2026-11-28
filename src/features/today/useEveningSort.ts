@@ -223,6 +223,7 @@ export function useEveningSort(
   const select = (id: string, actionId: string) => {
     const destination = menuOf(id)?.destinations.find((offered) => offered === actionId);
     if (destination === undefined) return;
+    setFailed(false);
     update((state) => ({ ...state, choices: chooseSort(state.choices, id, destination) }));
   };
 
@@ -253,9 +254,13 @@ export function useEveningSort(
   const wornChoices = (finalChoices: SortChoices): SortChoices =>
     Object.fromEntries(ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])));
 
+  // « Terminer le tri » could not write: said on the card until the next try.
+  const [failed, setFailed] = useState(false);
+
   /** « Terminer le tri »: writes everything at once; true when it did. */
   const finish = (finalChoices: SortChoices = choices): boolean => {
     if (phase !== 'sort' || today.reference) return false;
+    setFailed(false);
     const result = finishSort(
       db,
       {
@@ -266,7 +271,11 @@ export function useEveningSort(
       },
       { now: new Date(), newId: randomUUID },
     );
-    if (!result.ok) return false;
+    if (!result.ok) {
+      setFailed(true);
+      AccessibilityInfo.announceForAccessibility(t('today.sort.failed'));
+      return false;
+    }
     readAgain();
     today.refresh();
     AccessibilityInfo.announceForAccessibility(t('today.sort.done'));
@@ -337,6 +346,7 @@ export function useEveningSort(
     sortedCount,
     total: ids.length,
     finish,
+    failed,
     summary,
     sortedTotal: summary.dirty + summary.airing + summary.stored,
     washesThisMonth,
