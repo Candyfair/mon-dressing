@@ -39,6 +39,16 @@ const DEV_SORT_TIME = '00:00';
 // setTimeout keeps its delay in 32 bits: longer waits fire at once.
 const MAX_WAIT = 2 ** 31 - 1;
 
+// The sort fan's options (design spec 04); the labels are translated in the hook.
+const FAN_ACTIONS = {
+  airing: { labelKey: 'garmentActions.airShort', icon: 'airing', status: 'Balcon' },
+  dirty: { labelKey: 'garmentActions.dirty', icon: 'washingMachine', status: 'Sale' },
+  stored: { labelKey: 'garmentActions.putAway', icon: 'wardrobe', status: undefined },
+} as const satisfies Record<
+  SortDestination,
+  { labelKey: string; icon: RadialAction['icon']; status: RadialAction['status'] }
+>;
+
 function piecesOf(selection: OutfitSelection): string[] {
   return SLOTS.flatMap((slot) => selection[slot] ?? []);
 }
@@ -142,6 +152,9 @@ export function useEveningSort(
     setSort(null);
   }
   const choices = current?.choices ?? {};
+  // « Terminer le tri » could not write: said on the card until the next try.
+  const [failedDay, setFailedDay] = useState<string | null>(null);
+  const failed = failedDay !== null && failedDay === dayId;
   const update = (change: (state: NonNullable<typeof sort>) => NonNullable<typeof sort>) =>
     setSort((state) => (state === null ? state : change(state)));
 
@@ -178,15 +191,10 @@ export function useEveningSort(
       : null;
   };
 
-  const ACTIONS: Record<SortDestination, Omit<RadialAction, 'active'>> = {
-    airing: { id: 'airing', label: t('garmentActions.airShort'), icon: 'airing', status: 'Balcon' },
-    dirty: {
-      id: 'dirty',
-      label: t('garmentActions.dirty'),
-      icon: 'washingMachine',
-      status: 'Sale',
-    },
-    stored: { id: 'stored', label: t('garmentActions.putAway'), icon: 'wardrobe' },
+  // A destination as a fan action, its label translated.
+  const actionOf = (destination: SortDestination): Omit<RadialAction, 'active'> => {
+    const { labelKey, icon, status } = FAN_ACTIONS[destination];
+    return { id: destination, label: t(labelKey), icon, status };
   };
 
   /** The fan's actions and its highlight, as labels. */
@@ -197,7 +205,7 @@ export function useEveningSort(
     if (menu === null) return { actions: [] };
     const { highlight } = menu;
     const actions = menu.destinations.map((destination): RadialAction => {
-      const action = { ...ACTIONS[destination], active: choices[id] === destination };
+      const action = { ...actionOf(destination), active: choices[id] === destination };
       return destination === highlight?.destination
         ? {
             ...action,
@@ -208,7 +216,7 @@ export function useEveningSort(
         : action;
     });
     if (highlight === null) return { actions };
-    const { label } = ACTIONS[highlight.destination];
+    const { label } = actionOf(highlight.destination);
     return {
       actions,
       recommendation: {
@@ -256,10 +264,6 @@ export function useEveningSort(
   // The choices of the pieces shown: a piece without one was not worn.
   const wornChoices = (finalChoices: SortChoices): SortChoices =>
     Object.fromEntries(ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])));
-
-  // « Terminer le tri » could not write: said on the card until the next try.
-  const [failedDay, setFailedDay] = useState<string | null>(null);
-  const failed = failedDay !== null && failedDay === dayId;
 
   /** « Terminer le tri »: writes everything at once; true when it did. */
   const finish = (finalChoices: SortChoices = choices): boolean => {
