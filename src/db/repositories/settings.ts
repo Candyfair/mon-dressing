@@ -24,3 +24,8 @@ export function getSettings(db: SyncDatabase): Settings {
   }
   return row;
 }
+
+/** The answer to « Aérer plutôt que laver ? » (SPEC §8.3), or the Settings switch. */
+export function setAiringEnabled(db: SyncDatabase, enabled: boolean): void {
+  db.update(settings).set({ airingEnabled: enabled }).where(eq(settings.id, SETTINGS_ID)).run();
+}

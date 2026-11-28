@@ -6,8 +6,10 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
 import { daySort, finishSort, washesAvoidedThisMonth } from '../../db/repositories/outfits';
+import { setAiringEnabled } from '../../db/repositories/settings';
 import type { OutfitSelection } from '../../domain/engine';
 import {
+  asksAiring,
   chooseSort,
   initialSortChoices,
   putAwayTheRest,
@@ -138,14 +140,29 @@ export function useEveningSort(
   const update = (change: (state: NonNullable<typeof sort>) => NonNullable<typeof sort>) =>
     setSort((state) => (state === null ? state : change(state)));
 
+  // « Aérer plutôt que laver ? »: the answer is written at once (a setting,
+  // not the sort) and kept here, the settings being read once per screen.
+  const [airingAnswer, setAiringAnswer] = useState<boolean | null>(null);
+  const airingSetting = airingAnswer ?? settings.airingEnabled;
   // Only turned off airing leaves « Aérer » out; until it is chosen, it is offered.
-  const airingEnabled = settings.airingEnabled !== false;
+  const airingEnabled = airingSetting !== false;
   const wornToday = day.status === 'validated' ? piecesOf(day.selection) : [];
   const recommended = (id: string): SortDestination | null => {
     const piece = pieces.get(id);
     if (!piece) return null;
     return recommendedSort(piece, { wornToday: wornToday.includes(id), airingEnabled });
   };
+
+  // Closed without an answer: asked again at the next sort (Candice, 28/11/2026).
+  const [airingPutOff, setAiringPutOff] = useState<string | null>(null);
+  const asksAiringNow =
+    phase === 'sort' && dayId !== airingPutOff && asksAiring(airingSetting, ids.map(recommended));
+  /** « Activer l’aération » or « Pas maintenant », which turns it off. */
+  const answerAiring = (enabled: boolean) => {
+    setAiringEnabled(db, enabled);
+    setAiringAnswer(enabled);
+  };
+  const putOffAiring = () => setAiringPutOff(dayId);
 
   /**
    * The fan of a piece: Aérer, Au sale, Ranger (Candice, 21/11/2026: Favori
@@ -294,6 +311,9 @@ export function useEveningSort(
     choices,
     recommended,
     airingEnabled,
+    asksAiring: asksAiringNow,
+    answerAiring,
+    putOffAiring,
     menuFor,
     select,
     putAwayRest,

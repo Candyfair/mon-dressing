@@ -22,6 +22,7 @@ import { sideTabIcon, tabBarBottom } from '../../ui/TabBar';
 import { type SideTabName, useShowTabBadges } from '../../ui/tabBadges';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
+import { AiringInvite } from './AiringInvite';
 import { AskButton } from './AskButton';
 import { IMPACT_TOTAL } from './sortButtonMotion';
 import { ConfirmOutfitButton } from './ConfirmOutfitButton';
@@ -488,6 +489,9 @@ export function TodayScreen() {
           onRefused={() => setRefusals((count) => count + 1)}
         />
       </View>
+      {evening.asksAiring && ending === null ? (
+        <AiringInvite onAnswer={evening.answerAiring} onClose={evening.putOffAiring} />
+      ) : null}
     </GlassStage>
   );
 }

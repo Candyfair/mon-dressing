@@ -1,4 +1,5 @@
 import {
+  asksAiring,
   chooseSort,
   type DayOutfitForSort,
   initialSortChoices,
@@ -114,5 +115,18 @@ describe('recommendedSort', () => {
   it('always puts shoes away, which have no limit', () => {
     const boots: SortPiece = { id: 'boots', slot: 'shoes', wearCount: 40, maxWears: null };
     expect(recommendedSort(boots, on)).toBe('stored');
+  });
+});
+
+describe('asksAiring', () => {
+  it('asks until answered, when a piece is advised to air', () => {
+    expect(asksAiring(null, ['stored', 'airing'])).toBe(true);
+    expect(asksAiring(true, ['airing'])).toBe(false);
+    expect(asksAiring(false, ['airing'])).toBe(false);
+  });
+
+  it('waits for a piece that could be aired', () => {
+    expect(asksAiring(null, ['dirty', 'stored', null])).toBe(false);
+    expect(asksAiring(null, [])).toBe(false);
   });
 });
