@@ -152,11 +152,19 @@ describe('LoopingCarousel', () => {
     expect(label()).toBe('Haut : T-shirt rayé');
   });
 
+  it('stops moving when its settle is cut short', async () => {
+    const onMovingChange = jest.fn();
+    await render(<Row onMovingChange={onMovingChange} />);
+    await swipe(-150);
+    await act(async () => animationControls.cancelTimings());
+    expect(onMovingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   describe('when the current piece is replaced from outside', () => {
-    const carousel = (items: string[]) => (
+    const carousel = (items: string[], index = 0) => (
       <LoopingCarousel
         items={items}
-        index={0}
+        index={index}
         onIndexChange={() => undefined}
         renderItem={(item) => <Text>{item}</Text>}
         step={150}
@@ -190,6 +198,15 @@ describe('LoopingCarousel', () => {
       const timing = jest.spyOn(Reanimated, 'withTiming');
       const view = await render(carousel(PIECES));
       await view.rerender(carousel(['Chemise blanche', 'Pull col roulé']));
+      expect(fadesIn(timing)).toBe(false);
+      timing.mockRestore();
+    });
+
+    it('keeps a piece that moved to another index (reduced motion)', async () => {
+      animationControls.reducedMotion = true;
+      const timing = jest.spyOn(Reanimated, 'withTiming');
+      const view = await render(carousel(PIECES));
+      await view.rerender(carousel([PIECES[1], PIECES[0], ...PIECES.slice(2)], 1));
       expect(fadesIn(timing)).toBe(false);
       timing.mockRestore();
     });

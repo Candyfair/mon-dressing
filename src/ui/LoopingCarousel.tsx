@@ -70,8 +70,8 @@ interface LoopingCarouselProps<T> {
  * Shared looping carousel (SPEC §9.1, design-system SwapCarousel): every
  * carousel loops in both directions, a single piece bounces back, the other
  * proposals fade out on release. Reduced motion: no slide, a short
- * cross-fade, also when the current piece is replaced from outside. Only the current piece and two neighbours on each side are
- * rendered.
+ * cross-fade, also when the current piece is replaced from outside. Only the
+ * current piece and two neighbours on each side are rendered.
  */
 export function LoopingCarousel<T>({
   items,
@@ -113,8 +113,10 @@ export function LoopingCarousel<T>({
   const crossFadeTarget = useSharedValue<number | null>(null);
 
   // The piece shown at rest: when it changes without a gesture (it left the
-  // row), reduced motion fades the new one in (SPEC §9.3).
-  const current = items[loopIndex(base, count)];
+  // row), reduced motion fades the new one in (SPEC §9.3). Read at the index
+  // asked for: a piece that only moved within the list is not replaced.
+  const wrappedIndex = loopIndex(index, count);
+  const current = items[wrappedIndex];
   const [shown, setShown] = useState(current);
   // How many times it was replaced so.
   const [replaced, setReplaced] = useState(0);
@@ -137,7 +139,6 @@ export function LoopingCarousel<T>({
   };
 
   // Follow an index set from outside (accessibility action, new suggestion).
-  const wrappedIndex = loopIndex(index, count);
   if (loopIndex(base, count) !== wrappedIndex) {
     setBase(wrappedIndex);
     setPlacement({ to: wrappedIndex });
@@ -201,8 +202,9 @@ export function LoopingCarousel<T>({
 
       if (moveBy === 0) {
         position.set(
-          withSpring(target, motion.carousel.bounce, (finished) => {
-            if (finished) scheduleOnRN(moving, false);
+          // Cancelled or not, the pieces stop: a new drag says it moves again.
+          withSpring(target, motion.carousel.bounce, () => {
+            scheduleOnRN(moving, false);
           }),
         );
         return;
@@ -211,7 +213,13 @@ export function LoopingCarousel<T>({
         crossFadeTarget.set(target);
         fade.set(
           withTiming(0, motion.carousel.crossFade, (finished) => {
-            if (!finished) return;
+            if (!finished) {
+              // Cut short (the piece replaced from outside): the swipe's
+              // target is dropped, not reached by the next drag.
+              crossFadeTarget.set(null);
+              scheduleOnRN(moving, false);
+              return;
+            }
             crossFadeTarget.set(null);
             position.set(target);
             scheduleOnRN(settle, target);
@@ -222,7 +230,9 @@ export function LoopingCarousel<T>({
       }
       position.set(
         withTiming(target, motion.carousel.settle, (finished) => {
+          // Cut short by a drag or an outside change: no longer moving.
           if (finished) scheduleOnRN(settle, target);
+          else scheduleOnRN(moving, false);
         }),
       );
     });

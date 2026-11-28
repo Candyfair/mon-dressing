@@ -21,6 +21,10 @@ export const animationControls = {
   finishTimings() {
     pendingTimings.splice(0).forEach((finish) => finish(true));
   },
+  // Cuts the running timings short, as a new animation on the same value does.
+  cancelTimings() {
+    pendingTimings.splice(0).forEach((finish) => finish(false));
+  },
 };
 
 const pendingTimings: ((finished: boolean) => void)[] = [];
