@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
 import '../i18n';
 import { animationControls, recordedGestures } from '../test/animationMocks';
 import { LoopingCarousel } from './LoopingCarousel';
+import { motion } from './motion';
 
 jest.mock('react-native-reanimated', () => jest.requireActual('../test/animationMocks').reanimated);
 jest.mock('react-native-worklets', () => jest.requireActual('../test/animationMocks').worklets);
@@ -148,6 +150,49 @@ describe('LoopingCarousel', () => {
     await act(async () => animationControls.finishTimings());
     expect(onMovingChange.mock.calls).toEqual([[true], [false]]);
     expect(label()).toBe('Haut : T-shirt rayé');
+  });
+
+  describe('when the current piece is replaced from outside', () => {
+    const carousel = (items: string[]) => (
+      <LoopingCarousel
+        items={items}
+        index={0}
+        onIndexChange={() => undefined}
+        renderItem={(item) => <Text>{item}</Text>}
+        step={150}
+        height={200}
+        accessibilityLabel="Haut"
+      />
+    );
+    const fadesIn = (timing: jest.SpyInstance) =>
+      timing.mock.calls.some(([to, config]) => to === 1 && config === motion.carousel.crossFade);
+
+    it('fades the new piece in (reduced motion)', async () => {
+      animationControls.reducedMotion = true;
+      const timing = jest.spyOn(Reanimated, 'withTiming');
+      const view = await render(carousel(PIECES));
+      expect(fadesIn(timing)).toBe(false);
+      await view.rerender(carousel(PIECES.slice(1)));
+      expect(fadesIn(timing)).toBe(true);
+      timing.mockRestore();
+    });
+
+    it('swaps it at once otherwise', async () => {
+      const timing = jest.spyOn(Reanimated, 'withTiming');
+      const view = await render(carousel(PIECES));
+      await view.rerender(carousel(PIECES.slice(1)));
+      expect(fadesIn(timing)).toBe(false);
+      timing.mockRestore();
+    });
+
+    it('keeps a piece still shown when the list changes (reduced motion)', async () => {
+      animationControls.reducedMotion = true;
+      const timing = jest.spyOn(Reanimated, 'withTiming');
+      const view = await render(carousel(PIECES));
+      await view.rerender(carousel(['Chemise blanche', 'Pull col roulé']));
+      expect(fadesIn(timing)).toBe(false);
+      timing.mockRestore();
+    });
   });
 
   it('wraps an index past the end of the list', async () => {

@@ -70,7 +70,7 @@ interface LoopingCarouselProps<T> {
  * Shared looping carousel (SPEC §9.1, design-system SwapCarousel): every
  * carousel loops in both directions, a single piece bounces back, the other
  * proposals fade out on release. Reduced motion: no slide, a short
- * cross-fade. Only the current piece and two neighbours on each side are
+ * cross-fade, also when the current piece is replaced from outside. Only the current piece and two neighbours on each side are
  * rendered.
  */
 export function LoopingCarousel<T>({
@@ -112,7 +112,20 @@ export function LoopingCarousel<T>({
   // Reduced motion: the piece a running cross-fade is going to.
   const crossFadeTarget = useSharedValue<number | null>(null);
 
+  // The piece shown at rest: when it changes without a gesture (it left the
+  // row), reduced motion fades the new one in (SPEC §9.3).
+  const current = items[loopIndex(base, count)];
+  const [shown, setShown] = useState(current);
+  // How many times it was replaced so.
+  const [replaced, setReplaced] = useState(0);
+  if (!Object.is(shown, current)) {
+    setShown(current);
+    setReplaced((times) => times + 1);
+  }
+
   const commit = (target: number) => {
+    // A swipe or an action: no second fade.
+    setShown(items[loopIndex(target, count)]);
     setBase(target);
     onIndexChange(loopIndex(target, count));
   };
@@ -137,6 +150,12 @@ export function LoopingCarousel<T>({
     // A drag under way continues from there.
     dragStart.set(placement.to);
   }, [placement, position, dragStart]);
+
+  useEffect(() => {
+    if (replaced === 0 || !reducedMotion) return;
+    fade.set(0);
+    fade.set(withTiming(1, motion.carousel.crossFade));
+  }, [replaced, reducedMotion, fade]);
 
   const swipeActive = (active: boolean) => onSwipeActiveChange?.(active);
 

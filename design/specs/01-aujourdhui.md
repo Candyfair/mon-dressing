@@ -40,7 +40,7 @@ Décisions de Candice du 28/11/2026 (`SPEC.md` §9.3). Pour une pièce portée e
 - Pas d’option conseillée. Le statut actif est mis en avant (« Sélectionné : sur le balcon ») : l’emplacement s’il n’est pas l’armoire, sinon « À repasser », sinon « Favori ». Relâcher dessus le retire. *Ordre choisi par Claude, à valider.*
 - Le port n’est pas compté : seul le statut change.
 - Une pièce encore disponible reste à sa place, son badge mis à jour : une pièce aérée reste, avec l’icône du balcon (disponible tout de suite, décision de Candice du 28/11/2026). Une pièce qui ne l’est plus (au sale, à sécher, à repasser, sur l’étendoir si l’étendoir ne sert pas de rangement) s’envole vers la Buanderie comme à la fin du tri, une pastille « +1 » apparaît, et sa ligne reprend la première pièce proposée qui n’ajoute pas une deuxième pièce forte (sinon la première) ; les autres lignes ne bougent pas.
-- Mouvement réduit : pas d’envol, la pièce suivante apparaît en fondu.
+- Mouvement réduit : pas d’envol, la pièce suivante apparaît en fondu (120 ms).
 - Feuille des couches : même éventail sur la couche affichée. Une couche qui part est remplacée dans le carrousel de la feuille, qui reste ouverte, sans envol (le voile couvre les onglets) ; plus aucune couche : la feuille se ferme. Décision de Candice du 28/11/2026.
 - Tenue validée : pas d’éventail (la tenue est figée ; toucher de nouveau le bouton annule la validation).
 - Lecteur d’écran : les statuts sont des actions de la pièce. Après le geste, annonce « Chemise blanche : au sale ». Si l’écriture échoue, rien ne bouge et l’annonce dit « Le statut n’a pas pu être changé. Réessayez. » *Textes proposés par Claude, à valider.*
