@@ -25,7 +25,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - Une option « conseillée » est mise en avant (anneau moutarde, « Conseillé : aérer ») : aérer tant que le nombre de ports avant lavage n’est pas atteint (réglage « Ports avant lavage », valeurs de départ d’après l’ADEME), au sale ensuite. Aération désactivée : sous la limite, « au sale » pour les hauts et les pièces une pièce (robe, combinaison), « ranger » pour les bas et les couches (décision de Candice du 28/11/2026). C’est une indication, jamais une décision.
 - Une pièce déjà triée : l’éventail met en avant le choix fait (« Sélectionné : au sale »), plus le conseil. Relâcher sur ce choix le retire, et le conseil revient (décision de Candice du 21/11/2026).
 - Pendant le tri, une pièce ne montre que son choix : les badges du matin (aération, étendoir, pièce forte, favori) sont masqués, pour ne pas laisser croire qu’elle est déjà triée (décision de Candice du 21/11/2026).
-- Chaussures : « Ranger » par défaut, déjà choisi à l’entrée du tri.
+- Chaussures : l’éventail propose seulement Aérer et Ranger (on aère ses chaussures entre deux ports, on ne les lave pas). « Ranger » est déjà choisi à l’entrée du tri. Des chaussures aérées ne comptent pas comme un lavage évité ; le lendemain, elles restent proposées avec l’icône du balcon, après les paires rangées (décision de Candice du 28/11/2026).
 - Tenue reprise à la fermeture : ses rangées restent glissables pendant le tri, pour remettre la pièce vraiment portée. Une tenue validée garde ses rangées figées.
 - Tenue incomplète : la rangée vide propose « Ajouter la pièce portée » (ajout en rafale). La pièce ajoutée rejoint la tenue et se trie comme les autres (décision de Candice du 21/11/2026).
 - Le choix apparaît en icône en haut à droite de la pièce, au-dessus de toutes les photos (un pantalon long ne cache pas l’icône des chaussures) ; les pièces triées ne sont pas estompées.
@@ -36,7 +36,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 
 ### Fin du tri
 - « Terminer le tri » est actif dès l’entrée du tri, à la place du bouton « Je porte cette tenue ».
-- Une pièce portée puis mise au sale dans la journée (depuis le Dressing, par exemple) montre « au sale » dès l’entrée du tri. L’appui long ouvre quand même l’éventail, avec « Déjà au sale » à la place du conseil : on informe, on n’impose pas (lavée et rangée depuis, elle peut être rangée). Son port compte (Candice, 28/11/2026).
+- Une pièce portée puis mise au sale dans la journée (depuis le Dressing, par exemple), ou déjà à sécher, montre « au sale » dès l’entrée du tri. L’appui long ouvre quand même l’éventail, avec « Déjà au sale » à la place du conseil : on informe, on n’impose pas (lavée et rangée depuis, elle peut être rangée). Son port compte (Candice, 28/11/2026).
 - La carte « Tenue rangée » garde le résumé du tri : une pièce déplacée plus tard dans la soirée ne le change pas (Candice, 28/11/2026).
 - Une pièce non triée n’a pas été portée : s’il en reste, le premier appui étire le bouton en pastille (« 2 pièces non triées · Non portées aujourd’hui ? »), annoncée, comme la confirmation d’une tenue incomplète ; un second appui termine. Rien n’est compté pour ces pièces, et le port du matin d’une tenue validée est repris.
 - Quand tout est trié : « Tout est trié, il reste à valider ».
