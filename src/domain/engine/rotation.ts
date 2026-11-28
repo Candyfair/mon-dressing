@@ -17,6 +17,8 @@ export const ROTATION_PRESETS: Record<RotationPace, RotationPreset> = {
 
 export interface RankedGarment {
   garment: EngineGarment;
+  // Shoes on the balcony, aired between two wears, after the stored ones.
+  airingShoes: boolean;
   contextMatches: number;
   weatherMatch: boolean;
   wornYesterday: boolean;
@@ -52,13 +54,15 @@ export function wasWornYesterday(
 }
 
 /**
- * Row order (SPEC §7 step 4): yesterday's pieces last; then explicit usage
+ * Row order (SPEC §7 step 4): shoes on the balcony after the stored ones
+ * (Candice, 28/11/2026); then yesterday's pieces last; then explicit usage
  * matches first (activity, commute and occasion, then weather); then the
  * rotation score; then the oldest garment, then the id, so the order never
  * depends on chance.
  */
 export function compareRanked(a: RankedGarment, b: RankedGarment): number {
   return (
+    Number(a.airingShoes) - Number(b.airingShoes) ||
     Number(a.wornYesterday) - Number(b.wornYesterday) ||
     b.contextMatches - a.contextMatches ||
     Number(b.weatherMatch) - Number(a.weatherMatch) ||
