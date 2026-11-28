@@ -94,6 +94,16 @@ export function setGarmentDetails(
   });
 }
 
+/** Sets or removes the favourite mark only (the statuses fan, SPEC §9.1). */
+export function setFavorite(
+  db: SyncDatabase,
+  garmentId: string,
+  isFavorite: boolean,
+  { now }: { now: Date },
+): void {
+  db.update(garments).set({ isFavorite, updatedAt: now }).where(eq(garments.id, garmentId)).run();
+}
+
 /** Photo, type and name of each garment of a wardrobe, for thumbnails. */
 export function garmentThumbnails(
   db: SyncDatabase,

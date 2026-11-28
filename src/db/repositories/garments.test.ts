@@ -14,6 +14,7 @@ import {
   pendingCutouts,
   recentSubtypes,
   setCutoutResult,
+  setFavorite,
   setGarmentDetails,
 } from './garments';
 
@@ -138,6 +139,29 @@ describe('garment details', () => {
       isFavorite: true,
       statementPiece: true,
       usages: ['weather.hot'],
+    });
+    expect(db.select().from(garments).where(eq(garments.id, 'a')).get()?.updatedAt).toEqual(
+      minutes(2),
+    );
+  });
+});
+
+describe('setFavorite', () => {
+  it('changes the favourite mark only', () => {
+    const { db } = createTestDb();
+    seedWardrobe(db);
+    add(db, 'a', { status: 'pending' }, T0);
+    setGarmentDetails(
+      db,
+      'a',
+      { isFavorite: false, statementPiece: true, usages: ['weather.cold'] },
+      { now: minutes(1) },
+    );
+    setFavorite(db, 'a', true, { now: minutes(2) });
+    expect(getGarmentDetails(db, 'a')).toEqual({
+      isFavorite: true,
+      statementPiece: true,
+      usages: ['weather.cold'],
     });
     expect(db.select().from(garments).where(eq(garments.id, 'a')).get()?.updatedAt).toEqual(
       minutes(2),
