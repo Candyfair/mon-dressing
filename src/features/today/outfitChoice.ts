@@ -1,4 +1,5 @@
 import {
+  coordinatedStart,
   type EngineGarment,
   type LayerSlot,
   type OutfitSelection,
@@ -107,13 +108,20 @@ export function frozenSuggestion(kept: KeptOutfit): Suggestion {
 
 /**
  * A choice that shows a kept outfit on the engine's rows (after an undone
- * validation): each row goes to its piece when it still offers it, else
- * starts as the engine proposes; the bottom a dress hid is back under it.
+ * validation, or a piece sent away by the day fan): each row goes to its
+ * piece when it still offers it, else starts as the engine proposes, without
+ * a second statement piece next to the pieces kept; the bottom a dress hid
+ * is back under it.
  */
-export function choiceFromSelection(suggestion: Suggestion, kept: KeptOutfit): OutfitChoice {
+export function choiceFromSelection(
+  suggestion: Suggestion,
+  kept: KeptOutfit,
+  garments: ReadonlyMap<string, Pick<EngineGarment, 'statementPiece'>>,
+): OutfitChoice {
   const start = initialChoice(suggestion);
   const index = { ...start.index };
   const shown = { ...start.shown };
+  const refilled: RowSlot[] = [];
   for (const row of ROW_SLOTS) {
     const id = selectedIn(kept, row);
     const position = id === undefined ? -1 : suggestion.rows[row].indexOf(id);
@@ -123,7 +131,21 @@ export function choiceFromSelection(suggestion: Suggestion, kept: KeptOutfit): O
     } else if (id === undefined && row !== 'top' && row !== 'bottom') {
       // A layer or shoes left out of the outfit stay out.
       shown[row] = false;
+    } else if ((id !== undefined || shown[row]) && suggestion.rows[row].length > 0) {
+      // Its piece is gone: a row of the outfit stays, on another piece.
+      shown[row] = true;
+      refilled.push(row);
     }
+  }
+  // The worn pieces still offered, then each row refilled in turn.
+  const keptIds = Object.values(kept.selection).filter((id) =>
+    ROW_SLOTS.some((row) => suggestion.rows[row].includes(id)),
+  );
+  for (const row of refilled) {
+    const ids = suggestion.rows[row];
+    index[row] = coordinatedStart(ids, index[row], keptIds, garments);
+    const id = ids[index[row]];
+    if (id !== undefined) keptIds.push(id);
   }
   return { ...start, index, shown };
 }

@@ -5,7 +5,7 @@ import { resolveDayContext } from './context';
 import { isAvailable, isWithinWearLimit } from './eligibility';
 import { suggestedLayers } from './layers';
 import { rotationScore } from './rotation';
-import { statementConflict, suggest } from './suggest';
+import { coordinatedStart, statementConflict, suggest } from './suggest';
 import type { EngineGarment, SuggestInput } from './types';
 import { matchUsages } from './usageFilter';
 
@@ -448,5 +448,26 @@ describe('statementConflict', () => {
     ]);
     expect(statementConflict({ top: 'a', bottom: 'c' }, byId)).toBe(false);
     expect(statementConflict({ top: 'a', bottom: 'b' }, byId)).toBe(true);
+  });
+});
+
+describe('coordinatedStart', () => {
+  const garments = new Map([
+    ['loud', { statementPiece: true }],
+    ['bold', { statementPiece: true }],
+    ['plain', { statementPiece: false }],
+  ]);
+
+  it('keeps the preferred piece when no kept piece is a statement one', () => {
+    expect(coordinatedStart(['loud', 'plain'], 0, ['plain'], garments)).toBe(0);
+  });
+
+  it('takes the first plain piece next to a kept statement piece', () => {
+    expect(coordinatedStart(['loud', 'plain'], 0, ['bold'], garments)).toBe(1);
+  });
+
+  it('keeps the preferred piece when it is plain, or when the row has none', () => {
+    expect(coordinatedStart(['loud', 'plain'], 1, ['bold'], garments)).toBe(1);
+    expect(coordinatedStart(['loud', 'bold'], 0, ['bold'], garments)).toBe(0);
   });
 });

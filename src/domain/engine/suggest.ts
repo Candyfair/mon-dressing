@@ -97,3 +97,22 @@ export function statementConflict(
   const ids = Object.values(outfit);
   return ids.filter((id) => garmentsById.get(id)?.statementPiece === true).length > 1;
 }
+
+/**
+ * The position a row starts at next to pieces kept (SPEC §4.5): when a kept
+ * piece is a statement piece, its first plain garment rather than a second
+ * statement one; else, or with no plain garment, `preferred` (Candice,
+ * 28/11/2026: a piece sent away by the day fan).
+ */
+export function coordinatedStart(
+  ids: readonly string[],
+  preferred: number,
+  keptIds: readonly string[],
+  garmentsById: ReadonlyMap<string, Pick<EngineGarment, 'statementPiece'>>,
+): number {
+  const isStatement = (id: string | undefined) =>
+    id !== undefined && garmentsById.get(id)?.statementPiece === true;
+  if (!keptIds.some(isStatement) || !isStatement(ids[preferred])) return preferred;
+  const plain = ids.findIndex((id) => !isStatement(id));
+  return plain === -1 ? preferred : plain;
+}

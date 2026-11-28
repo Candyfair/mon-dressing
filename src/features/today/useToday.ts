@@ -206,7 +206,9 @@ export function useToday() {
   }>(() => ({ suggestion: shown, choice: initialChoice(shown), carryOver: null }));
   let { choice } = state;
   if (state.suggestion !== shown) {
-    choice = state.carryOver ? choiceFromSelection(shown, state.carryOver) : initialChoice(shown);
+    choice = state.carryOver
+      ? choiceFromSelection(shown, state.carryOver, pieces)
+      : initialChoice(shown);
     setState({ suggestion: shown, choice, carryOver: null });
   }
   // Back on Today: garments may have been added or edited. A new photo or name
@@ -313,7 +315,7 @@ export function useToday() {
   const startFrom = (selection: OutfitSelection) =>
     setState((current) => ({
       ...current,
-      choice: choiceFromSelection(current.suggestion, { selection, hiddenBottom: null }),
+      choice: choiceFromSelection(current.suggestion, { selection, hiddenBottom: null }, pieces),
     }));
   /** « Ajouter la pièce portée »: the burst add opens for `row`. */
   const addWornIn = (row: OutfitRow) => {
