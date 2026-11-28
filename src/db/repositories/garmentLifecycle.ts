@@ -187,7 +187,17 @@ export function wearRestore(
     .get();
   if (!worn) return null;
 
-  // It got there with the move before; a garment created there has none.
+  // It got there with the move before; a garment created there has none. A
+  // move that undid an earlier wear (paired with its `unworn`) only gave back
+  // an older date: the arrival is the move before it.
+  const takenBack = new Set(
+    tx
+      .select({ occurredAt: garmentEvents.occurredAt })
+      .from(garmentEvents)
+      .where(and(eq(garmentEvents.garmentId, garmentId), eq(garmentEvents.type, 'unworn')))
+      .all()
+      .map((event) => event.occurredAt.getTime()),
+  );
   const arrival = tx
     .select({ occurredAt: garmentEvents.occurredAt })
     .from(garmentEvents)
@@ -200,7 +210,8 @@ export function wearRestore(
       ),
     )
     .orderBy(desc(garmentEvents.occurredAt))
-    .get();
+    .all()
+    .find((move) => !takenBack.has(move.occurredAt.getTime()));
   if (arrival) return { place: from, arrivedAt: arrival.occurredAt };
   const garment = tx
     .select({ createdAt: garments.createdAt })

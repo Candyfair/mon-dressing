@@ -33,6 +33,11 @@ const WORN_FROM: readonly Location[] = ['stored', 'airing', 'onDryingRack'];
 // Wearing a piece from these puts it back in the wardrobe (SPEC §8.4).
 const WEAR_BRINGS_BACK: readonly Location[] = ['airing', 'onDryingRack'];
 
+/** Whether a piece there could have been worn: available, not in the laundry. */
+export function isWearable(location: Location): boolean {
+  return WORN_FROM.includes(location);
+}
+
 const NOT_ALLOWED = { ok: false, reason: 'notAllowed' } as const;
 const UNCHANGED = { ok: false, reason: 'unchanged' } as const;
 
@@ -112,7 +117,13 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
 
   switch (command.type) {
     case 'wear':
-      if (!WORN_FROM.includes(garment.location)) return null;
+      if (!WORN_FROM.includes(garment.location)) {
+        // Evening sort: it was worn, then moved during the day (to the
+        // laundry, say). The wear counts where it is; the sort moves it.
+        return command.source === 'eveningSort'
+          ? { ...unchanged, wear: { outfitId: command.outfitId, event: 'worn' } }
+          : null;
+      }
       return {
         ...unchanged,
         location: WEAR_BRINGS_BACK.includes(garment.location) ? 'stored' : garment.location,
@@ -131,9 +142,10 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
         : taken;
     }
     case 'sort':
-      return WORN_FROM.includes(garment.location)
-        ? { ...unchanged, location: command.to, renewsLocation: command.to === 'airing' }
-        : null;
+      // From anywhere: a piece sent to the laundry at noon may have been
+      // washed and put away since; the evening choice says so (Candice,
+      // 28/11/2026).
+      return { ...unchanged, location: command.to, renewsLocation: command.to === 'airing' };
     case 'washDone':
       return moveFrom('dirty', 'drying');
     case 'markDry':
