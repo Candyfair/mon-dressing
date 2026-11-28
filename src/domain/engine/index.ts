@@ -13,6 +13,7 @@ export {
   type WeatherPlan,
 } from './planDay';
 export { ROTATION_PRESETS } from './rotation';
+export type { FilterGroup } from './usageFilter';
 export { coordinatedStart, statementConflict, suggest } from './suggest';
 export {
   ROW_SLOTS,
@@ -21,6 +22,7 @@ export {
   type EngineGarment,
   type EngineSettings,
   type LayerSlot,
+  type OtherPiece,
   type OutfitSelection,
   type RowSlot,
   type SuggestInput,

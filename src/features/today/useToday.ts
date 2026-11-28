@@ -35,12 +35,14 @@ import {
   type KeptOutfit,
   hasAnyPiece,
   missingPieces,
+  layerStatuses,
+  lockedLayers,
   rowStatuses,
   LOCKED_ROWS,
   type OutfitChoice,
   type OutfitRow,
-  widenableRows,
-  withWornAlso,
+  withAddedPieces,
+  withPieceIn,
 } from './outfitChoice';
 import { useDayWeather } from './useDayWeather';
 
@@ -152,6 +154,13 @@ export function useToday() {
     ids: [],
   });
   const addedToday = wornAlso.date === date ? wornAlso.ids : NO_IDS;
+  // The other pieces chosen for the day (SPEC §9.3): first in their rows
+  // until tomorrow, kept in memory only.
+  const [chosenOthers, setChosenOthers] = useState<{ date: string; ids: readonly string[] }>({
+    date,
+    ids: [],
+  });
+  const chosenToday = chosenOthers.date === date ? chosenOthers.ids : NO_IDS;
 
   const { garments, looks, reference } = loaded;
   const pieces = useMemo(
@@ -195,8 +204,13 @@ export function useToday() {
     [frozenSelection, frozenBottom],
   );
   const shown = useMemo(
-    () => withWornAlso(kept ? frozenSuggestion(kept) : suggestion, addedToday, pieces),
-    [kept, suggestion, addedToday, pieces],
+    () =>
+      withAddedPieces(
+        kept ? frozenSuggestion(kept) : withAddedPieces(suggestion, chosenToday, pieces),
+        addedToday,
+        pieces,
+      ),
+    [kept, suggestion, chosenToday, addedToday, pieces],
   );
 
   // A new suggestion (the forecast arrived) starts the choice again; after an
@@ -359,6 +373,28 @@ export function useToday() {
       left: garment === undefined || !isAvailable(garment, settings),
     };
   };
+  /**
+   * A piece chosen among the others (SPEC §9.3): first in its row for the
+   * day, shown at once; the other rows keep their pieces.
+   */
+  const chooseOther = (garmentId: string) => {
+    const garment = pieces.get(garmentId);
+    if (reference || isFrozen || !garment) return;
+    setChosenOthers((current) => ({
+      date,
+      ids: [
+        ...(current.date === date ? current.ids.filter((id) => id !== garmentId) : []),
+        garmentId,
+      ],
+    }));
+    setState((current) => ({
+      ...current,
+      carryOver: withPieceIn(
+        { selection: outfit, hiddenBottom: hiddenBottom(choice, shown, pieces) },
+        garment,
+      ),
+    }));
+  };
   /** After the evening sort: the day's outfit and the garments changed. */
   const refresh = () => {
     setFrozenState(readFrozen());
@@ -382,6 +418,7 @@ export function useToday() {
     startFrom,
     addWornIn,
     applyStatus,
+    chooseOther,
     refresh,
     // The rows the engine asked for today: an empty one offers its silhouette.
     proposedRows: suggestion.proposedRows,
@@ -389,7 +426,9 @@ export function useToday() {
     rows: isFrozen
       ? LOCKED_ROWS
       : rowStatuses(choice, shown, pieces, garments, (garment) => isAvailable(garment, settings)),
-    widenableRows: isFrozen ? [] : widenableRows(choice, shown, pieces),
+    layers: isFrozen
+      ? lockedLayers(choice)
+      : layerStatuses(choice, shown, garments, (garment) => isAvailable(garment, settings)),
     twoStatements: statementConflict(outfit, pieces),
     devStage: devGuided.stage,
     setDevStage,

@@ -85,6 +85,7 @@ describe('matchUsages', () => {
   it('lets a garment without usage through every case', () => {
     expect(matchUsages([], OFFICE_BIKE, ['cold', 'rain'])).toEqual({
       passes: true,
+      refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
     });
@@ -94,6 +95,7 @@ describe('matchUsages', () => {
     expect(matchUsages(['weather.cold'], OFFICE_BIKE, ['mild']).passes).toBe(false);
     expect(matchUsages(['weather.cold', 'weather.rain'], OFFICE_BIKE, ['cool', 'rain'])).toEqual({
       passes: true,
+      refusedBy: null,
       contextMatches: 0,
       weatherMatch: true,
     });
@@ -105,12 +107,14 @@ describe('matchUsages', () => {
     const walking: DayContext = { ...OFFICE_BIKE, commuteModes: ['walking'] };
     expect(matchUsages(['commute.bike'], walking, ['mild'])).toEqual({
       passes: true,
+      refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
     });
     const walkingAndBike: DayContext = { ...OFFICE_BIKE, commuteModes: ['walking', 'bike'] };
     expect(matchUsages(['commute.bike'], walkingAndBike, ['mild'])).toEqual({
       passes: true,
+      refusedBy: null,
       contextMatches: 1,
       weatherMatch: false,
     });
@@ -118,6 +122,7 @@ describe('matchUsages', () => {
     const remote: DayContext = { activity: 'remote', commuteModes: [], occasion: 'everyday' };
     expect(matchUsages(['commute.bike'], remote, ['mild'])).toEqual({
       passes: true,
+      refusedBy: null,
       contextMatches: 0,
       weatherMatch: false,
     });
@@ -138,9 +143,14 @@ describe('matchUsages', () => {
   it('filters on the activity and the occasion, and counts explicit matches', () => {
     expect(matchUsages(['activity.sport'], OFFICE_BIKE, ['mild']).passes).toBe(false);
     expect(matchUsages(['occasion.festive'], OFFICE_BIKE, ['mild']).passes).toBe(false);
+    expect(matchUsages(['activity.sport'], OFFICE_BIKE, ['mild']).refusedBy).toBe('activity');
+    expect(matchUsages(['occasion.festive'], OFFICE_BIKE, ['mild']).refusedBy).toBe('occasion');
+    expect(matchUsages(['weather.hot', 'activity.sport'], OFFICE_BIKE, ['cold']).refusedBy).toBe(
+      'weather',
+    );
     expect(
       matchUsages(['activity.office', 'occasion.everyday', 'commute.bike'], OFFICE_BIKE, ['mild']),
-    ).toEqual({ passes: true, contextMatches: 3, weatherMatch: false });
+    ).toEqual({ passes: true, refusedBy: null, contextMatches: 3, weatherMatch: false });
   });
 });
 
@@ -291,11 +301,12 @@ describe('suggest — rows', () => {
   });
 });
 
-describe('suggest — closest pieces', () => {
+describe('suggest — other pieces', () => {
   const top = (id: string, usages: EngineGarment['usages']) =>
     makeGarment({ id, slot: 'top', usages });
+  const ids = (result: ReturnType<typeof suggest>) => result.others.top.map((piece) => piece.id);
 
-  it('offers what only the weather leaves out, nearest weather first', () => {
+  it('offers what the weather leaves out, nearest weather first', () => {
     const result = suggest(
       input(
         [
@@ -308,26 +319,54 @@ describe('suggest — closest pieces', () => {
       ),
     );
     expect(result.rows.top).toEqual([]);
-    expect(result.closest.top).toEqual(['cool', 'mildOrHot', 'hot', 'rainOnly']);
+    expect(ids(result)).toEqual(['cool', 'mildOrHot', 'hot', 'rainOnly']);
+    expect(result.others.top.every((piece) => piece.reason === 'weather')).toBe(true);
   });
 
-  it('still respects the other usage groups and availability', () => {
+  it('tells the weather, then the activity, then the occasion', () => {
     const result = suggest(
       input(
         [
-          top('wrongActivity', ['weather.hot', 'activity.sport']),
-          makeGarment({ id: 'dirty', slot: 'top', usages: ['weather.hot'], location: 'dirty' }),
+          top('festive', ['occasion.festive']),
+          top('sport', ['activity.sport']),
+          top('sportInSummer', ['weather.hot', 'activity.sport']),
+          top('fits', []),
         ],
         { weather: weather('cold') },
       ),
     );
-    expect(result.closest.top).toEqual([]);
+    expect(result.rows.top).toEqual(['fits']);
+    expect(result.others.top).toEqual([
+      { id: 'sportInSummer', reason: 'weather' },
+      { id: 'sport', reason: 'activity' },
+      { id: 'festive', reason: 'occasion' },
+    ]);
   });
 
-  it('leaves out nothing eligible, and has nothing to offer without weather', () => {
-    const garments = [top('cool', ['weather.cool']), top('cold', ['weather.cold'])];
-    expect(suggest(input(garments, { weather: weather('cold') })).rows.top).toEqual(['cold']);
-    expect(suggest(input(garments, { weather: null })).closest.top).toEqual([]);
+  it('leaves out what is not available or over its wear limit', () => {
+    const result = suggest(
+      input(
+        [
+          makeGarment({ id: 'dirty', slot: 'top', usages: ['weather.hot'], location: 'dirty' }),
+          makeGarment({
+            id: 'worn',
+            slot: 'top',
+            usages: ['weather.hot'],
+            wearCount: 3,
+            maxWears: 3,
+          }),
+        ],
+        { weather: weather('cold') },
+      ),
+    );
+    expect(result.others.top).toEqual([]);
+  });
+
+  it('only leaves out by the other groups without weather', () => {
+    const garments = [top('cool', ['weather.cool']), top('sport', ['activity.sport'])];
+    const result = suggest(input(garments, { weather: null }));
+    expect(result.rows.top).toEqual(['cool']);
+    expect(result.others.top).toEqual([{ id: 'sport', reason: 'activity' }]);
   });
 });
 

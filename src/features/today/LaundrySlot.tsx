@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
-import type { OutfitRow } from './outfitChoice';
+import type { RowSlot } from '../../domain/engine';
 
 const ICON = 22;
 const ICON_STROKE = 1.9;
@@ -13,7 +13,8 @@ const LINK_HEIGHT = 36;
 const LINK_SLOP = (size.sizeTap - LINK_HEIGHT) / 2;
 
 interface LaundrySlotProps {
-  row: OutfitRow;
+  // A row of the outfit, or a layer of the left column.
+  row: RowSlot;
   width: number;
   onCheckLaundry: () => void;
 }

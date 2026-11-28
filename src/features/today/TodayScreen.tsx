@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -31,7 +31,7 @@ import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
 import type { SortChoices } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
-import { rowsIn, sortRowStatuses, widenRows } from './outfitChoice';
+import { lockedLayers, rowsIn, sortRowStatuses } from './outfitChoice';
 import { SortEnding } from './SortEnding';
 import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
@@ -65,8 +65,6 @@ const OUTFIT_GAP_BOTTOM = spacing.space16;
 const INDICATOR_LINE = 16;
 const NOTES_GAP = spacing.space8;
 const INDICATOR_ICON = 16;
-// Room taken from the outfit zone by the two-line "Voir les autres ?" hint.
-const HINT_HEIGHT = 44;
 // The confirm button's right edge, from the screen's.
 const CONFIRM_RIGHT = spacing.space40;
 // « Ranger le reste » sits left of « Terminer le tri », on its line.
@@ -170,15 +168,11 @@ export function TodayScreen() {
 
   // The outfit zone keeps its proportions and shrinks on smaller screens.
   const headerTop = insets.top + HEADER_GAP;
-  const hintTop = headerTop + HEADER_HEIGHT + spacing.space6;
   const inSort = sorting || ended;
-  const hasHint = !inSort && today.widenableRows.length > 0;
   const stillNeeded = inSort ? [] : rowsIn(today.rows, 'neverAdded');
   const outfitTop = inSort
     ? headerTop + SORT_HEADER_HEIGHT + SORT_GAP
-    : hasHint
-      ? hintTop + HINT_HEIGHT
-      : headerTop + HEADER_HEIGHT + OUTFIT_GAP_TOP;
+    : headerTop + HEADER_HEIGHT + OUTFIT_GAP_TOP;
   // During the sort, a row shows its piece, or offers to add the piece worn.
   const sortRows = sortRowStatuses(today.outfit, today.proposedRows);
   const menuTop = height - tabBarBottom(insets.bottom) - size.tabbarHeight;
@@ -226,16 +220,20 @@ export function TodayScreen() {
     const { flight, badge, writeAt } = motion.sortEnd;
     const landing: Partial<Record<SideTabName, number>> = {};
     const counts: Partial<Record<SideTabName, number>> = {};
-    const flights = placedPieces(today.suggestion, today.pieces, today.choice, scale).map(
-      (piece, position): Flight => {
-        const choice = choices[piece.piece.id] ?? null;
-        const tab = tabOf(choice);
-        const delay = flight.delay + position * flight.stagger;
-        counts[tab] = (counts[tab] ?? 0) + 1;
-        landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
-        return flightTo(piece, tab, choice, delay);
-      },
-    );
+    const flights = placedPieces(
+      today.suggestion,
+      today.pieces,
+      today.choice,
+      today.layers,
+      scale,
+    ).map((piece, position): Flight => {
+      const choice = choices[piece.piece.id] ?? null;
+      const tab = tabOf(choice);
+      const delay = flight.delay + position * flight.stagger;
+      counts[tab] = (counts[tab] ?? 0) + 1;
+      landing[tab] ??= delay + flight.grow.duration + flight.fly.duration - badge.lead;
+      return flightTo(piece, tab, choice, delay);
+    });
     showBadges(
       Object.fromEntries(
         (Object.keys(counts) as SideTabName[]).map((tab) => [
@@ -266,9 +264,13 @@ export function TodayScreen() {
    */
   const selectDayStatus = (id: string, actionId: string, from: FanOrigin) => {
     // Where the piece stands, read before the outfit changes.
-    const placed = placedPieces(today.suggestion, today.pieces, today.choice, scale).find(
-      (candidate) => candidate.piece.id === id,
-    );
+    const placed = placedPieces(
+      today.suggestion,
+      today.pieces,
+      today.choice,
+      today.layers,
+      scale,
+    ).find((candidate) => candidate.piece.id === id);
     const result = dayFan.select(id, actionId);
     if (result === null || !result.left || from === 'sheet') return;
     const { flight, badge } = motion.sortEnd;
@@ -364,6 +366,8 @@ export function TodayScreen() {
             choice={today.choice}
             onChoiceChange={today.setChoice}
             rowStatus={sortView ? sortRows : today.rows}
+            layerStatus={sortView ? lockedLayers(today.choice) : today.layers}
+            onChooseOther={today.chooseOther}
             onAddPiece={(row) => {
               if (sortView) today.addWornIn(row);
               router.push('/add');
@@ -402,23 +406,6 @@ export function TodayScreen() {
         </>
       ) : null}
 
-      {hasHint ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLiveRegion="polite"
-          onPress={() => today.setChoice((choice) => widenRows(choice, today.widenableRows))}
-          style={[styles.hint, { top: hintTop }]}
-        >
-          <Text style={[styles.indicatorText, { color: colors.inkSecondary }]}>
-            {t('today.noneToday')}
-            {'. '}
-            <Text style={[styles.seeOthers, { color: colors.inkAccent }]}>
-              {t('today.seeOthers')}
-            </Text>
-          </Text>
-        </Pressable>
-      ) : null}
-
       <View
         pointerEvents="box-none"
         style={[styles.notes, { height: outfitBottom + INDICATOR_LINE / 2 }]}
@@ -454,7 +441,7 @@ export function TodayScreen() {
             underline={refusals}
           />
         ) : null}
-        {!hasHint && !inSort && today.twoStatements ? (
+        {!inSort && today.twoStatements ? (
           <Animated.View
             entering={FadeIn.duration(motion.carousel.crossFade.duration)}
             exiting={FadeOut.duration(motion.carousel.crossFade.duration)}
@@ -578,17 +565,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 16,
     fontWeight: '500',
-  },
-  hint: {
-    position: 'absolute',
-    left: spacing.space16,
-    right: spacing.space16,
-    height: HINT_HEIGHT,
-    justifyContent: 'center',
-  },
-  seeOthers: {
-    fontWeight: '600',
-    textDecorationLine: 'underline',
   },
   confirm: { position: 'absolute', right: CONFIRM_RIGHT },
   putAway: { position: 'absolute', right: PUT_AWAY_RIGHT },

@@ -19,11 +19,23 @@ import { loopIndex } from '../../ui/loopIndex';
  * while hidden, so the bottom comes back after a dress.
  */
 export interface OutfitChoice {
-  // Position in `suggestion.rows[row]`.
+  // Position in `rowItems(suggestion, row)`: a piece, or the others' tile.
   index: Readonly<Record<RowSlot, number>>;
   shown: Readonly<Record<RowSlot, boolean>>;
-  // Rows opened to the closest pieces ("Voir les autres ?").
-  widened: Readonly<Record<RowSlot, boolean>>;
+}
+
+/**
+ * The tile closing a row's loop, after its last piece: « Voir les N autres »
+ * (SPEC §9.3). A symbol: never mistaken for a garment id, and the same at
+ * every render, which the carousel compares.
+ */
+export const OTHERS_TILE: unique symbol = Symbol('othersTile');
+export type RowItem = string | typeof OTHERS_TILE;
+
+/** What a row's carousel goes through: its pieces, then the tile if any. */
+export function rowItems(suggestion: Suggestion, row: RowSlot): readonly RowItem[] {
+  const ids = suggestion.rows[row];
+  return suggestion.others[row].length > 0 ? [...ids, OTHERS_TILE] : ids;
 }
 
 export type GarmentSlots = ReadonlyMap<string, Pick<EngineGarment, 'slot'>>;
@@ -43,7 +55,6 @@ export function initialChoice(suggestion: Suggestion): OutfitChoice {
       return Math.max(0, id === undefined ? 0 : rows[row].indexOf(id));
     }),
     shown: mapRows((row) => proposedRows[row] && rows[row].length > 0),
-    widened: mapRows(() => false),
   };
 }
 
@@ -77,6 +88,43 @@ function selectedIn({ selection, hiddenBottom }: KeptOutfit, row: RowSlot): stri
   }
 }
 
+/**
+ * A kept outfit with `garment` in its row, the other rows as they were: a
+ * dress keeps the bottom it covers under it, a top put back on brings it back.
+ */
+export function withPieceIn(
+  { selection, hiddenBottom }: KeptOutfit,
+  garment: Pick<EngineGarment, 'id' | 'slot'>,
+): KeptOutfit {
+  const next: OutfitSelection = { ...selection };
+  switch (garment.slot) {
+    case 'onePiece': {
+      const covered = next.bottom ?? hiddenBottom;
+      delete next.top;
+      delete next.bottom;
+      next.onePiece = garment.id;
+      return { selection: next, hiddenBottom: covered };
+    }
+    case 'top': {
+      const back = next.onePiece === undefined ? next.bottom : (hiddenBottom ?? undefined);
+      delete next.onePiece;
+      next.top = garment.id;
+      if (back !== undefined) next.bottom = back;
+      return { selection: next, hiddenBottom: null };
+    }
+    case 'bottom':
+    case 'midLayer':
+    case 'outerLayer':
+    case 'shoes':
+      next[garment.slot] = garment.id;
+      return { selection: next, hiddenBottom };
+    default: {
+      const never: never = garment.slot;
+      return never;
+    }
+  }
+}
+
 /** The bottom a dress hides in a choice, to keep under the validated dress. */
 export function hiddenBottom(
   choice: OutfitChoice,
@@ -99,7 +147,7 @@ export function frozenSuggestion(kept: KeptOutfit): Suggestion {
   });
   return {
     rows,
-    closest: mapRows(() => []),
+    others: mapRows(() => []),
     proposedRows: mapRows((row) => rows[row].length > 0),
     outfit: kept.selection,
     coordinationBroken: false,
@@ -150,24 +198,15 @@ export function choiceFromSelection(
   return { ...start, index, shown };
 }
 
-/** The garments a row offers: the eligible ones, else the closest once asked for. */
-export function rowGarments(
-  choice: OutfitChoice,
-  suggestion: Suggestion,
-  row: RowSlot,
-): readonly string[] {
-  const eligible = suggestion.rows[row];
-  return eligible.length === 0 && choice.widened[row] ? suggestion.closest[row] : eligible;
-}
-
-/** The garment at a row's position, shown or not. */
+/** The garment at a row's position, shown or not; none on the others' tile. */
 export function currentGarment(
   choice: OutfitChoice,
   suggestion: Suggestion,
   row: RowSlot,
 ): string | null {
-  const ids = rowGarments(choice, suggestion, row);
-  return ids[loopIndex(choice.index[row], ids.length)] ?? null;
+  const items = rowItems(suggestion, row);
+  const item = items[loopIndex(choice.index[row], items.length)];
+  return typeof item === 'string' ? item : null;
 }
 
 /** The garment a row currently shows, whether or not a dress hides it. */
@@ -242,32 +281,31 @@ export function hasAnyPiece(outfit: OutfitSelection): boolean {
   return Object.values(outfit).some((id) => id !== undefined);
 }
 
+/**
+ * The left column, from the top (Couche 1, Couche 2): the layers shown, and
+ * those the weather asks for with nothing to show (SPEC §9.3).
+ */
+export function columnLayers(status: Readonly<Record<LayerSlot, LayerStatus>>): LayerSlot[] {
+  return LAYERS.filter((row) => status[row] !== 'none');
+}
+
 /** Layers in the outfit, in the order of the left column (Couche 1, Couche 2). */
 export function shownLayers(choice: OutfitChoice): LayerSlot[] {
   return LAYERS.filter((row) => choice.shown[row]);
 }
 
-/** A layer the user can still add: it has eligible pieces, or else close ones. */
+/**
+ * A layer the user can still add: it has pieces for the day, or else other
+ * pieces, which the add button then opens (SPEC §9.3).
+ */
 export function nextLayer(choice: OutfitChoice, suggestion: Suggestion): LayerSlot | null {
   return (
     LAYERS.find(
       (row) =>
         !choice.shown[row] &&
-        (suggestion.rows[row].length > 0 || suggestion.closest[row].length > 0),
+        (suggestion.rows[row].length > 0 || suggestion.others[row].length > 0),
     ) ?? null
   );
-}
-
-/** Adds a layer the user asked for, on its closest pieces if none is eligible. */
-export function addLayer(
-  choice: OutfitChoice,
-  suggestion: Suggestion,
-  row: LayerSlot,
-): OutfitChoice {
-  return {
-    ...showRow(choice, row, true),
-    widened: { ...choice.widened, [row]: suggestion.rows[row].length === 0 },
-  };
 }
 
 /**
@@ -290,7 +328,7 @@ function emptyRows(choice: OutfitChoice, suggestion: Suggestion, slots: GarmentS
   return OUTFIT_ROWS.filter(
     (row) =>
       suggestion.proposedRows[row] &&
-      rowGarments(choice, suggestion, row).length === 0 &&
+      suggestion.rows[row].length === 0 &&
       !(row === 'bottom' && wearsOnePiece(choice, suggestion, slots)),
   );
 }
@@ -303,9 +341,11 @@ function emptyRows(choice: OutfitChoice, suggestion: Suggestion, slots: GarmentS
  *   named in « Encore 1 haut, 1 bas… »;
  * - `inLaundry`: the row's garments are all unavailable (dirty, drying, to
  *   iron…, AR4): « Tous vos bas sont à laver ? », not a silhouette;
+ * - `others`: none suits the day, but some were left out by their usages:
+ *   the « Voir les N autres » tile in place of the silhouette (SPEC §9.3);
  * - `empty`: none suits the day: a silhouette.
  */
-export type RowStatus = 'filled' | 'notProposed' | 'neverAdded' | 'inLaundry' | 'empty';
+export type RowStatus = 'filled' | 'notProposed' | 'neverAdded' | 'inLaundry' | 'others' | 'empty';
 export type RowStatuses = Record<OutfitRow, RowStatus>;
 
 export function rowStatuses<G extends Pick<EngineGarment, 'slot'>>(
@@ -322,10 +362,52 @@ export function rowStatuses<G extends Pick<EngineGarment, 'slot'>>(
     if (!empty.includes(row)) return 'filled';
     // A one-piece covers the bottom's need, but lives in the top row.
     if (!all.some((garment) => ROW_COVERS[row].includes(garment.slot))) return 'neverAdded';
-    const own = all.filter((garment) => rowOf(garment) === row);
-    return own.length > 0 && !own.some(isAvailable) ? 'inLaundry' : 'empty';
+    if (suggestion.others[row].length > 0) return 'others';
+    return allUnavailable(all, row, isAvailable) ? 'inLaundry' : 'empty';
   };
   return { top: status('top'), bottom: status('bottom'), shoes: status('shoes') };
+}
+
+/** A row has garments, and none of them is available. */
+function allUnavailable<G extends Pick<EngineGarment, 'slot'>>(
+  garments: readonly G[],
+  row: RowSlot,
+  isAvailable: (garment: G) => boolean,
+): boolean {
+  const own = garments.filter((garment) => rowOf(garment) === row);
+  return own.length > 0 && !own.some(isAvailable);
+}
+
+/**
+ * What a layer of the left column shows (SPEC §9.3): its piece; for a layer
+ * the weather asks for and nothing suits, the others' tile, or the laundry
+ * slot when all its garments are unavailable; else nothing (not asked for,
+ * removed by the user, or no garment of the kind).
+ */
+export type LayerStatus = 'shown' | 'others' | 'inLaundry' | 'none';
+
+export function layerStatuses<G extends Pick<EngineGarment, 'slot'>>(
+  choice: OutfitChoice,
+  suggestion: Suggestion,
+  garments: Iterable<G>,
+  isAvailable: (garment: G) => boolean,
+): Record<LayerSlot, LayerStatus> {
+  const all = Array.from(garments);
+  const status = (row: LayerSlot): LayerStatus => {
+    if (choice.shown[row]) return 'shown';
+    if (!suggestion.proposedRows[row] || suggestion.rows[row].length > 0) return 'none';
+    if (suggestion.others[row].length > 0) return 'others';
+    return allUnavailable(all, row, isAvailable) ? 'inLaundry' : 'none';
+  };
+  return { midLayer: status('midLayer'), outerLayer: status('outerLayer') };
+}
+
+/** The validated outfit: nothing to say about its layers beyond its own. */
+export function lockedLayers(choice: OutfitChoice): Record<LayerSlot, LayerStatus> {
+  return {
+    midLayer: choice.shown.midLayer ? 'shown' : 'none',
+    outerLayer: choice.shown.outerLayer ? 'shown' : 'none',
+  };
 }
 
 /** The validated outfit: nothing to say about its rows. */
@@ -334,27 +416,6 @@ export const LOCKED_ROWS: RowStatuses = { top: 'filled', bottom: 'filled', shoes
 /** The rows in one of these states, in the outfit's order. */
 export function rowsIn(statuses: RowStatuses, ...wanted: readonly RowStatus[]): OutfitRow[] {
   return OUTFIT_ROWS.filter((row) => wanted.includes(statuses[row]));
-}
-
-/** Empty rows that have pieces to offer through "Voir les autres ?". */
-export function widenableRows(
-  choice: OutfitChoice,
-  suggestion: Suggestion,
-  slots: GarmentSlots,
-): OutfitRow[] {
-  return emptyRows(choice, suggestion, slots).filter((row) => suggestion.closest[row].length > 0);
-}
-
-/** Opens rows to their closest pieces, starting from the nearest one. */
-export function widenRows(choice: OutfitChoice, rows: readonly OutfitRow[]): OutfitChoice {
-  return rows.reduce(
-    (current, row) => ({
-      index: { ...current.index, [row]: 0 },
-      shown: { ...current.shown, [row]: true },
-      widened: { ...current.widened, [row]: true },
-    }),
-    choice,
-  );
 }
 
 export function showRow(choice: OutfitChoice, row: RowSlot, shown: boolean): OutfitChoice {
@@ -400,23 +461,26 @@ export function firstWornIn<G extends Pick<EngineGarment, 'id' | 'slot' | 'creat
 }
 
 /**
- * A suggestion with the pieces added at the evening sort: each comes first in
- * its row, which is now part of the outfit.
+ * A suggestion with pieces added for the day: worn also, at the evening sort,
+ * or chosen among the others (SPEC §9.3). Each comes first in its row, which
+ * is now part of the outfit, and leaves the others.
  */
-export function withWornAlso(
+export function withAddedPieces(
   suggestion: Suggestion,
   added: readonly string[],
   slots: GarmentSlots,
 ): Suggestion {
   if (added.length === 0) return suggestion;
   const rows = { ...suggestion.rows };
+  const others = { ...suggestion.others };
   const proposedRows = { ...suggestion.proposedRows };
   for (const id of added) {
     const garment = slots.get(id);
     if (!garment) continue;
     const row = rowOf(garment);
     rows[row] = [id, ...rows[row].filter((other) => other !== id)];
+    others[row] = others[row].filter((other) => other.id !== id);
     proposedRows[row] = true;
   }
-  return { ...suggestion, rows, proposedRows };
+  return { ...suggestion, rows, others, proposedRows };
 }
