@@ -17,10 +17,10 @@ import {
   asksAiring,
   chooseSort,
   initialSortChoices,
-  isAlreadyDirty,
   putAwayTheRest,
   recommendedSort,
   type SortChoices,
+  sortMenu,
   sortPhase,
   sortStart,
   sortSummary,
@@ -36,9 +36,6 @@ const DEV_SORT_TIME = '00:00';
 
 // setTimeout keeps its delay in 32 bits: longer waits fire at once.
 const MAX_WAIT = 2 ** 31 - 1;
-
-const DESTINATIONS: readonly string[] = ['airing', 'dirty', 'stored'];
-const isDestination = (id: string): id is SortDestination => DESTINATIONS.includes(id);
 
 function piecesOf(selection: OutfitSelection): string[] {
   return SLOTS.flatMap((slot) => selection[slot] ?? []);
@@ -170,56 +167,63 @@ export function useEveningSort(
   };
   const putOffAiring = () => setAiringPutOff(dayId);
 
-  /**
-   * The fan of a piece: Aérer, Au sale, Ranger (Candice, 21/11/2026: Favori
-   * is not a sort). The choice made is highlighted, else the advised one.
-   */
+  // The fan of a piece, decided by the domain (SPEC §8.5).
+  const menuOf = (id: string) => {
+    const piece = pieces.get(id);
+    return piece
+      ? sortMenu(piece, choices[id], { airingEnabled, recommended: recommended(id) })
+      : null;
+  };
+
+  const ACTIONS: Record<SortDestination, Omit<RadialAction, 'active'>> = {
+    airing: { id: 'airing', label: t('garmentActions.airShort'), icon: 'airing', status: 'Balcon' },
+    dirty: {
+      id: 'dirty',
+      label: t('garmentActions.dirty'),
+      icon: 'washingMachine',
+      status: 'Sale',
+    },
+    stored: { id: 'stored', label: t('garmentActions.putAway'), icon: 'wardrobe' },
+  };
+
+  /** The fan's actions and its highlight, as labels. */
   const menuFor = (
     id: string,
   ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } => {
-    const destination = (
-      choice: SortDestination,
-      label: string,
-      icon: RadialAction['icon'],
-      status?: RadialAction['status'],
-    ): RadialAction => ({ id: choice, label, icon, status, active: choices[id] === choice });
-    const actions: RadialAction[] = [
-      // Airing off: the option is not offered (design spec 04).
-      ...(airingEnabled
-        ? [destination('airing', t('garmentActions.airShort'), 'airing', 'Balcon')]
-        : []),
-      destination('dirty', t('garmentActions.dirty'), 'washingMachine', 'Sale'),
-      destination('stored', t('garmentActions.putAway'), 'wardrobe'),
-    ];
-    const piece = pieces.get(id);
-    const chosen = choices[id];
-    const highlighted = chosen ?? recommended(id);
-    const action = actions.find((candidate) => candidate.id === highlighted);
-    if (!action) return { actions };
-    const kind = chosen === undefined ? 'recommended' : 'selected';
+    const menu = menuOf(id);
+    if (menu === null) return { actions: [] };
+    const { highlight } = menu;
+    const actions = menu.destinations.map((destination): RadialAction => {
+      const action = { ...ACTIONS[destination], active: choices[id] === destination };
+      return destination === highlight?.destination
+        ? {
+            ...action,
+            accessibilityLabel: t(`garmentActions.${highlight.kind}Action`, {
+              action: action.label,
+            }),
+          }
+        : action;
+    });
+    if (highlight === null) return { actions };
+    const { label } = ACTIONS[highlight.destination];
     return {
-      actions: actions.map((candidate) =>
-        candidate === action
-          ? {
-              ...candidate,
-              accessibilityLabel: t(`garmentActions.${kind}Action`, { action: candidate.label }),
-            }
-          : candidate,
-      ),
+      actions,
       recommendation: {
-        actionId: action.id,
-        // Sent to the laundry during the day: said, not imposed (Candice, 28/11/2026).
-        label:
-          action.id === 'dirty' && piece !== undefined && isAlreadyDirty(piece)
-            ? t('garmentActions.alreadyDirty')
-            : t(`garmentActions.${kind}`, { action: action.label.toLocaleLowerCase('fr') }),
+        actionId: highlight.destination,
+        label: highlight.alreadyDirty
+          ? t('garmentActions.alreadyDirty')
+          : t(`garmentActions.${highlight.kind}`, { action: label.toLocaleLowerCase('fr') }),
       },
     };
   };
-  /** Releasing on the chosen option drops it: the advice comes back. */
+  /**
+   * Releasing on the chosen option drops it: the advice comes back. Only an
+   * option the fan offers is taken.
+   */
   const select = (id: string, actionId: string) => {
-    if (!isDestination(actionId)) return;
-    update((state) => ({ ...state, choices: chooseSort(state.choices, id, actionId) }));
+    const destination = menuOf(id)?.destinations.find((offered) => offered === actionId);
+    if (destination === undefined) return;
+    update((state) => ({ ...state, choices: chooseSort(state.choices, id, destination) }));
   };
 
   /**

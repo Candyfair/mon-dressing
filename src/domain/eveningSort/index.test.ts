@@ -7,6 +7,7 @@ import {
   putAwayTheRest,
   recommendedSort,
   sortPhase,
+  sortMenu,
   type SortPiece,
   sortStart,
   sortSummary,
@@ -148,6 +149,55 @@ describe('recommendedSort', () => {
       maxWears: null,
     };
     expect(recommendedSort(boots, on)).toBe('stored');
+  });
+});
+
+describe('sortMenu', () => {
+  const shirt = { slot: 'top', location: 'stored' } as const;
+  const boots = { slot: 'shoes', location: 'stored' } as const;
+  const on = { airingEnabled: true, recommended: 'airing' } as const;
+
+  it('offers Aérer, Au sale and Ranger, the advice highlighted', () => {
+    expect(sortMenu(shirt, undefined, on)).toEqual({
+      destinations: ['airing', 'dirty', 'stored'],
+      highlight: { destination: 'airing', kind: 'recommended', alreadyDirty: false },
+    });
+  });
+
+  it('highlights the choice made instead of the advice', () => {
+    expect(sortMenu(shirt, 'dirty', on).highlight).toEqual({
+      destination: 'dirty',
+      kind: 'selected',
+      alreadyDirty: false,
+    });
+  });
+
+  it('leaves Aérer out when airing is turned off', () => {
+    const off = { airingEnabled: false, recommended: 'airing' } as const;
+    expect(sortMenu(shirt, undefined, off)).toEqual({
+      destinations: ['dirty', 'stored'],
+      highlight: null,
+    });
+  });
+
+  it('lets shoes air or be put away, never washed', () => {
+    const advice = { airingEnabled: true, recommended: 'stored' } as const;
+    expect(sortMenu(boots, 'stored', advice).destinations).toEqual(['airing', 'stored']);
+    expect(sortMenu(boots, undefined, { ...advice, airingEnabled: false }).destinations).toEqual([
+      'stored',
+    ]);
+  });
+
+  it('says « Déjà au sale » for a piece sent to the laundry during the day', () => {
+    const tee = { slot: 'top', location: 'dirty' } as const;
+    const advice = { airingEnabled: true, recommended: 'dirty' } as const;
+    expect(sortMenu(tee, undefined, advice).highlight?.alreadyDirty).toBe(true);
+    expect(sortMenu(tee, 'dirty', advice).highlight).toEqual({
+      destination: 'dirty',
+      kind: 'selected',
+      alreadyDirty: true,
+    });
+    expect(sortMenu(tee, 'stored', advice).highlight?.alreadyDirty).toBe(false);
   });
 });
 

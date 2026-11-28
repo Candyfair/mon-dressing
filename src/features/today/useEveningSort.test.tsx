@@ -188,16 +188,21 @@ describe('useEveningSort', () => {
     expect(result.current.evening.menuFor(top).recommendation?.label).toBe('Sélectionné : ranger');
   });
 
-  it('offers Aérer, Au sale and Ranger, the advised one named so', async () => {
+  it('offers Aérer, Au sale and Ranger, the advised one named so; shoes air or are put away', async () => {
     const result = await renderSort();
     const selection = result.current.today.outfit;
     mockDay = { status: 'validated', id: 'outfit', selection, sortedAt: null };
     await act(async () => mockRefocus());
 
-    const shoes = result.current.evening.menuFor(selection.shoes ?? '');
-    expect(shoes.actions.map((action) => action.id)).toEqual(['airing', 'dirty', 'stored']);
+    const shoesId = selection.shoes ?? '';
+    const shoes = result.current.evening.menuFor(shoesId);
+    expect(shoes.actions.map((action) => action.id)).toEqual(['airing', 'stored']);
     expect(shoes.recommendation?.actionId).toBe('stored');
+    // Au sale is not offered: never taken, even if asked.
+    await act(async () => result.current.evening.select(shoesId, 'dirty'));
+    expect(result.current.evening.choices[shoesId]).toBe('stored');
     const top = result.current.evening.menuFor(selection.top ?? '');
+    expect(top.actions.map((action) => action.id)).toEqual(['airing', 'dirty', 'stored']);
     expect(top.recommendation?.label).toMatch(/^Conseillé : /);
     const advised = top.actions.find((action) => action.id === top.recommendation?.actionId);
     expect(advised?.accessibilityLabel).toBe(`${advised?.label ?? ''}, conseillé`);
