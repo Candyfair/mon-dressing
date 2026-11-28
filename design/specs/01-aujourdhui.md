@@ -34,6 +34,17 @@ WeatherBackground (clair), NightBackground (sombre), WeatherHeader, ProgramChip,
 - Toucher une pièce de la tenue ne mène pas à sa fiche : les fiches s’ouvrent seulement depuis le Dressing.
 - Après 20 h (réglable), l’écran devient le tri du soir (voir `04-tri-du-soir.md`).
 
+### Éventail de journée
+Décisions de Candice du 28/11/2026 (`SPEC.md` §9.3). Pour une pièce portée entre-temps sans l’app (après quelques jours d’absence) : elle quitte la tenue d’un seul geste.
+- En dehors du tri du soir, sur une tenue non validée, un appui long sur une pièce (ligne ou couche) ouvre l’éventail des statuts du Dressing (`05-dressing.md`) : Favori, Aérer sur le balcon, Au sale, Ranger, À sécher, Sur l’étendoir, À repasser. Chaussures : Favori, Aérer, Ranger. « Ranger » seulement si la pièce n’est pas rangée ; « Aérer » absent si l’aération est désactivée.
+- Pas d’option conseillée. Le statut actif est mis en avant (« Sélectionné : sur le balcon ») : l’emplacement s’il n’est pas l’armoire, sinon « À repasser », sinon « Favori ». Relâcher dessus le retire. *Ordre choisi par Claude, à valider.*
+- Le port n’est pas compté : seul le statut change.
+- Une pièce encore disponible reste à sa place, son badge mis à jour : une pièce aérée reste, avec l’icône du balcon (disponible tout de suite, décision de Candice du 28/11/2026). Une pièce qui ne l’est plus (au sale, à sécher, à repasser, sur l’étendoir si l’étendoir ne sert pas de rangement) s’envole vers la Buanderie comme à la fin du tri, une pastille « +1 » apparaît, et sa ligne reprend la première pièce proposée qui n’ajoute pas une deuxième pièce forte (sinon la première) ; les autres lignes ne bougent pas.
+- Mouvement réduit : pas d’envol, la pièce suivante apparaît en fondu.
+- Feuille des couches : même éventail sur la couche affichée. Une couche qui part est remplacée dans le carrousel de la feuille, qui reste ouverte, sans envol (le voile couvre les onglets) ; plus aucune couche : la feuille se ferme. Décision de Candice du 28/11/2026.
+- Tenue validée : pas d’éventail (la tenue est figée ; toucher de nouveau le bouton annule la validation).
+- Lecteur d’écran : les statuts sont des actions de la pièce. Après le geste, annonce « Chemise blanche : au sale ». Si l’écriture échoue, rien ne bouge et l’annonce dit « Le statut n’a pas pu être changé. Réessayez. » *Textes proposés par Claude, à valider.*
+
 ### Choix de la tenue
 - L’application ne décide rien à la place de l’utilisatrice et ne fait pas de recommandation : elle filtre les pièces disponibles selon les usages que l’utilisatrice leur a donnés (météo, activité, occasion). Les usages de déplacement ne filtrent pas : une pièce qui a un mode en commun avec la journée passe devant, les autres restent proposées. *Décision de Candice du 19/11/2026, voir `SPEC.md` §7.*
 - Une pièce sans usage dans un groupe est proposée dans tous les cas de ce groupe.

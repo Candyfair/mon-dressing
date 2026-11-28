@@ -34,12 +34,12 @@ type Usage =                                    // SPEC §4.3, stored as "<group
   | `occasion.${Occasion}`;
 type WardrobeKind = 'main' | 'secondary';
 type GarmentEventType = 'locationChanged' | 'ironingChanged' | 'worn' | 'unworn';
-type EventSource = 'today' | 'eveningSort' | 'laundry' | 'wardrobe' | 'automatic'; // today = outfit validated on Today
+type EventSource = 'today' | 'eveningSort' | 'laundry' | 'wardrobe' | 'automatic'; // today = outfit validated on Today, or a status set by Today's day fan
 type OutfitStatus = 'validated' | 'probable';
 type RotationPace = 'long' | 'short';       // SPEC §7 step 4
 ```
 
-Engine-eligible (SPEC §8.1): `toIron = false` ∧ location `stored`, `airing` (from the morning after it was set), or `onDryingRack` when `settings.dryingRackCountsAsStorage`.
+Engine-eligible (SPEC §8.1): `toIron = false` ∧ location `stored`, `airing` (at once, SPEC §14.2 2026-11-28), or `onDryingRack` when `settings.dryingRackCountsAsStorage`.
 
 ## 3. Tables
 
@@ -68,7 +68,7 @@ Engine-eligible (SPEC §8.1): `toIron = false` ∧ location `stored`, `airing` (
 | `isDemo` | boolean | Demo garment (SPEC §9.7); default false |
 | `wearCount` | integer ≥ 0 | Since last wash. **Lifecycle module only** (§4) |
 | `location` | text `Location` | **Lifecycle module only** (§4) |
-| `locationSince` | integer ms | Airing "next morning" rule and drying timer. **Lifecycle module only** |
+| `locationSince` | integer ms | Drying timer, and where a wear taken back returns a piece. **Lifecycle module only** |
 | `toIron` | boolean | "À repasser" flag, independent from location. **Lifecycle module only** |
 | `photoOriginalPath` | text | Relative path |
 | `photoCutoutPath` | text, nullable | Relative path, PNG with alpha |
