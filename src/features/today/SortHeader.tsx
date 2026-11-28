@@ -150,7 +150,9 @@ export function SortHeader(props: SortHeaderProps) {
           {subtitle === '' ? null : (
             <Text
               maxFontSizeMultiplier={HEADER_TOP_MAX_MULTIPLIER}
-              numberOfLines={1}
+              // The failure message may wrap: the card holds the title and
+              // two lines of it.
+              numberOfLines={failed ? 2 : 1}
               adjustsFontSizeToFit
               style={[styles.subtitle, { color: failed ? colors.ink : colors.inkSecondary }]}
             >
