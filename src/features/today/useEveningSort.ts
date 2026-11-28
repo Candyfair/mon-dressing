@@ -5,13 +5,19 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
-import { daySort, finishSort, washesAvoidedThisMonth } from '../../db/repositories/outfits';
+import {
+  daySort,
+  finishSort,
+  sortedChoices,
+  washesAvoidedThisMonth,
+} from '../../db/repositories/outfits';
 import { setAiringEnabled } from '../../db/repositories/settings';
 import type { OutfitSelection } from '../../domain/engine';
 import {
   asksAiring,
   chooseSort,
   initialSortChoices,
+  isAlreadyDirty,
   putAwayTheRest,
   recommendedSort,
   type SortChoices,
@@ -185,6 +191,7 @@ export function useEveningSort(
       destination('dirty', t('garmentActions.dirty'), 'washingMachine', 'Sale'),
       destination('stored', t('garmentActions.putAway'), 'wardrobe'),
     ];
+    const piece = pieces.get(id);
     const chosen = choices[id];
     const highlighted = chosen ?? recommended(id);
     const action = actions.find((candidate) => candidate.id === highlighted);
@@ -201,7 +208,11 @@ export function useEveningSort(
       ),
       recommendation: {
         actionId: action.id,
-        label: t(`garmentActions.${kind}`, { action: action.label.toLocaleLowerCase('fr') }),
+        // Sent to the laundry during the day: said, not imposed (Candice, 28/11/2026).
+        label:
+          action.id === 'dirty' && piece !== undefined && isAlreadyDirty(piece)
+            ? t('garmentActions.alreadyDirty')
+            : t(`garmentActions.${kind}`, { action: action.label.toLocaleLowerCase('fr') }),
       },
     };
   };
@@ -234,6 +245,10 @@ export function useEveningSort(
     );
   }, [phase, sortedCount, ids.length, t]);
 
+  // The choices of the pieces shown: a piece without one was not worn.
+  const wornChoices = (finalChoices: SortChoices): SortChoices =>
+    Object.fromEntries(ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])));
+
   /** « Terminer le tri »: writes everything at once; true when it did. */
   const finish = (finalChoices: SortChoices = choices): boolean => {
     if (phase !== 'sort' || today.reference) return false;
@@ -243,9 +258,7 @@ export function useEveningSort(
         wardrobeId: wardrobe.id,
         date,
         selection: outfit,
-        choices: Object.fromEntries(
-          ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])),
-        ),
+        choices: wornChoices(finalChoices),
       },
       { now: new Date(), newId: randomUUID },
     );
@@ -256,19 +269,20 @@ export function useEveningSort(
     return true;
   };
 
-  // Once sorted: what each worn piece became, read from where it is now.
-  const sortedPieces = phase === 'sorted' && day.status === 'validated' ? dayPieces : [];
-  const summary = sortSummary(
-    Object.fromEntries(
-      sortedPieces.map((id): [string, SortDestination] => {
-        const where = pieces.get(id)?.location;
-        return [id, where === 'dirty' || where === 'airing' ? where : 'stored'];
-      }),
-    ),
+  const sortedAt = day.status === 'none' ? null : (day.sortedAt?.getTime() ?? null);
+  // Once sorted: what each worn piece became, as it was at the sort.
+  const sortedOutfitId = phase === 'sorted' && day.status === 'validated' ? day.id : null;
+  const summary = useMemo(
+    () =>
+      sortSummary(
+        sortedOutfitId === null || sortedAt === null
+          ? {}
+          : sortedChoices(db, sortedOutfitId, new Date(sortedAt)),
+      ),
+    [sortedOutfitId, sortedAt],
   );
 
   // « N lavages évités » this month, read once sorted.
-  const sortedAt = day.status === 'none' ? null : (day.sortedAt?.getTime() ?? null);
   const washesThisMonth = useMemo(
     () =>
       sortedAt === null
@@ -282,9 +296,7 @@ export function useEveningSort(
    * writing them: the end animation starts at once, and the writing follows.
    */
   const outcome = (finalChoices: SortChoices = choices) => {
-    const worn = Object.fromEntries(
-      ids.flatMap((id) => (finalChoices[id] ? [[id, finalChoices[id]]] : [])),
-    );
+    const worn = wornChoices(finalChoices);
     const sorted = sortSummary(worn);
     return {
       summary: sorted,
@@ -322,7 +334,7 @@ export function useEveningSort(
     total: ids.length,
     finish,
     summary,
-    sortedTotal: sortedPieces.length,
+    sortedTotal: summary.dirty + summary.airing + summary.stored,
     washesThisMonth,
     outcome,
   };

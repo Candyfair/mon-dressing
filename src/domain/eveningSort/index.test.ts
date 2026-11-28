@@ -1,4 +1,5 @@
 import {
+  isAlreadyDirty,
   asksAiring,
   chooseSort,
   type DayOutfitForSort,
@@ -55,14 +56,22 @@ describe('sortPhase', () => {
 
 describe('the choices', () => {
   const pieces = [
-    { id: 'shirt', slot: 'top' },
-    { id: 'jeans', slot: 'bottom' },
-    { id: 'boots', slot: 'shoes' },
+    { id: 'shirt', slot: 'top', location: 'stored' },
+    { id: 'jeans', slot: 'bottom', location: 'airing' },
+    { id: 'boots', slot: 'shoes', location: 'stored' },
   ] as const;
   const ids = pieces.map((piece) => piece.id);
 
   it('start with the shoes put away', () => {
     expect(initialSortChoices(pieces)).toEqual({ boots: 'stored' });
+  });
+
+  it('start « au sale » for a piece sent to the laundry during the day', () => {
+    const stained = [{ id: 'shirt', slot: 'top', location: 'dirty' }] as const;
+    expect(isAlreadyDirty(stained[0])).toBe(true);
+    expect(isAlreadyDirty({ location: 'drying' })).toBe(true);
+    expect(isAlreadyDirty({ location: 'onDryingRack' })).toBe(false);
+    expect(initialSortChoices(stained)).toEqual({ shirt: 'dirty' });
   });
 
   it('take a destination, change it, and drop it when released on it again', () => {
@@ -96,7 +105,13 @@ describe('the choices', () => {
 });
 
 describe('recommendedSort', () => {
-  const tshirt: SortPiece = { id: 'tshirt', slot: 'top', wearCount: 1, maxWears: 2 };
+  const tshirt: SortPiece = {
+    id: 'tshirt',
+    slot: 'top',
+    location: 'stored',
+    wearCount: 1,
+    maxWears: 2,
+  };
   const on = { wornToday: true, airingEnabled: true };
 
   it('airs a piece under its limit, and sends it to the laundry at the limit', () => {
@@ -109,13 +124,29 @@ describe('recommendedSort', () => {
   });
 
   it('washes a top under its limit when airing is off, and puts a jean away', () => {
-    const jeans: SortPiece = { id: 'jeans', slot: 'bottom', wearCount: 1, maxWears: 10 };
+    const jeans: SortPiece = {
+      id: 'jeans',
+      slot: 'bottom',
+      location: 'stored',
+      wearCount: 1,
+      maxWears: 10,
+    };
     expect(recommendedSort(tshirt, { ...on, airingEnabled: false })).toBe('dirty');
     expect(recommendedSort(jeans, { ...on, airingEnabled: false })).toBe('stored');
   });
 
+  it('advises « au sale » for a piece already in the laundry', () => {
+    expect(recommendedSort({ ...tshirt, location: 'dirty' }, on)).toBe('dirty');
+  });
+
   it('always puts shoes away, which have no limit', () => {
-    const boots: SortPiece = { id: 'boots', slot: 'shoes', wearCount: 40, maxWears: null };
+    const boots: SortPiece = {
+      id: 'boots',
+      slot: 'shoes',
+      location: 'stored',
+      wearCount: 40,
+      maxWears: null,
+    };
     expect(recommendedSort(boots, on)).toBe('stored');
   });
 });
