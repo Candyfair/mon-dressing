@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { devResetDay } from '../dev/devResetDay';
+import { devCleanWardrobe, devResetDay } from '../dev/devResetDay';
 import { DevTodayTools } from '../dev/DevTodayTools';
 import { GlassStage } from '../../ui/GlassStage';
 import { Icon } from '../../ui/Icon';
@@ -424,6 +424,13 @@ export function TodayScreen() {
                       evening.reload();
                     }
                   : undefined
+              }
+              onCleanAll={
+                inSort || today.reference
+                  ? undefined
+                  : () => {
+                      if (devCleanWardrobe(today.wardrobe.id)) today.refresh();
+                    }
               }
             />
           </View>
