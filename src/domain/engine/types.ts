@@ -2,6 +2,7 @@ import type { LocalDate } from '../time';
 import type { LifecycleState } from '../lifecycle';
 import type { DayContext, RotationPace, Slot, Usage } from '../types';
 import type { DayWeather } from '../weather';
+import type { FilterGroup } from './usageFilter';
 
 /**
  * What the engine knows about a garment (read from the database by the
@@ -61,12 +62,18 @@ export function slotInRow(row: RowSlot, garment: Pick<EngineGarment, 'slot'>): S
 
 export type LayerSlot = 'midLayer' | 'outerLayer';
 
+/** A garment the usage filter left out of its row, and the group that did. */
+export interface OtherPiece {
+  id: string;
+  reason: FilterGroup;
+}
+
 export interface Suggestion {
   // Eligible garment ids per row, best first. Nothing eligible is hidden.
   rows: Record<RowSlot, readonly string[]>;
-  // Available garments left out by the Weather usages alone, nearest weather
-  // first: what "Voir les autres ?" offers for a row with nothing eligible.
-  closest: Record<RowSlot, readonly string[]>;
+  // Available garments within their wear limit that the usages leave out,
+  // with the reason: what the « Voir les N autres » tile offers (SPEC §7 step 6).
+  others: Record<RowSlot, readonly OtherPiece[]>;
   // Rows the default outfit fills (SPEC §6.3, §7 step 3): top and bottom
   // always; layers as the weather calls for them; shoes unless the day is
   // spent indoors. The user can still add any other row.

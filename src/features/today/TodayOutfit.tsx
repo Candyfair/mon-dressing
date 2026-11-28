@@ -22,21 +22,25 @@ import { LaundrySlot } from './LaundrySlot';
 import { LayerSheet } from './LayerSheet';
 import { LockedOutline, OUTLINE_MARGIN, type OutlineBounds } from './LockedOutline';
 import {
-  addLayer,
   chosenGarment,
+  columnLayers,
   currentGarment,
+  type LayerStatus,
   moveTo,
   nextLayer,
   onePieceShare,
+  OTHERS_TILE,
   OUTFIT_ROWS,
   type OutfitChoice,
   type OutfitRow,
-  rowGarments,
+  type RowItem,
+  rowItems,
   type RowStatuses,
   showRow,
-  shownLayers,
   wearsOnePiece,
 } from './outfitChoice';
+import { OthersSheet } from './OthersSheet';
+import { OthersTile } from './OthersTile';
 import { OutfitPiece, PieceBadges } from './OutfitPiece';
 import { pieceDescription } from './pieceDescription';
 import { SortIcon } from './SortIcon';
@@ -115,6 +119,10 @@ interface TodayOutfitProps {
   onChoiceChange: (update: (choice: OutfitChoice) => OutfitChoice) => void;
   // What each row shows: garments, a dashed silhouette or the laundry slot.
   rowStatus: RowStatuses;
+  // What each layer of the left column shows (SPEC §9.3).
+  layerStatus: Readonly<Record<LayerSlot, LayerStatus>>;
+  // A piece chosen among the others (« Voir les N autres »).
+  onChooseOther: (garmentId: string) => void;
   // Touching a silhouette, and the laundry slot's link.
   onAddPiece: (row: OutfitRow) => void;
   onCheckLaundry: () => void;
@@ -150,6 +158,8 @@ export function TodayOutfit({
   choice,
   onChoiceChange,
   rowStatus,
+  layerStatus,
+  onChooseOther,
   onAddPiece,
   onCheckLaundry,
   locked = false,
@@ -169,8 +179,12 @@ export function TodayOutfit({
   }>({ suggestion, rows: {} });
   const movingRows = moving.suggestion === suggestion ? moving.rows : {};
   const [openLayer, setOpenLayer] = useState<LayerSlot | null>(null);
+  // The row whose other pieces are open in their sheet.
+  const [othersOf, setOthersOf] = useState<RowSlot | null>(null);
   const layerButtons = useRef<Partial<Record<LayerSlot, ComponentRef<typeof View> | null>>>({});
-  const layers = shownLayers(choice);
+  // The left column: layers shown, and those the weather asks for with
+  // nothing to show (the others' tile, the laundry slot).
+  const layers = columnLayers(layerStatus);
   const twoColumns = layers.length > 0;
   const places = twoColumns ? TWO_COLUMN : ONE_COLUMN;
   const underDress = wearsOnePiece(choice, suggestion, pieces);
@@ -189,9 +203,13 @@ export function TodayOutfit({
       description: choice ? `${piece.label}, ${t(`today.sort.chosen.${choice}`)}` : piece.label,
     });
   };
+  const othersLabel = (row: RowSlot) =>
+    t(`today.others.tile.${row}`, { count: suggestion.others[row].length });
   const describe = (row: RowSlot, slot: string): string => {
     const piece = currentPiece(row);
-    return piece ? named(slot, piece) : slot;
+    if (piece) return named(slot, piece);
+    // On the others' tile.
+    return choice.shown[row] ? t('today.piece', { slot, description: othersLabel(row) }) : slot;
   };
   // The fan's options, also offered to screen readers: the sort's in the
   // evening, else the statuses during the day.
@@ -219,8 +237,8 @@ export function TodayOutfit({
   if (openLayer !== null && !layers.includes(openLayer)) {
     setOpenLayer(null);
   }
-  const sheetLayer = openLayer !== null && layers.includes(openLayer) ? openLayer : null;
-  const sheetGarments = sheetLayer ? rowGarments(choice, suggestion, sheetLayer) : [];
+  const sheetLayer = openLayer !== null && layerStatus[openLayer] === 'shown' ? openLayer : null;
+  const sheetGarments = sheetLayer ? suggestion.rows[sheetLayer] : [];
 
   // The bottom stays mounted under a dress: it fades with the top row's swipe
   // and comes back the same way. The top row's position is only followed
@@ -231,15 +249,15 @@ export function TodayOutfit({
   const [swipedSuggestion, setSwipedSuggestion] = useState(suggestion);
   const followsSwipe = swipedSuggestion === suggestion;
   const topOnePieces = choice.shown.top
-    ? rowGarments(choice, suggestion, 'top').map((id) => pieces.get(id)?.slot === 'onePiece')
+    ? rowItems(suggestion, 'top').map(
+        (item) => typeof item === 'string' && pieces.get(item)?.slot === 'onePiece',
+      )
     : [];
   const bottomFade = useAnimatedStyle(() => ({
     opacity: followsSwipe ? 1 - onePieceShare(topPosition.get(), topOnePieces) : underDress ? 0 : 1,
   }));
 
-  const rows = OUTFIT_ROWS.filter(
-    (row) => choice.shown[row] && rowGarments(choice, suggestion, row).length > 0,
-  );
+  const rows = shownRows(choice, suggestion, sort !== undefined);
   const columnLeft = twoColumns ? LANE.left * scale : 0;
   const columnWidth = (twoColumns ? LANE.width : OUTFIT_WIDTH) * scale;
   // The add button waits for a top; it then takes the next layer's place.
@@ -269,9 +287,34 @@ export function TodayOutfit({
       style={{ width: OUTFIT_WIDTH * scale, height: OUTFIT_HEIGHT * scale }}
     >
       {layers.map((row, position) => {
+        const frame = COLUMN * scale;
+        const columnPlace = [
+          styles.absolute,
+          styles.overPieces,
+          { left: LAYER.left * scale, top: (LAYER.firstTop + position * LAYER.step) * scale },
+        ];
+        // A layer the weather asks for, with nothing to show (SPEC §9.3).
+        if (layerStatus[row] === 'others') {
+          return (
+            <View key={row} style={columnPlace}>
+              <OthersTile
+                row={row}
+                count={suggestion.others[row].length}
+                frame={frame}
+                onPress={locked ? undefined : () => setOthersOf(row)}
+              />
+            </View>
+          );
+        }
+        if (layerStatus[row] === 'inLaundry') {
+          return (
+            <View key={row} style={[columnPlace, styles.laundry, { width: frame, height: frame }]}>
+              <LaundrySlot row={row} width={frame} onCheckLaundry={onCheckLaundry} />
+            </View>
+          );
+        }
         const piece = currentPiece(row);
         if (!piece) return null;
-        const frame = COLUMN * scale;
         const menu = pieceMenu(piece);
         const layer = (
           <Pressable
@@ -289,11 +332,7 @@ export function TodayOutfit({
             <OutfitPiece piece={piece} frame={frame} sorting={sort !== undefined} />
           </Pressable>
         );
-        const place = [
-          styles.absolute,
-          styles.overPieces,
-          { left: LAYER.left * scale, top: (LAYER.firstTop + position * LAYER.step) * scale },
-        ];
+        const place = columnPlace;
         return menu ? (
           <RadialMenuTarget
             key={row}
@@ -325,7 +364,15 @@ export function TodayOutfit({
         const onePieceCentre = twoColumns
           ? (places.top.frameTop + places.bottom.frameTop + places.bottom.frame) / 2
           : place.frameTop + (place.frame * ONE_PIECE_HEIGHT_RATIO) / 2;
-        const renderPiece = (id: string) => {
+        const renderPiece = (item: RowItem) => {
+          if (item === OTHERS_TILE) {
+            return (
+              <View style={{ transform: [{ translateY: (frameCentre - bandCentre) * scale }] }}>
+                <OthersTile row={row} count={suggestion.others[row].length} frame={frame} />
+              </View>
+            );
+          }
+          const id = item;
           const piece = pieces.get(id);
           if (!piece) return null;
           const onePiece = piece.slot === 'onePiece';
@@ -347,10 +394,13 @@ export function TodayOutfit({
           );
         };
         const menu = pieceMenu(currentPiece(row));
+        const onTile = currentGarment(choice, suggestion, row) === null;
         const carousel = (
           <LoopingCarousel
-            items={rowGarments(choice, suggestion, row)}
+            items={rowItems(suggestion, row)}
             index={choice.index[row]}
+            // The others' tile opens their sheet; a piece opens nothing.
+            onPress={onTile && !locked ? () => setOthersOf(row) : undefined}
             onIndexChange={(index) => onChoiceChange((current) => moveTo(current, row, index))}
             renderItem={renderPiece}
             step={(place.frame + PIECE_GAP) * scale}
@@ -420,6 +470,24 @@ export function TodayOutfit({
           case 'filled':
           case 'notProposed':
             return null;
+          case 'others':
+            return (
+              <View
+                key={row}
+                style={[
+                  styles.absolute,
+                  { left: columnLeft + (columnWidth - frame) / 2, top: place.frameTop * scale },
+                  row === 'bottom' && styles.overShoes,
+                ]}
+              >
+                <OthersTile
+                  row={row}
+                  count={suggestion.others[row].length}
+                  frame={frame}
+                  onPress={() => setOthersOf(row)}
+                />
+              </View>
+            );
           case 'neverAdded':
           case 'empty':
             return (
@@ -484,7 +552,13 @@ export function TodayOutfit({
           ]}
         >
           <AddLayerButton
-            onPress={() => onChoiceChange((current) => addLayer(current, suggestion, layerToAdd))}
+            layer={layerToAdd}
+            onPress={() =>
+              // Nothing for the day: the layer's other pieces, to choose from.
+              suggestion.rows[layerToAdd].length > 0
+                ? onChoiceChange((current) => showRow(current, layerToAdd, true))
+                : setOthersOf(layerToAdd)
+            }
           />
         </View>
       ) : null}
@@ -545,10 +619,30 @@ export function TodayOutfit({
 
       <LockedOutline bounds={locked ? bounds : outlineBounds} visible={locked && !sort} />
 
+      {othersOf !== null && !locked ? (
+        <OthersSheet
+          row={othersOf}
+          others={suggestion.others[othersOf]}
+          pieces={pieces}
+          onChoose={(id) => {
+            setOthersOf(null);
+            onChooseOther(id);
+          }}
+          onClose={() => setOthersOf(null)}
+        />
+      ) : null}
+
       {sheetLayer && sheetGarments.length > 0 ? (
         <LayerSheet
           layerNumber={layers.indexOf(sheetLayer) + 1}
           garments={sheetGarments}
+          others={suggestion.others[sheetLayer]}
+          othersLabel={othersLabel(sheetLayer)}
+          onChooseOther={(id) => {
+            closeLayerSheet(sheetLayer);
+            onChooseOther(id);
+          }}
+          layer={sheetLayer}
           pieces={pieces}
           index={loopIndex(choice.index[sheetLayer], sheetGarments.length)}
           onIndexChange={(index) => onChoiceChange((current) => moveTo(current, sheetLayer, index))}
@@ -584,14 +678,13 @@ export function placedPieces(
   suggestion: Suggestion,
   pieces: ReadonlyMap<string, TodayPiece>,
   choice: OutfitChoice,
+  layerStatus: Readonly<Record<LayerSlot, LayerStatus>>,
   scale: number,
 ): PlacedPiece[] {
-  const layers = shownLayers(choice);
+  const layers = columnLayers(layerStatus);
   const twoColumns = layers.length > 0;
   const underDress = wearsOnePiece(choice, suggestion, pieces);
-  const rows = OUTFIT_ROWS.filter(
-    (row) => choice.shown[row] && rowGarments(choice, suggestion, row).length > 0,
-  );
+  const rows = shownRows(choice, suggestion, false);
   const boxes = pieceBoxes(
     rows,
     layers.length,
@@ -619,6 +712,20 @@ export function placedPieces(
         },
       ];
     });
+}
+
+/**
+ * The rows drawn as carousels: shown, with a piece or the others' tile. At
+ * the evening sort, a row on the tile has no piece: it offers « Ajouter la
+ * pièce portée » instead.
+ */
+function shownRows(choice: OutfitChoice, suggestion: Suggestion, sorting: boolean): OutfitRow[] {
+  return OUTFIT_ROWS.filter(
+    (row) =>
+      choice.shown[row] &&
+      rowItems(suggestion, row).length > 0 &&
+      (!sorting || currentGarment(choice, suggestion, row) !== null),
+  );
 }
 
 interface PieceBox {

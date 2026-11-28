@@ -4,6 +4,7 @@ import { suggestedLayers } from './layers';
 import { compareRanked, type RankedGarment, rotationScore, wasWornYesterday } from './rotation';
 import {
   type EngineGarment,
+  type OtherPiece,
   type OutfitSelection,
   ROW_SLOTS,
   rowOf,
@@ -11,7 +12,10 @@ import {
   type SuggestInput,
   type Suggestion,
 } from './types';
-import { matchUsages, weatherDistance } from './usageFilter';
+import { type FilterGroup, matchUsages, weatherDistance } from './usageFilter';
+
+// The order of the other pieces' reasons (Candice, 28/11/2026).
+const FILTER_ORDER: readonly FilterGroup[] = ['weather', 'activity', 'occasion'];
 
 /**
  * The suggestion engine (SPEC §7). Pure and deterministic: everything comes
@@ -30,8 +34,8 @@ export function suggest(input: SuggestInput): Suggestion {
     outerLayer: [],
     shoes: [],
   };
-  // Left out by the weather alone, for "Voir les autres ?".
-  const nearby: Record<RowSlot, (RankedGarment & { distance: number })[]> = {
+  // Left out by their usages, for the « Voir les N autres » tile.
+  const left: Record<RowSlot, (RankedGarment & { reason: FilterGroup; distance: number })[]> = {
     top: [],
     bottom: [],
     midLayer: [],
@@ -51,24 +55,34 @@ export function suggest(input: SuggestInput): Suggestion {
       wornYesterday: wasWornYesterday(garment, date, timeZone, yesterdayIds),
       score: rotationScore(garment, date, timeZone, settings.rotationPace),
     };
-    if (match.passes) {
+    if (match.refusedBy === null) {
       ranked[rowOf(garment)].push(entry);
-    } else if (weather && matchUsages(garment.usages, context, null).passes) {
-      nearby[rowOf(garment)].push({
+    } else {
+      left[rowOf(garment)].push({
         ...entry,
-        distance: weatherDistance(garment.usages, weather.category),
+        reason: match.refusedBy,
+        // Only the weather ones are ordered by it.
+        distance:
+          match.refusedBy === 'weather' && weather
+            ? weatherDistance(garment.usages, weather.category)
+            : 0,
       });
     }
   }
 
   // Step 4: rotation order.
   const rows = {} as Record<RowSlot, readonly string[]>;
-  const closest = {} as Record<RowSlot, readonly string[]>;
+  const others = {} as Record<RowSlot, readonly OtherPiece[]>;
   for (const slot of ROW_SLOTS) {
     rows[slot] = ranked[slot].sort(compareRanked).map((entry) => entry.garment.id);
-    closest[slot] = nearby[slot]
-      .sort((a, b) => (a.distance === b.distance ? compareRanked(a, b) : a.distance - b.distance))
-      .map((entry) => entry.garment.id);
+    others[slot] = left[slot]
+      .sort(
+        (a, b) =>
+          FILTER_ORDER.indexOf(a.reason) - FILTER_ORDER.indexOf(b.reason) ||
+          a.distance - b.distance ||
+          compareRanked(a, b),
+      )
+      .map((entry) => ({ id: entry.garment.id, reason: entry.reason }));
   }
 
   // Steps 3 and 5: layers and shoes, then the default outfit.
@@ -86,7 +100,7 @@ export function suggest(input: SuggestInput): Suggestion {
     proposedRows,
     yesterday,
   });
-  return { rows, closest, proposedRows, outfit, coordinationBroken };
+  return { rows, others, proposedRows, outfit, coordinationBroken };
 }
 
 /** More than one statement piece in an outfit: the discreet indicator (SPEC §4.5). */

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import type { LayerSlot, OtherPiece } from '../../domain/engine';
 import { Button } from '../../ui/Button';
 import { Dots } from '../../ui/Dots';
 import { LoopingCarousel } from '../../ui/LoopingCarousel';
@@ -11,6 +12,9 @@ import { RadialMenuProvider } from '../../ui/RadialMenuProvider';
 import { RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { Sheet } from '../../ui/Sheet';
 import { opacity, size, spacing } from '../../ui/tokens';
+import { OTHERS_TILE, type RowItem } from './outfitChoice';
+import { OthersList } from './OthersSheet';
+import { OthersTile } from './OthersTile';
 import { OutfitPiece } from './OutfitPiece';
 import { pieceDescription } from './pieceDescription';
 import type { TodayPiece } from './useToday';
@@ -23,7 +27,12 @@ const STEP = (size.garmentSheet + NEIGHBOUR) / 2 + spacing.space16;
 interface LayerSheetProps {
   // Place of the layer in the left column, from 1.
   layerNumber: number;
+  layer: LayerSlot;
   garments: readonly string[];
+  // Left out by their usages: the tile closing the loop opens them (SPEC §9.3).
+  others: readonly OtherPiece[];
+  othersLabel: string;
+  onChooseOther: (garmentId: string) => void;
   pieces: ReadonlyMap<string, TodayPiece>;
   index: number;
   onIndexChange: (index: number) => void;
@@ -45,7 +54,11 @@ interface LayerSheetProps {
  */
 export function LayerSheet({
   layerNumber,
+  layer,
   garments,
+  others,
+  othersLabel,
+  onChooseOther,
   pieces,
   index,
   onIndexChange,
@@ -56,30 +69,47 @@ export function LayerSheet({
   const { t } = useTranslation();
   // The fan waits for the swiped layer to settle.
   const [moving, setMoving] = useState(false);
+  // The tile is a stop of the sheet only: the layer behind keeps its piece.
+  const [onTile, setOnTile] = useState(false);
+  // The tile touched: the other pieces in place of the carousel.
+  const [listing, setListing] = useState(false);
   const count = garments.length;
   const position = index + 1;
-  const current = pieces.get(garments[index] ?? '');
+  const items: readonly RowItem[] = others.length > 0 ? [...garments, OTHERS_TILE] : garments;
+  const current = onTile ? undefined : pieces.get(garments[index] ?? '');
+  const fan = onTile ? null : menu;
   const carousel = (
     <LoopingCarousel
-      items={garments}
-      index={index}
-      onIndexChange={onIndexChange}
-      renderItem={(id) => {
-        const piece = pieces.get(id);
+      items={items}
+      index={onTile ? count : index}
+      onIndexChange={(next) => {
+        setOnTile(next === count && others.length > 0);
+        if (next < count) onIndexChange(next);
+      }}
+      onPress={onTile ? () => setListing(true) : undefined}
+      renderItem={(item) => {
+        if (item === OTHERS_TILE) {
+          return <OthersTile row={layer} count={others.length} frame={size.garmentSheet} />;
+        }
+        const piece = pieces.get(item);
         return piece ? <OutfitPiece piece={piece} frame={size.garmentSheet} /> : null;
       }}
       step={STEP}
       height={size.garmentSheet}
       neighbourOpacity={opacity.neighbourOpacity}
       neighbourScale={NEIGHBOUR / size.garmentSheet}
-      accessibilityLabel={t('today.layerSheet.piece', {
-        description: current ? pieceDescription(current, t) : '',
-        position,
-        count,
-      })}
+      accessibilityLabel={
+        onTile
+          ? othersLabel
+          : t('today.layerSheet.piece', {
+              description: current ? pieceDescription(current, t) : '',
+              position,
+              count,
+            })
+      }
       onMovingChange={setMoving}
-      extraActions={menu?.accessibilityActions}
-      onExtraAction={menu?.onSelect}
+      extraActions={fan?.accessibilityActions}
+      onExtraAction={fan?.onSelect}
     />
   );
   return (
@@ -99,11 +129,13 @@ export function LayerSheet({
             })}
             onClose={onClose}
           >
-            {menu ? (
+            {listing ? (
+              <OthersList row={layer} others={others} pieces={pieces} onChoose={onChooseOther} />
+            ) : fan ? (
               <RadialMenuTarget
-                actions={menu.actions}
-                recommendation={menu.recommendation}
-                onSelect={menu.onSelect}
+                actions={fan.actions}
+                recommendation={fan.recommendation}
+                onSelect={fan.onSelect}
                 enabled={!moving}
                 piece={current ? <OutfitPiece piece={current} frame={size.garmentSheet} /> : null}
                 style={styles.carousel}
@@ -113,16 +145,24 @@ export function LayerSheet({
             ) : (
               <View style={styles.carousel}>{carousel}</View>
             )}
-            <View style={styles.centred}>
-              <Dots
-                count={count}
-                index={index}
-                accessibilityLabel={t('today.layerSheet.position', { position, count })}
-              />
-            </View>
-            <View style={[styles.centred, styles.remove]}>
-              <Button label={t('today.layerSheet.remove')} variant="secondary" onPress={onRemove} />
-            </View>
+            {listing ? null : (
+              <>
+                <View style={styles.centred}>
+                  <Dots
+                    count={count}
+                    index={index}
+                    accessibilityLabel={t('today.layerSheet.position', { position, count })}
+                  />
+                </View>
+                <View style={[styles.centred, styles.remove]}>
+                  <Button
+                    label={t('today.layerSheet.remove')}
+                    variant="secondary"
+                    onPress={onRemove}
+                  />
+                </View>
+              </>
+            )}
           </Sheet>
         </RadialMenuProvider>
       </GestureHandlerRootView>

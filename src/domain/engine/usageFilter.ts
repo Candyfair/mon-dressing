@@ -9,8 +9,14 @@ import type {
   WeatherUsage,
 } from '../types';
 
+/** The usage groups that can leave a garment out, in the order they are told. */
+export type FilterGroup = 'weather' | 'activity' | 'occasion';
+
 export interface UsageMatch {
   passes: boolean;
+  // The first group that leaves it out (weather, activity, occasion), for
+  // Today's other pieces (SPEC §7 step 6); null when it passes.
+  refusedBy: FilterGroup | null;
   // Activity, commute and occasion groups where the garment has a usage that
   // explicitly matches the day: such garments come first in their row.
   contextMatches: number;
@@ -92,14 +98,22 @@ export function matchUsages(
     conditions === null
       ? 'allCases'
       : verdict(grouped.weather, () => grouped.weather.some((value) => conditions.includes(value)));
-  const filteringVerdicts: GroupVerdict[] = [
-    verdict(grouped.activity, () => grouped.activity.includes(context.activity)),
-    verdict(grouped.occasion, () => grouped.occasion.includes(context.occasion)),
-  ];
+  const activity = verdict(grouped.activity, () => grouped.activity.includes(context.activity));
+  const occasion = verdict(grouped.occasion, () => grouped.occasion.includes(context.occasion));
+  const filteringVerdicts: GroupVerdict[] = [activity, occasion];
   // One mode in common with the day is enough; no commute today, no match.
   const commuteMatch = grouped.commute.some((mode) => context.commuteModes.includes(mode));
+  const refusedBy: FilterGroup | null =
+    weather === 'noMatch'
+      ? 'weather'
+      : activity === 'noMatch'
+        ? 'activity'
+        : occasion === 'noMatch'
+          ? 'occasion'
+          : null;
   return {
-    passes: weather !== 'noMatch' && !filteringVerdicts.includes('noMatch'),
+    passes: refusedBy === null,
+    refusedBy,
     contextMatches:
       filteringVerdicts.filter((value) => value === 'match').length + Number(commuteMatch),
     weatherMatch: weather === 'match',

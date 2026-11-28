@@ -2,7 +2,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import '../../i18n';
 import type { Suggestion } from '../../domain/engine';
-import { initialChoice, LOCKED_ROWS, type OutfitChoice, showRow } from './outfitChoice';
+import {
+  initialChoice,
+  layerStatuses,
+  LOCKED_ROWS,
+  type OutfitChoice,
+  showRow,
+} from './outfitChoice';
 import { TodayOutfit } from './TodayOutfit';
 import type { TodayPiece } from './useToday';
 
@@ -33,13 +39,20 @@ const noneProposed = {
 };
 const SUGGESTION: Suggestion = {
   rows: { ...noRows, midLayer: ['sweater'] },
-  closest: noRows,
+  others: noRows,
   proposedRows: { ...noneProposed, midLayer: true },
   outfit: {},
   coordinationBroken: false,
 };
 const PIECES = new Map([['sweater', { id: 'sweater', label: 'Pull écru' } as TodayPiece]]);
 const SHEET = 'Couche 1, choisir parmi les couches compatibles';
+const OTHER_PIECES = new Map([
+  ...PIECES,
+  [
+    'linen',
+    { id: 'linen', label: 'Chemise en lin', usages: ['weather.hot'] } as unknown as TodayPiece,
+  ],
+]);
 
 function outfit(choice: OutfitChoice, locked = false) {
   return (
@@ -49,6 +62,8 @@ function outfit(choice: OutfitChoice, locked = false) {
       choice={choice}
       onChoiceChange={jest.fn()}
       rowStatus={LOCKED_ROWS}
+      layerStatus={layerStatuses(choice, SUGGESTION, [], () => true)}
+      onChooseOther={jest.fn()}
       onAddPiece={jest.fn()}
       onCheckLaundry={jest.fn()}
       locked={locked}
@@ -88,6 +103,8 @@ describe('TodayOutfit', () => {
         choice={initialChoice(SUGGESTION)}
         onChoiceChange={jest.fn()}
         rowStatus={{ top: 'neverAdded', bottom: 'inLaundry', shoes: 'filled' }}
+        layerStatus={{ midLayer: 'shown', outerLayer: 'none' }}
+        onChooseOther={jest.fn()}
         onAddPiece={jest.fn()}
         onCheckLaundry={onCheckLaundry}
         scale={1}
@@ -99,5 +116,57 @@ describe('TodayOutfit', () => {
     expect(screen.getByText('Tous vos bas sont à laver ?')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Vérifier dans la buanderie' }));
     expect(onCheckLaundry).toHaveBeenCalled();
+  });
+
+  it('opens the other pieces from the tile in place of an empty row, and chooses one', async () => {
+    const onChooseOther = jest.fn();
+    const engine: Suggestion = {
+      ...SUGGESTION,
+      others: { ...noRows, top: [{ id: 'linen', reason: 'weather' }] },
+    };
+    await render(
+      <TodayOutfit
+        suggestion={engine}
+        pieces={OTHER_PIECES}
+        choice={initialChoice(engine)}
+        onChoiceChange={jest.fn()}
+        rowStatus={{ top: 'others', bottom: 'filled', shoes: 'filled' }}
+        layerStatus={{ midLayer: 'shown', outerLayer: 'none' }}
+        onChooseOther={onChooseOther}
+        onAddPiece={jest.fn()}
+        onCheckLaundry={jest.fn()}
+        scale={1}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Voir l’autre haut' }));
+    expect(screen.getByText('Autres hauts')).toBeTruthy();
+    expect(screen.getByText('Chaud')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Chemise en lin, pas pour cette météo : Chaud' }),
+    );
+    expect(onChooseOther).toHaveBeenCalledWith('linen');
+    expect(screen.queryByText('Autres hauts')).toBeNull();
+  });
+
+  it('says a layer the weather asks for is at the laundry', async () => {
+    await render(
+      <TodayOutfit
+        suggestion={{
+          ...SUGGESTION,
+          rows: noRows,
+          proposedRows: { ...noneProposed, outerLayer: true },
+        }}
+        pieces={PIECES}
+        choice={initialChoice(SUGGESTION)}
+        onChoiceChange={jest.fn()}
+        rowStatus={LOCKED_ROWS}
+        layerStatus={{ midLayer: 'none', outerLayer: 'inLaundry' }}
+        onChooseOther={jest.fn()}
+        onAddPiece={jest.fn()}
+        onCheckLaundry={jest.fn()}
+        scale={1}
+      />,
+    );
+    expect(screen.getByText('Toutes vos vestes sont à laver ?')).toBeTruthy();
   });
 });

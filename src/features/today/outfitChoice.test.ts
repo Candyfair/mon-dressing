@@ -1,29 +1,33 @@
 import type { Suggestion } from '../../domain/engine';
 import type { Slot } from '../../domain/types';
 import {
-  addLayer,
   choiceFromSelection,
   chosenOutfit,
+  columnLayers,
+  currentGarment,
   firstWornIn,
   frozenSuggestion,
   LOCKED_ROWS,
   hasAnyPiece,
   hiddenBottom,
   initialChoice,
+  layerStatuses,
+  lockedLayers,
   missingPieces,
   moveTo,
   type OutfitChoice,
   nextLayer,
   onePieceShare,
+  OTHERS_TILE,
+  rowItems,
   rowsIn,
   rowStatuses,
   showRow,
   shownLayers,
   sortRowStatuses,
   wearsOnePiece,
-  widenableRows,
-  widenRows,
-  withWornAlso,
+  withAddedPieces,
+  withPieceIn,
 } from './outfitChoice';
 
 const slots = new Map<string, { slot: Slot }>([
@@ -49,7 +53,7 @@ function suggestion(overrides: Partial<Suggestion> = {}): Suggestion {
       outerLayer: [],
       shoes: ['boots'],
     },
-    closest: { top: [], bottom: [], midLayer: [], outerLayer: [], shoes: [] },
+    others: { top: [], bottom: [], midLayer: [], outerLayer: [], shoes: [] },
     proposedRows: { top: true, bottom: true, midLayer: false, outerLayer: false, shoes: true },
     outfit: { top: 'tee', bottom: 'jeans', shoes: 'boots' },
     coordinationBroken: false,
@@ -190,33 +194,38 @@ describe('outfit choice', () => {
     expect(shownLayers(showRow(layered, 'midLayer', false))).toEqual([]);
   });
 
-  it('offers the closest pieces of an empty row, once asked for', () => {
+  it('closes a row’s loop with the others’ tile, a stop without a piece', () => {
+    const base = suggestion();
+    const engine = suggestion({
+      rows: { ...base.rows, top: ['tee', 'shirt'] },
+      others: { ...base.others, top: [{ id: 'dress', reason: 'weather' }] },
+    });
+    expect(rowItems(engine, 'top')).toEqual(['tee', 'shirt', OTHERS_TILE]);
+    expect(rowItems(engine, 'bottom')).toEqual(['jeans', 'skirt']);
+    const onTile = moveTo(initialChoice(engine), 'top', 2);
+    expect(currentGarment(onTile, engine, 'top')).toBeNull();
+    expect(chosenOutfit(onTile, engine, slots)).toEqual({ bottom: 'jeans', shoes: 'boots' });
+    // Round the loop, back to the first piece.
+    expect(currentGarment(moveTo(onTile, 'top', 3), engine, 'top')).toBe('tee');
+  });
+
+  it('offers the others’ tile in place of an empty row that has some', () => {
     const base = suggestion();
     const engine = suggestion({
       rows: { ...base.rows, top: [] },
-      closest: { ...base.closest, top: ['shirt', 'dress'] },
+      others: { ...base.others, top: [{ id: 'shirt', reason: 'activity' }] },
       outfit: { bottom: 'jeans', shoes: 'boots' },
     });
     const choice = initialChoice(engine);
-    expect(emptyOf(choice, engine)).toEqual(['top']);
-    expect(widenableRows(choice, engine, slots)).toEqual(['top']);
+    expect(statusesOf(choice, engine, [...slots.values()]).top).toBe('others');
     expect(missingPieces(chosenOutfit(choice, engine, slots))).toEqual(['top']);
-
-    const widened = widenRows(choice, ['top']);
-    expect(emptyOf(widened, engine)).toEqual([]);
-    expect(chosenOutfit(widened, engine, slots).top).toBe('shirt');
-    expect(chosenOutfit(moveTo(widened, 'top', 1), engine, slots)).toEqual({
-      onePiece: 'dress',
-      shoes: 'boots',
-    });
   });
 
-  it('keeps an empty row without closest pieces as a plain slot', () => {
+  it('keeps an empty row without other pieces as a plain slot', () => {
     const base = suggestion();
     const engine = suggestion({ rows: { ...base.rows, shoes: [] } });
     const choice = initialChoice(engine);
     expect(emptyOf(choice, engine)).toEqual(['shoes']);
-    expect(widenableRows(choice, engine, slots)).toEqual([]);
   });
 
   it('does not count the bottom as empty under a dress', () => {
@@ -228,15 +237,32 @@ describe('outfit choice', () => {
     expect(emptyOf(initialChoice(engine), engine)).toEqual([]);
   });
 
-  it('adds a second layer from its closest pieces when none is eligible', () => {
+  it('offers a layer that only has other pieces, its tile in the column', () => {
     const base = suggestion();
-    const engine = suggestion({ closest: { ...base.closest, outerLayer: ['jumper'] } });
+    const engine = suggestion({
+      others: { ...base.others, outerLayer: [{ id: 'cardigan', reason: 'weather' }] },
+      proposedRows: { ...base.proposedRows, outerLayer: true },
+    });
     const layered = showRow(initialChoice(engine), 'midLayer', true);
     expect(nextLayer(layered, engine)).toBe('outerLayer');
-    const both = addLayer(layered, engine, 'outerLayer');
-    expect(shownLayers(both)).toEqual(['midLayer', 'outerLayer']);
-    expect(chosenOutfit(both, engine, slots).midLayer).toBe('jumper');
-    expect(nextLayer(both, engine)).toBeNull();
+    const statuses = layerStatuses(layered, engine, [...slots.values()], () => true);
+    expect(statuses).toEqual({ midLayer: 'shown', outerLayer: 'others' });
+    expect(columnLayers(statuses)).toEqual(['midLayer', 'outerLayer']);
+  });
+
+  it('says a layer the weather asks for is at the laundry', () => {
+    const base = suggestion();
+    const engine = suggestion({
+      rows: { ...base.rows, midLayer: [] },
+      proposedRows: { ...base.proposedRows, midLayer: true },
+    });
+    const choice = initialChoice(engine);
+    const garments = [...slots.values()];
+    expect(layerStatuses(choice, engine, garments, () => false).midLayer).toBe('inLaundry');
+    // Not asked for by the weather, or no such garment: nothing.
+    expect(layerStatuses(choice, suggestion(), garments, () => false).midLayer).toBe('none');
+    expect(layerStatuses(choice, engine, [], () => false).midLayer).toBe('none');
+    expect(lockedLayers(choice)).toEqual({ midLayer: 'none', outerLayer: 'none' });
   });
 
   it('follows the swipe between a top and a one-piece, around the loop', () => {
@@ -416,7 +442,7 @@ describe('the piece worn, added at the evening sort', () => {
 
   it('puts the piece added first in its row, which joins the outfit', () => {
     const kept = frozenSuggestion({ selection: { top: 'tee' }, hiddenBottom: null });
-    const added = withWornAlso(kept, ['jeans'], slots);
+    const added = withAddedPieces(kept, ['jeans'], slots);
     expect(added.rows.bottom).toEqual(['jeans']);
     expect(added.proposedRows.bottom).toBe(true);
     const choice = choiceFromSelection(
@@ -429,13 +455,42 @@ describe('the piece worn, added at the evening sort', () => {
     );
     expect(chosenOutfit(choice, added, slots)).toEqual({ top: 'tee', bottom: 'jeans' });
     // Already offered: it moves to the front, once.
-    expect(withWornAlso(suggestion(), ['skirt'], slots).rows.bottom).toEqual(['skirt', 'jeans']);
+    expect(withAddedPieces(suggestion(), ['skirt'], slots).rows.bottom).toEqual(['skirt', 'jeans']);
     // A dress sits in the top row.
-    expect(withWornAlso(kept, ['dress'], slots).rows.top).toEqual(['dress', 'tee']);
+    expect(withAddedPieces(kept, ['dress'], slots).rows.top).toEqual(['dress', 'tee']);
+  });
+
+  it('takes a piece chosen among the others out of them', () => {
+    const base = suggestion();
+    const engine = suggestion({
+      others: { ...base.others, bottom: [{ id: 'skirt', reason: 'occasion' }] },
+      rows: { ...base.rows, bottom: ['jeans'] },
+    });
+    const added = withAddedPieces(engine, ['skirt'], slots);
+    expect(added.rows.bottom).toEqual(['skirt', 'jeans']);
+    expect(added.others.bottom).toEqual([]);
+  });
+
+  it('puts a chosen piece in its row, the others as they were', () => {
+    const kept = { selection: { top: 'tee', bottom: 'jeans', shoes: 'boots' }, hiddenBottom: null };
+    expect(withPieceIn(kept, { id: 'skirt', slot: 'bottom' })).toEqual({
+      selection: { top: 'tee', bottom: 'skirt', shoes: 'boots' },
+      hiddenBottom: null,
+    });
+    // A dress keeps the bottom it covers, a top brings it back.
+    const dressed = withPieceIn(kept, { id: 'dress', slot: 'onePiece' });
+    expect(dressed).toEqual({
+      selection: { onePiece: 'dress', shoes: 'boots' },
+      hiddenBottom: 'jeans',
+    });
+    expect(withPieceIn(dressed, { id: 'shirt', slot: 'top' })).toEqual({
+      selection: { top: 'shirt', bottom: 'jeans', shoes: 'boots' },
+      hiddenBottom: null,
+    });
   });
 
   it('leaves the suggestion as it is without a piece added', () => {
     const shown = suggestion();
-    expect(withWornAlso(shown, [], slots)).toBe(shown);
+    expect(withAddedPieces(shown, [], slots)).toBe(shown);
   });
 });
