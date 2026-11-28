@@ -207,6 +207,7 @@ Usages are **tags the user gives a garment**, in four groups. The app never dedu
      - **explicit matches first**: a garment whose usage explicitly matches the day's activity, commute (one of its modes is one of the day's) or occasion comes before one matching only the weather, which comes before an "all cases" garment ("Télétravail first, then the weather");
      - then **time since last worn** (last `worn` event, §8.6), in local days, capped; never-worn garments count as the cap;
      - plus a **favourite bonus** in days (never an absolute priority, §4.4);
+     - shoes on the balcony come after the stored ones (aired between two wears, §8.5); other aired pieces keep their rank;
      - stable tie-break: creation date, then id — no randomness.
      Cap and bonus follow the **"Rotation des tenues"** setting (`settings.rotationPace`): long (default) = 14 days, favourite +3 days; short = 10 days, +2 days. Ordering only: nothing is hidden or advised against, every eligible garment stays one swipe away.
   5. Default outfit = first garment of each row, respecting the coordination rule (§4.5: when a later row only has statement pieces, the earlier statement piece hands over to a plain one of its row; if impossible the outfit is flagged) and **avoiding exactly yesterday's outfit** when another choice exists; one-pieces compete in the top row (§4.1); no shoes on an indoor day (§6.3).
@@ -234,7 +235,7 @@ A garment has **one location** plus an independent **"to iron" flag**.
 | `drying` | no | — |
 
 - **To iron flag** (`toIron`): set when a `needsIroning` garment is washed; the garment is **unavailable while the flag is set**, whatever its location. It shows in the Laundry "À repasser" section (double status while on the drying rack; put away without ironing, it stays in "À repasser" — "clean basket").
-- Shoes are never sorted: they always return to `stored`.
+- Shoes are never washed: they return to `stored` or air on the balcony (`airing`).
 
 ### §8.2 Wear counter
 - `wearCount` since last wash, compared with the **wear limit of the garment's type** ("Ports avant lavage", set per type in Settings, starting values inspired by ADEME guidance — DATA_MODEL.md §5, §14.2; "Revenir aux valeurs de départ").
@@ -268,9 +269,9 @@ releasing on an active status removes it (location → stored, or toIron cleared
   - **safety net:** if no outfit was explicitly validated, the outfit that was displayed when the app was last closed that day ("probable outfit"). Sorting it records it as worn.
   - **no sort** if that outfit had no piece at all or if the app was not opened that day: nothing is recorded as worn.
   - an **incomplete outfit**, validated or probable, is sorted on its pieces alone: the missing piece is not in the wardrobe, so nothing is counted for it.
-- Long press on a piece → menu limited to Aérer, Au sale, Ranger (Favori is not a sort: it stays in the Wardrobe); recommended option highlighted (airing until the wear limit, dirty after; shoes: put away, preselected; airing turned off: under the limit, tops and one-pieces dirty, the other pieces put away). Once a piece has a choice, the menu highlights that choice instead (« Sélectionné : au sale »); releasing on it removes it and the recommendation comes back. Aérer is offered unless airing is turned off.
+- Long press on a piece → menu limited to Aérer, Au sale, Ranger (Favori is not a sort: it stays in the Wardrobe); recommended option highlighted (airing until the wear limit, dirty after; shoes: Aérer and Ranger only, put away preselected, and aired shoes are not a wash avoided; airing turned off: under the limit, tops and one-pieces dirty, the other pieces put away). Once a piece has a choice, the menu highlights that choice instead (« Sélectionné : au sale »); releasing on it removes it and the recommendation comes back. Aérer is offered unless airing is turned off.
 - During the sort, a piece shows only its choice: the morning's badges (location, statement piece) are hidden, and its accessible name says only what the screen shows (« Haut : Chemise blanche, au sale »).
-- A worn piece sent to the laundry during the day (from the Wardrobe, say) starts the sort « au sale », and its fan says « Déjà au sale » instead of an advice: the user stays free (washed and put away since, it can be put away). Its wear counts, also in a probable outfit, and the sort moves it wherever chosen.
+- A worn piece sent to the laundry during the day (from the Wardrobe, say), or already drying, starts the sort « au sale », and its fan says « Déjà au sale » instead of an advice: the user stays free (washed and put away since, it can be put away). Its wear counts, also in a probable outfit, and the sort moves it wherever chosen.
 - A probable outfit's rows stay swipeable during the sort, to put back the piece actually worn; a validated outfit's rows stay locked.
 - An incomplete outfit's empty row offers « Ajouter la pièce portée » (burst add): the piece added joins the outfit and is sorted like the others.
 - The choices stay on screen and are written **only at "Terminer le tri"**, in one transaction: sorted pieces are recorded as worn (a probable outfit becomes the day's validated one), **a piece left unsorted was not worn** (its morning wear is taken back), then each sorted piece moves. Closing the app before that loses the choices and writes nothing.
@@ -543,6 +544,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-28 | Evening sort of a worn piece moved during the day: refused, which blocked « Terminer le tri » | It starts « au sale », the fan says « Déjà au sale », any choice applies, and its wear counts | A tee stained at noon was worn; washed and put away since, the user says so (Candice, S7, pre-PR review) |
 | 2026-11-28 | « Tenue rangée » summary read from where the pieces are now | Read as they were at the sort | A piece moved later that evening does not rewrite the card (Candice, S7, pre-PR review) |
 | 2026-11-28 | Airing turned off: every piece under its wear limit advised « Ranger » | Tops and one-pieces advised « Au sale »; bottoms, layers and shoes « Ranger » | A top is worn against the skin: put away, it would come back worn (Candice, S7) |
+| 2026-11-28 | Shoes never sorted: always back to `stored`, the fan offering Aérer and Au sale, which the lifecycle refused | Shoes offer Aérer and Ranger (put away preselected); aired, they are not a wash avoided, and the next morning they come after the stored pairs, with the balcony badge | Shoes can air between two wears; the refusal failed the whole sort (Candice, S7, pre-PR review) |
 
 ---
 
