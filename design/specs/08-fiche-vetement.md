@@ -41,7 +41,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -107,7 +108,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -171,7 +173,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -236,7 +239,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -306,7 +310,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -372,7 +377,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -436,7 +442,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »
@@ -501,7 +508,8 @@ Textes visibles (dans l’ordre de lecture) :
 - « Hauts »
 - « Bas »
 - « Robes »
-- « Pulls et manteaux »
+- « Pulls et gilets »
+- « Vestes et manteaux »
 - « Chaussures »
 - « Disponibles »
 - « Favoris »

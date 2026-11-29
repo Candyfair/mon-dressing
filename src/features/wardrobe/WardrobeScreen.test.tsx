@@ -114,6 +114,8 @@ describe('WardrobeScreen', () => {
 
   it('changes category with the pills', async () => {
     await renderScreen();
+    expect(screen.getByRole('button', { name: 'Pulls et gilets' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Vestes et manteaux' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Bas' }));
     expect(screen.getByRole('button', { name: 'Bas' })).toBeSelected();
     expect(screen.getByLabelText('Bas, pièce 1 sur 1')).toBeOnTheScreen();

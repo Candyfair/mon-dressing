@@ -21,7 +21,8 @@ const PILL_ICON = 20;
 function silhouetteOf(category: Category): string {
   switch (category) {
     case 'tops':
-    case 'layers':
+    case 'midLayers':
+    case 'outerLayers':
       return SILHOUETTES.top.path;
     case 'bottoms':
       return SILHOUETTES.bottom.path;
