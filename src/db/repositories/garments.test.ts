@@ -9,6 +9,7 @@ import { garments, wardrobes } from '../schema';
 import { createTestDb, type TestDb } from '../testing/createTestDb';
 import { insertGarment } from './garmentLifecycle';
 import {
+  garmentExists,
   garmentThumbnails,
   getGarmentDetails,
   pendingCutouts,
@@ -16,7 +17,6 @@ import {
   setCutoutResult,
   setFavorite,
   setGarmentDetails,
-  shownPhoto,
 } from './garments';
 
 const T0 = new Date('2026-11-13T08:00:00.000Z');
@@ -75,6 +75,17 @@ describe('setCutoutResult', () => {
       cutoutStatus: 'failed',
       photoCutoutPath: null,
     });
+  });
+});
+
+describe('garmentExists', () => {
+  it('is false once the garment is deleted', () => {
+    const { db } = createTestDb();
+    seedWardrobe(db);
+    add(db, 'a', { status: 'pending' }, T0);
+    expect(garmentExists(db, 'a')).toBe(true);
+    db.delete(garments).where(eq(garments.id, 'a')).run();
+    expect(garmentExists(db, 'a')).toBe(false);
   });
 });
 
@@ -193,14 +204,5 @@ describe('garmentThumbnails', () => {
       ]),
     );
     expect(garmentThumbnails(db, 'w')).toHaveLength(2);
-  });
-});
-
-describe('shownPhoto', () => {
-  const photos = { photoOriginalPath: 'o.jpg', photoCutoutPath: 'c.png', useCutout: true };
-  it('shows the cutout, unless the original was chosen or there is no cutout', () => {
-    expect(shownPhoto(photos)).toBe('c.png');
-    expect(shownPhoto({ ...photos, useCutout: false })).toBe('o.jpg');
-    expect(shownPhoto({ ...photos, photoCutoutPath: null })).toBe('o.jpg');
   });
 });

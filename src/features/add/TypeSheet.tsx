@@ -10,7 +10,7 @@ import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
 import { ToggleOption } from '../../ui/ToggleOption';
 import { fontFamilies, spacing } from '../../ui/tokens';
-import { TypeGrid } from './TypeGrid';
+import { TypeGrid } from '../shared/TypeGrid';
 import type { GarmentChoice } from './useBurstSession';
 import { UsagePicker } from './UsagePicker';
 

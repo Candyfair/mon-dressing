@@ -3,9 +3,10 @@
 // through garmentLifecycle.ts and garments.ts.
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { shownPhoto } from '../../domain/catalogue/photo';
+
 import { type Garment, garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
-import { shownPhoto } from './garments';
 
 // The lifecycle columns are read, never set: the row is passed through.
 export type WardrobeGarment = Pick<

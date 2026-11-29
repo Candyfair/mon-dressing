@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { shownPhoto } from '../../db/repositories/garments';
 import type { GarmentSheetData } from '../../db/repositories/garmentSheet';
+import { showsCutout } from '../../domain/catalogue/photo';
 import { getSubtype } from '../../domain/catalogue/subtypes';
 import { toggleUsage, USAGE_GROUPS, type UsageGroup } from '../../domain/catalogue/usageGroups';
 import { fitsSlot } from '../../domain/lifecycle';
@@ -16,7 +16,7 @@ import { useTheme } from '../../ui/theme';
 import { ToggleOption } from '../../ui/ToggleOption';
 import { fontFamilies, spacing } from '../../ui/tokens';
 import { UsageOption } from '../../ui/UsageOption';
-import { TypeGrid } from '../add/TypeGrid';
+import { TypeGrid } from '../shared/TypeGrid';
 import { OutfitPiece } from '../today/OutfitPiece';
 import { sheetLook } from './pieceLabels';
 import { useGarmentSheet } from './useGarmentSheet';
@@ -66,7 +66,7 @@ export function GarmentSheet({
   const label = t(`subtypes.${sheet.subtype}`);
   const away = awayOf(sheet, settings);
   const availability = away ? t(`wardrobe.statusNames.${away}`) : t('wardrobe.sheet.available');
-  const showsCutout = shownPhoto(sheet) !== sheet.photoOriginalPath;
+  const isCutoutShown = showsCutout(sheet);
   const usages: ReadonlySet<Usage> = new Set(sheet.usages);
   const sectionLabel = [styles.sectionLabel, { color: colors.inkSecondary }];
 
@@ -126,10 +126,10 @@ export function GarmentSheet({
               { borderColor: colors.tileEdge, backgroundColor: colors.controlFill },
             ]}
           >
-            {segment(t('wardrobe.sheet.cutout'), showsCutout, sheet.cutoutStatus !== 'done', () =>
+            {segment(t('wardrobe.sheet.cutout'), isCutoutShown, sheet.cutoutStatus !== 'done', () =>
               setFlags({ useCutout: true }),
             )}
-            {segment(t('wardrobe.sheet.original'), !showsCutout, false, () =>
+            {segment(t('wardrobe.sheet.original'), !isCutoutShown, false, () =>
               setFlags({ useCutout: false }),
             )}
           </View>

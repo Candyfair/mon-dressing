@@ -10,27 +10,32 @@ import type { Usage } from '../../domain/types';
 import { type Garment, garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
 
-// The lifecycle columns are read, never set: the row is passed through.
-export type GarmentSheetData = Pick<
-  Garment,
-  | 'id'
-  | 'name'
-  | 'subtype'
-  | 'slot'
-  | 'wearCount'
-  | 'location'
-  | 'toIron'
-  | 'isFavorite'
-  | 'statementPiece'
-  | 'needsIroning'
-  | 'photoOriginalPath'
-  | 'photoCutoutPath'
-  | 'cutoutStatus'
-  | 'useCutout'
-> & { usages: readonly Usage[] };
+// What the sheet shows. The lifecycle columns are read, never set.
+const SHEET_FIELDS = [
+  'id',
+  'name',
+  'subtype',
+  'slot',
+  'wearCount',
+  'location',
+  'toIron',
+  'isFavorite',
+  'statementPiece',
+  'needsIroning',
+  'photoOriginalPath',
+  'photoCutoutPath',
+  'cutoutStatus',
+  'useCutout',
+] as const satisfies readonly (keyof Garment)[];
+
+export type GarmentSheetData = Pick<Garment, (typeof SHEET_FIELDS)[number]> & {
+  usages: readonly Usage[];
+};
 
 /** The garment as its sheet shows it; null once it has been deleted. */
 export function getGarmentSheet(db: SyncDatabase, garmentId: string): GarmentSheetData | null {
+  // The whole row, then the sheet's fields: naming the lifecycle columns in a
+  // select would read as writing them (scripts/check-lifecycle-writes.js).
   const row = db.select().from(garments).where(eq(garments.id, garmentId)).get();
   if (!row) {
     return null;
@@ -41,39 +46,13 @@ export function getGarmentSheet(db: SyncDatabase, garmentId: string): GarmentShe
     .where(eq(garmentUsages.garmentId, garmentId))
     .all()
     .map(({ usage }) => usage);
-  const {
-    id,
-    name,
-    subtype,
-    slot,
-    wearCount,
-    location,
-    toIron,
-    isFavorite,
-    statementPiece,
-    needsIroning,
-    photoOriginalPath,
-    photoCutoutPath,
-    cutoutStatus,
-    useCutout,
-  } = row;
-  return {
-    id,
-    name,
-    subtype,
-    slot,
-    wearCount,
-    location,
-    toIron,
-    isFavorite,
-    statementPiece,
-    needsIroning,
-    photoOriginalPath,
-    photoCutoutPath,
-    cutoutStatus,
-    useCutout,
-    usages,
-  };
+  return { ...pick(row, SHEET_FIELDS), usages };
+}
+
+function pick<T, K extends keyof T>(source: T, keys: readonly K[]): Pick<T, K> {
+  const picked = {} as Pick<T, K>;
+  for (const key of keys) picked[key] = source[key];
+  return picked;
 }
 
 /** The toggles of the sheet and the photo shown (SPEC §10.3). */

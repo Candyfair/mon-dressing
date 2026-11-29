@@ -2,11 +2,11 @@
 // Read only; the Laundry's actions go through garmentLifecycle.ts.
 import { and, eq, inArray, or } from 'drizzle-orm';
 
+import { shownPhoto } from '../../domain/catalogue/photo';
 import type { Location } from '../../domain/types';
 
 import { type Garment, garments } from '../schema';
 import type { SyncDatabase } from '../types';
-import { shownPhoto } from './garments';
 
 // The lifecycle columns are read, never set: the row is passed through.
 export type LaundryGarment = Pick<
