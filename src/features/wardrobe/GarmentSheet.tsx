@@ -11,6 +11,7 @@ import { fitsSlot } from '../../domain/lifecycle';
 import type { Usage } from '../../domain/types';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
 import { ToggleOption } from '../../ui/ToggleOption';
@@ -24,7 +25,6 @@ import { awayOf, type ViewSettings } from './wardrobeView';
 
 // AJ1 mockup.
 const PIECE = 132;
-const SEGMENT_HEIGHT = 36;
 const GROUP_HEIGHT = 48;
 
 interface GarmentSheetProps {
@@ -66,7 +66,6 @@ export function GarmentSheet({
   const label = t(`subtypes.${sheet.subtype}`);
   const away = awayOf(sheet, settings);
   const availability = away ? t(`wardrobe.statusNames.${away}`) : t('wardrobe.sheet.available');
-  const isCutoutShown = showsCutout(sheet);
   const usages: ReadonlySet<Usage> = new Set(sheet.usages);
   const sectionLabel = [styles.sectionLabel, { color: colors.inkSecondary }];
 
@@ -76,26 +75,6 @@ export function GarmentSheet({
       if (!next.delete(group)) next.add(group);
       return next;
     });
-
-  const segment = (text: string, selected: boolean, disabled: boolean, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[
-        styles.segment,
-        selected
-          ? { backgroundColor: colors.pastille, borderColor: colors.pastilleEdge }
-          : { borderColor: 'transparent' },
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={[styles.segmentText, { color: selected ? colors.ink : colors.controlInk }]}>
-        {text}
-      </Text>
-    </Pressable>
-  );
 
   const details = (
     <>
@@ -118,21 +97,19 @@ export function GarmentSheet({
                 : availability}
             </Text>
           </View>
-          <View
-            accessibilityRole="radiogroup"
+          <SegmentedControl
             accessibilityLabel={t('wardrobe.sheet.display')}
-            style={[
-              styles.segments,
-              { borderColor: colors.tileEdge, backgroundColor: colors.controlFill },
+            segments={[
+              {
+                key: 'cutout',
+                label: t('wardrobe.sheet.cutout'),
+                disabled: sheet.cutoutStatus !== 'done',
+              },
+              { key: 'original', label: t('wardrobe.sheet.original') },
             ]}
-          >
-            {segment(t('wardrobe.sheet.cutout'), isCutoutShown, sheet.cutoutStatus !== 'done', () =>
-              setFlags({ useCutout: true }),
-            )}
-            {segment(t('wardrobe.sheet.original'), !isCutoutShown, false, () =>
-              setFlags({ useCutout: false }),
-            )}
-          </View>
+            selected={showsCutout(sheet) ? 'cutout' : 'original'}
+            onSelect={(shown) => setFlags({ useCutout: shown === 'cutout' })}
+          />
           {sheet.cutoutStatus === 'pending' ? (
             <Text style={[styles.small, { color: colors.inkSecondary }]}>
               {t('add.cuttingOut')}
@@ -294,21 +271,6 @@ const styles = StyleSheet.create({
   typeTitle: { fontSize: 24, marginBottom: spacing.space6 },
   worn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   small: { fontFamily: fontFamilies.text, fontSize: 13 },
-  segments: {
-    height: SEGMENT_HEIGHT,
-    padding: 2,
-    borderWidth: 1,
-    borderRadius: SEGMENT_HEIGHT / 2,
-    flexDirection: 'row',
-  },
-  segment: {
-    paddingHorizontal: spacing.space8,
-    borderWidth: 1,
-    borderRadius: (SEGMENT_HEIGHT - 6) / 2,
-    justifyContent: 'center',
-  },
-  segmentText: { fontFamily: fontFamilies.text, fontSize: 12, fontWeight: '600' },
-  disabled: { opacity: 0.45 },
   notice: {
     marginTop: spacing.space14,
     paddingVertical: spacing.space10,
