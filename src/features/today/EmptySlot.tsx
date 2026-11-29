@@ -13,8 +13,9 @@ const PLUS_STROKE = 2.2;
 // Wider than the shoes' frame: « Ajouter la pièce portée » holds on one line.
 const CAPTION_WIDTH = 220;
 
-// Silhouettes and "+" heights of the 03-aujourdhui-guide mockups (100 × 100).
-const SILHOUETTES: Record<OutfitRow, { path: string; plusAt: number }> = {
+// Silhouettes and "+" heights of the 03-aujourdhui-guide mockups (100 × 100),
+// also drawn by the Wardrobe's empty categories.
+export const SILHOUETTES: Record<OutfitRow, { path: string; plusAt: number }> = {
   top: {
     path: 'M36 12 Q50 20 64 12 L82 18 L94 38 L80 45 L74 36 L74 84 L26 84 L26 36 L20 45 L6 38 L18 18 Z',
     plusAt: 0.5,
