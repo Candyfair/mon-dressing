@@ -13,8 +13,8 @@ import { useToday } from './useToday';
 
 let mockRefocus: () => void = () => undefined;
 
-jest.mock('expo-router', () => ({
-  useFocusEffect: (effect: () => void) => {
+jest.mock('../shared/tabFocus', () => ({
+  useTabFocusEffect: (_tab: string, effect: () => void) => {
     mockRefocus = effect;
   },
 }));

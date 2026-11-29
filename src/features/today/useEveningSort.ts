@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
@@ -33,6 +32,7 @@ import { SLOTS } from '../../domain/types';
 import type { RadialAction, RadialMenuContent } from '../../ui/radialMenuContext';
 import { fanStatusOf } from '../shared/statusFan';
 import type { useToday } from './useToday';
+import { useTabFocusEffect } from '../shared/tabFocus';
 
 // The sort time of the « Soir » development tool: from midnight.
 const DEV_SORT_TIME = '00:00';
@@ -71,7 +71,10 @@ export function useEveningSort(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [wardrobe.id, date, version, today.frozen],
   );
-  useFocusEffect(useCallback(() => readAgain(), []));
+  useTabFocusEffect(
+    'today',
+    useCallback(() => readAgain(), []),
+  );
 
   // The clock moves on at the sort time, and when the app comes back.
   const [now, setNow] = useState(() => new Date());

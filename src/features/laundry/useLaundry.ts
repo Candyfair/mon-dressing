@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -26,6 +25,8 @@ import {
   type ShelfName,
   type Shelves,
 } from './laundryShelves';
+import { keepIfSame } from '../shared/sameData';
+import { useTabFocusEffect } from '../shared/tabFocus';
 
 export type Selection = Record<ShelfName, ReadonlySet<string>>;
 
@@ -89,8 +90,8 @@ export function useLaundry() {
     leavingTimer.current = null;
     setLeaving(null);
     const fresh = load(wardrobe.id);
-    setShelves(fresh);
-    setSelection((current) => prune(current, fresh));
+    setShelves((current) => keepIfSame(current, fresh));
+    setSelection((current) => keepIfSame(current, prune(current, fresh)));
     // A Laundry emptied by its shelves celebrates as « Tout ranger ? » does.
     if (wroteFromShelves.current && fresh.total === 0 && !reducedMotion) celebrate();
     wroteFromShelves.current = false;
@@ -114,7 +115,7 @@ export function useLaundry() {
   };
 
   // Pieces may have moved elsewhere (Today, the Wardrobe) or dried meanwhile.
-  useFocusEffect(reload);
+  useTabFocusEffect('laundry', reload);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') reload();

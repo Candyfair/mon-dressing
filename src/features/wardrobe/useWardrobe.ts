@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
@@ -14,6 +13,8 @@ import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domai
 import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/statusFan';
 import { type Category, type Filter, type Filters, NO_FILTER, wardrobeView } from './wardrobeView';
+import { keepIfSame } from '../shared/sameData';
+import { useTabFocusEffect } from '../shared/tabFocus';
 
 export type WardrobeLayout = 'carousel' | 'grid';
 
@@ -47,9 +48,12 @@ export function useWardrobe() {
   const [layout, setLayout] = useState<WardrobeLayout>('carousel');
   const [current, setCurrent] = useState<Partial<Record<Category, Current>>>({});
 
-  const reload = useCallback(() => setData(load(wardrobe.id)), [wardrobe.id]);
+  const reload = useCallback(
+    () => setData((current) => keepIfSame(current, load(wardrobe.id))),
+    [wardrobe.id],
+  );
   // Pieces may have moved elsewhere (Today, the Laundry) or been added.
-  useFocusEffect(reload);
+  useTabFocusEffect('wardrobe', reload);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') reload();
