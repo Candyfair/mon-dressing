@@ -30,6 +30,13 @@ export const motion = {
     // Fade between the screens of two tabs.
     screenFade: 150,
   },
+  sheet: {
+    // Rises from the bottom and slows down to its place, without passing it:
+    // a spring lifted it off the bottom of the screen (Candice, 29/11).
+    open: { duration: 280, easing: Easing.out(Easing.cubic) },
+    // After a drag: back to its height, or to the other height.
+    settle: { duration: 220, easing: Easing.out(Easing.cubic) },
+  },
   radial: {
     // How long a piece is held before the fan opens.
     longPress: 100,

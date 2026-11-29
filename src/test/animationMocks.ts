@@ -33,10 +33,12 @@ const pendingTimings: ((finished: boolean) => void)[] = [];
 interface LayoutAnimation {
   duration: () => LayoutAnimation;
   delay: () => LayoutAnimation;
+  easing: () => LayoutAnimation;
 }
 const layoutAnimation: LayoutAnimation = {
   duration: () => layoutAnimation,
   delay: () => layoutAnimation,
+  easing: () => layoutAnimation,
 };
 class Keyframe {
   duration() {
@@ -51,6 +53,7 @@ export const reanimated = {
   __esModule: true,
   FadeIn: layoutAnimation,
   FadeOut: layoutAnimation,
+  SlideInDown: layoutAnimation,
   Keyframe,
   default: { View, createAnimatedComponent: <C>(component: C) => component },
   Easing: {
