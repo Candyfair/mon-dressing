@@ -86,6 +86,20 @@ describe('LaundryScreen', () => {
     );
   });
 
+  it('keeps one shelf selected at a time', async () => {
+    await render(<LaundryScreen />);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'T-shirt rayé' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Robe portefeuille' }));
+    expect(screen.getByRole('checkbox', { name: 'T-shirt rayé' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Lessive faite' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Linge rangé · 1' })).toBeEnabled();
+
+    const [dirtyAll] = screen.getAllByRole('button', { name: 'Tout sélectionner' });
+    await fireEvent.press(dirtyAll!);
+    expect(screen.getByRole('checkbox', { name: 'Robe portefeuille' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Lessive faite · 2' })).toBeEnabled();
+  });
+
   it('selects with « Tout » only the pieces ready on the drying rack', async () => {
     await render(<LaundryScreen />);
     const [, rackAll] = screen.getAllByRole('button', { name: 'Tout sélectionner' });

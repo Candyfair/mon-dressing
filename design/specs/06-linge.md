@@ -15,16 +15,16 @@ LaundryShelf, StatusIcon, Button. Voir `design-system/components/<Nom>/README.md
 ### Cycle
 Au sale → « Lessive faite » → À sécher → (automatique après 24 h, réglable) → Sur l’étendoir → « Linge rangé » → Dressing.
 - L’étendoir compte comme rangement (pièces disponibles) par défaut ; désactivable dans les réglages.
-- Une pièce « se repasse » (option de la fiche) passe aussi dans « À repasser » : double statut tant qu’elle est sur l’étendoir. Rangée sans être repassée, elle reste dans « À repasser » (panier propre). Repassée sur l’étendoir, elle est aussi rangée au Dressing.
+- Une pièce « se repasse » (option de la fiche) passe aussi dans « À repasser » une fois sur l’étendoir : double statut tant qu’elle y est. Mouillée (au sale ou à sécher), elle ne se repasse pas encore et n’y figure pas. Rangée sans être repassée, elle reste dans « À repasser » (panier propre). Repassée sur l’étendoir, elle est aussi rangée au Dressing.
 - « À repasser » est une étagère comme les autres : pas de carrousel de repassage.
 
 ### Étagères
 - En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain vers 9 h », « 3 prêtes · 2 à repasser »), action à droite.
-- Toucher une pièce la sélectionne (exception à « toucher = voir en grand », propre à la Buanderie) : coche en bas à droite. La sélection est propre à chaque section et se vide après l’action.
+- Toucher une pièce la sélectionne (exception à « toucher = voir en grand », propre à la Buanderie) : coche en bas à droite. Une seule section sélectionnée à la fois : sélectionner dans une section vide la sélection des autres. Elle se vide après l’action.
 - Pastille « Tout » : pointillés au repos, pleine quand tout est sélectionné, repasse en pointillés dès qu’une pièce est décochée.
-- Actions en contour au repos (inactives), remplies avec le compte dès qu’il y a une sélection (« Lessive faite · 2 »).
+- Actions en contour au repos (inactives), remplies en `select` avec le compte dès qu’il y a une sélection (« Lessive faite · 2 »), les mêmes sur chaque étagère.
 - À sécher : pas de pastille « Tout », seulement le lien « Déjà sec ? ».
-- Badges : étendoir sur les pièces de « À repasser » qui sont sur l’étendoir ; fer sur les pièces de l’étendoir à repasser.
+- Badges : étendoir sur les pièces de « À repasser » qui sont sur l’étendoir ; fer sur les pièces de l’étendoir à repasser. Posés sur un disque et un anneau `ground` opaques pour rester lisibles sur une pièce claire en sombre.
 
 ## Accessibilité
 

@@ -77,13 +77,13 @@ export function LaundryScreen() {
   const actionOf = (shelf: ShelfName): ShelfAction => {
     switch (shelf) {
       case 'dirty':
-        return { kind: 'pill', label: t('laundry.actions.dirty'), tone: 'select' };
+        return { kind: 'pill', label: t('laundry.actions.dirty') };
       case 'drying':
         return { kind: 'link', label: t('laundry.actions.alreadyDry') };
       case 'onDryingRack':
-        return { kind: 'pill', label: t('laundry.actions.onDryingRack'), tone: 'secondary' };
+        return { kind: 'pill', label: t('laundry.actions.onDryingRack') };
       case 'ironing':
-        return { kind: 'pill', label: t('laundry.actions.ironing'), tone: 'secondary' };
+        return { kind: 'pill', label: t('laundry.actions.ironing') };
       default: {
         const unreachable: never = shelf;
         return unreachable;

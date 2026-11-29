@@ -17,7 +17,7 @@ function piece(id: string, location: Location, toIron = false, since = SINCE): L
 }
 
 describe('laundryShelves', () => {
-  it('puts each piece on its shelf, one to iron on the drying rack on two', () => {
+  it('puts each piece on its shelf, one to iron on the drying rack on two, a wet one on one', () => {
     const shelves = laundryShelves(
       [
         piece('dirty', 'dirty'),
@@ -25,15 +25,18 @@ describe('laundryShelves', () => {
         piece('ready', 'onDryingRack'),
         piece('rackIron', 'onDryingRack', true),
         piece('basketIron', 'stored', true),
+        piece('dirtyIron', 'dirty', true),
+        piece('wetIron', 'drying', true),
       ],
       24,
     );
     const ids = (shelf: keyof typeof shelves.pieces) => shelves.pieces[shelf].map((p) => p.id);
-    expect(ids('dirty')).toEqual(['dirty']);
-    expect(ids('drying')).toEqual(['drying']);
+    expect(ids('dirty')).toEqual(['dirty', 'dirtyIron']);
+    expect(ids('drying')).toEqual(['drying', 'wetIron']);
     expect(ids('onDryingRack')).toEqual(['ready', 'rackIron']);
+    // A wet piece is not ironed yet: it joins « À repasser » once dry.
     expect(ids('ironing')).toEqual(['rackIron', 'basketIron']);
-    expect(shelves.total).toBe(5);
+    expect(shelves.total).toBe(7);
   });
 
   it('dries the first drying piece after the delay; nothing dries without one', () => {
