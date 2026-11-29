@@ -28,6 +28,10 @@ jest.mock('../../db/repositories/engineInputs', () => ({
 jest.mock('../../db/repositories/garments', () => ({ garmentThumbnails: jest.fn() }));
 jest.mock('../../db/repositories/settings', () => ({ setAiringEnabled: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
+jest.mock('../../db/repositories/garmentLifecycle', () => ({
+  ...jest.requireActual<object>('../../db/repositories/garmentLifecycle'),
+  settleDrying: jest.fn(),
+}));
 // The day's outfit, as the repository would store it.
 let mockDay: DaySort = { status: 'none' };
 jest.mock('../../db/repositories/outfits', () => ({

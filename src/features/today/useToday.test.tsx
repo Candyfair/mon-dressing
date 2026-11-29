@@ -29,6 +29,7 @@ jest.mock('../../db/repositories/garments', () => ({
 }));
 jest.mock('../../db/repositories/garmentLifecycle', () => ({
   applyLifecycle: jest.fn(() => ({ ok: true })),
+  settleDrying: jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 // The day's validated outfit, as the repository would store it.
