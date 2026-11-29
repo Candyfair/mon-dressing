@@ -447,6 +447,7 @@
       "retry": "Réessayer",
       "usages": "Usages",
       "allCases": "Tous les cas",
+      "typeRefused": "Type inchangé : la pièce est au linge.",
       "delete": "Supprimer la pièce"
     },
     "delete": {

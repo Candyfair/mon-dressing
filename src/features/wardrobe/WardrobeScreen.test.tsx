@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { AccessibilityInfo } from 'react-native';
 
 import '../../i18n';
 import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
@@ -351,6 +352,16 @@ describe('WardrobeScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Robe' }));
     expect(setGarmentType).toHaveBeenCalledWith({}, 'T-shirt rayé', 'dress', expect.anything());
     expect(screen.getByRole('header', { name: 'T-shirt' })).toBeOnTheScreen();
+  });
+
+  it('says when the type could not be changed', async () => {
+    jest.mocked(setGarmentType).mockReturnValueOnce(false);
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await renderScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Changer de type' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Robe' }));
+    expect(announce).toHaveBeenCalledWith('Type inchangé : la pièce est au linge.');
   });
 
   it('offers to retry a failed cutout, and no ironing for shoes', async () => {
