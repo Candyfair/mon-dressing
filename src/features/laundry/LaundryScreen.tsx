@@ -1,13 +1,18 @@
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { LaundryGarment } from '../../db/repositories/laundry';
 import { tabBarBottom } from '../../ui/TabBar';
 import { useTheme } from '../../ui/theme';
+import { motion } from '../../ui/motion';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { WeatherBackground } from '../../ui/WeatherBackground';
+import frogWelcome from '../../../assets/mascot/frog-welcome.png';
 import { useDayWeather } from '../today/useDayWeather';
+import { ConfettiShower } from './ConfettiShower';
 import { EverythingAwayLink } from './EverythingAwayLink';
 import { LaundryShelf, type ShelfAction } from './LaundryShelf';
 import {
@@ -22,6 +27,8 @@ import { useLaundry } from './useLaundry';
 
 const NONE: readonly string[] = [];
 
+const { after } = motion.laundry;
+
 const WEEKDAYS = [
   'laundry.weekdays.1',
   'laundry.weekdays.2',
@@ -35,14 +42,25 @@ const WEEKDAYS = [
 /**
  * The Laundry tab (SPEC §9.4, design spec 06): the four shelves in the order
  * of the cycle. An empty shelf says so while another one has pieces; an
- * empty Laundry says that everything is clean and put away.
+ * empty Laundry says that everything is clean and put away, as the end of
+ * the evening sort, with the frog. Everything put away at once: a shower
+ * of confetti while what is left fades in.
  */
 export function LaundryScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { shelves, selection, leaving, timeZone, toggle, toggleAll, act, putEverythingAway } =
-    useLaundry();
+  const {
+    shelves,
+    selection,
+    leaving,
+    celebration,
+    timeZone,
+    toggle,
+    toggleAll,
+    act,
+    putEverythingAway,
+  } = useLaundry();
   // The day's weather tints the background, as on Today.
   const { weather } = useDayWeather();
   const { pieces } = shelves;
@@ -124,48 +142,76 @@ export function LaundryScreen() {
           </Text>
         ) : null}
       </View>
-      {shelves.total === 0 ? (
-        <View style={styles.empty}>
-          <Text style={[styles.emptyText, { color: colors.inkSecondary }]}>
-            {t('laundry.empty')}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={{
-            paddingTop: hasWashing(pieces) ? 0 : spacing.space10,
-            paddingBottom: tabBarBottom(insets.bottom) + size.tabbarHeight + spacing.space16,
-          }}
-        >
-          {hasWashing(pieces) ? (
-            <View style={styles.everythingAway}>
-              <EverythingAwayLink onConfirm={putEverythingAway} />
-            </View>
-          ) : null}
-          {SHELVES.map((shelf) => (
-            <LaundryShelf
-              key={shelf}
-              shelf={shelf}
-              title={t(`laundry.shelves.${shelf}`)}
-              pieces={pieces[shelf]}
-              selected={selection[shelf]}
-              leaving={leaving?.[shelf] ?? NONE}
-              subtitle={subtitleOf(shelf)}
-              emptyText={t(`laundry.emptyShelf.${shelf}`)}
-              action={actionOf(shelf)}
-              all={
-                shelf === 'drying' || selectableByAll(shelf, pieces[shelf]).length === 0
-                  ? null
-                  : { selected: isAllSelected(shelf, pieces[shelf], selection[shelf]) }
-              }
-              badgeOf={badgeOf(shelf)}
-              labelOf={labelOf}
-              onToggle={(id) => toggle(shelf, id)}
-              onToggleAll={() => toggleAll(shelf)}
-              onAction={() => act(shelf)}
+      {/* A new key after « Tout ranger ? »: the shelves go, what is left fades in. */}
+      <Animated.View
+        key={`body-${celebration ?? 0}`}
+        style={styles.body}
+        entering={
+          celebration === null
+            ? undefined
+            : FadeIn.delay(after.in.delay).duration(after.in.duration)
+        }
+        exiting={FadeOut.duration(after.out)}
+      >
+        {shelves.total === 0 ? (
+          <View style={styles.empty}>
+            <Text
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              style={[styles.emptyTitle, { color: colors.ink }]}
+            >
+              {t('laundry.empty')}
+            </Text>
+            <Image
+              source={frogWelcome}
+              accessible={false}
+              style={styles.frog}
+              contentFit="contain"
             />
-          ))}
-        </ScrollView>
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={{
+              paddingTop: hasWashing(pieces) ? 0 : spacing.space10,
+              paddingBottom: tabBarBottom(insets.bottom) + size.tabbarHeight + spacing.space16,
+            }}
+          >
+            {hasWashing(pieces) ? (
+              <View style={styles.everythingAway}>
+                <EverythingAwayLink onConfirm={putEverythingAway} />
+              </View>
+            ) : null}
+            {SHELVES.map((shelf) => (
+              <LaundryShelf
+                key={shelf}
+                shelf={shelf}
+                title={t(`laundry.shelves.${shelf}`)}
+                pieces={pieces[shelf]}
+                selected={selection[shelf]}
+                leaving={leaving?.[shelf] ?? NONE}
+                subtitle={subtitleOf(shelf)}
+                emptyText={t(`laundry.emptyShelf.${shelf}`)}
+                action={actionOf(shelf)}
+                all={
+                  shelf === 'drying' || selectableByAll(shelf, pieces[shelf]).length === 0
+                    ? null
+                    : { selected: isAllSelected(shelf, pieces[shelf], selection[shelf]) }
+                }
+                badgeOf={badgeOf(shelf)}
+                labelOf={labelOf}
+                onToggle={(id) => toggle(shelf, id)}
+                onToggleAll={() => toggleAll(shelf)}
+                onAction={() => act(shelf)}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </Animated.View>
+      {celebration === null ? null : (
+        <ConfettiShower
+          key={`shower-${celebration}`}
+          top={insets.top + spacing.space6 + size.sizeTap}
+        />
       )}
     </View>
   );
@@ -188,6 +234,16 @@ const styles = StyleSheet.create({
   },
   total: { fontFamily: fontFamilies.text, fontSize: 13 },
   everythingAway: { paddingHorizontal: spacing.space16 },
+  body: { flex: 1 },
+  // As « Tout est rangé » at the end of the evening sort (SortEnding).
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.space24 },
-  emptyText: { fontFamily: fontFamilies.text, fontSize: 15, textAlign: 'center' },
+  emptyTitle: {
+    fontFamily: fontFamilies.display,
+    fontSize: 30,
+    lineHeight: 33,
+    fontWeight: '600',
+    letterSpacing: -0.6,
+    textAlign: 'center',
+  },
+  frog: { marginTop: 26, width: size.mascot, height: size.mascot },
 });

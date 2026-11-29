@@ -22,9 +22,12 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 - Lien « Tout est lavé et rangé » entre le titre et la première étagère, tant qu’une pièce est au sale, à sécher ou sur l’étendoir. Pour qui revient après une longue absence avec tout son linge lavé.
 - Premier toucher : le lien devient la pastille pleine `select` « Tout ranger ? » ; deuxième toucher : tout part au Dressing par les étapes du cycle. Sans second toucher, la question se replie après 4 s.
 - Les pièces à repasser restent dans « À repasser » (panier propre).
+- Buanderie vide : « Tout est propre et rangé. » comme le « Tout est rangé » de la fin du tri (police d’affichage, 30 pt), avec la grenouille en dessous (provisoirement celle de l’accueil).
 
 ### Animations
-- Une pièce rangée (« Linge rangé », « Repassé », « Tout ranger ? ») s’efface dans une petite explosion de cotillons (les points de la validation, couleurs de fête), puis l’étagère se resserre. Mouvement réduit : sans animation.
+- Une pièce rangée par « Linge rangé » ou « Repassé » s’efface dans une petite explosion de cotillons (les points de la validation, couleurs de fête), puis l’étagère se resserre.
+- « Tout ranger ? » confirmé : une grande explosion de cotillons part du haut de l’écran et les cotillons retombent doucement sur tout l’écran (environ 3,4 s), pendant que les étagères s’effacent et que la suite apparaît en fondu : les pièces qui restent à repasser, ou la Buanderie vide.
+- Mouvement réduit : sans animation.
 
 ### Étagères
 - En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain vers 9 h », « 3 prêtes · 2 à repasser »), action à droite.

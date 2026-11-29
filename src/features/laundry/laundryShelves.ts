@@ -148,24 +148,13 @@ const TO_THE_WARDROBE: Record<Exclude<ShelfName, 'ironing'>, readonly LifecycleC
  * drying or on the drying rack goes to the wardrobe through the cycle's
  * steps, so a piece to iron is still to iron, in the clean basket.
  */
-export function everythingAway(pieces: Shelves['pieces']): {
-  operations: LifecycleOperation[];
-  leaving: Leaving;
-} {
+export function everythingAway(pieces: Shelves['pieces']): LifecycleOperation[] {
   const shelves = ['dirty', 'drying', 'onDryingRack'] as const;
-  return {
-    operations: shelves.flatMap((shelf) =>
-      pieces[shelf].flatMap((piece) =>
-        TO_THE_WARDROBE[shelf].map((command) => ({ garmentId: piece.id, command })),
-      ),
+  return shelves.flatMap((shelf) =>
+    pieces[shelf].flatMap((piece) =>
+      TO_THE_WARDROBE[shelf].map((command) => ({ garmentId: piece.id, command })),
     ),
-    leaving: {
-      ...NOBODY,
-      dirty: pieces.dirty.map((piece) => piece.id),
-      drying: pieces.drying.map((piece) => piece.id),
-      onDryingRack: pieces.onDryingRack.map((piece) => piece.id),
-    },
-  };
+  );
 }
 
 /** Whether « Tout est lavé et rangé » has anything to put away. */
