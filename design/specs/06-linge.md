@@ -18,6 +18,14 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 - Une pièce « se repasse » (option de la fiche) passe aussi dans « À repasser » une fois sur l’étendoir : double statut tant qu’elle y est. Mouillée (au sale ou à sécher), elle ne se repasse pas encore et n’y figure pas. Rangée sans être repassée, elle reste dans « À repasser » (panier propre). Repassée sur l’étendoir, elle est aussi rangée au Dressing.
 - « À repasser » est une étagère comme les autres : pas de carrousel de repassage.
 
+### Tout ranger d’un coup
+- Lien « Tout est lavé et rangé » entre le titre et la première étagère, tant qu’une pièce est au sale, à sécher ou sur l’étendoir. Pour qui revient après une longue absence avec tout son linge lavé.
+- Premier toucher : le lien devient la pastille pleine `select` « Tout ranger ? » ; deuxième toucher : tout part au Dressing par les étapes du cycle. Sans second toucher, la question se replie après 4 s.
+- Les pièces à repasser restent dans « À repasser » (panier propre).
+
+### Animations
+- Une pièce rangée (« Linge rangé », « Repassé », « Tout ranger ? ») s’efface dans une petite explosion de cotillons (les points de la validation, couleurs de fête), puis l’étagère se resserre. Mouvement réduit : sans animation.
+
 ### Étagères
 - En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain vers 9 h », « 3 prêtes · 2 à repasser »), action à droite.
 - Toucher une pièce la sélectionne (exception à « toucher = voir en grand », propre à la Buanderie) : coche en bas à droite. Une seule section sélectionnée à la fois : sélectionner dans une section vide la sélection des autres. Elle se vide après l’action.

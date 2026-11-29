@@ -8,9 +8,19 @@ import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { WeatherBackground } from '../../ui/WeatherBackground';
 import { useDayWeather } from '../today/useDayWeather';
+import { EverythingAwayLink } from './EverythingAwayLink';
 import { LaundryShelf, type ShelfAction } from './LaundryShelf';
-import { dryTime, isAllSelected, selectableByAll, SHELVES, type ShelfName } from './laundryShelves';
+import {
+  dryTime,
+  hasWashing,
+  isAllSelected,
+  selectableByAll,
+  SHELVES,
+  type ShelfName,
+} from './laundryShelves';
 import { useLaundry } from './useLaundry';
+
+const NONE: readonly string[] = [];
 
 const WEEKDAYS = [
   'laundry.weekdays.1',
@@ -31,7 +41,8 @@ export function LaundryScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { shelves, selection, timeZone, toggle, toggleAll, act } = useLaundry();
+  const { shelves, selection, leaving, timeZone, toggle, toggleAll, act, putEverythingAway } =
+    useLaundry();
   // The day's weather tints the background, as on Today.
   const { weather } = useDayWeather();
   const { pieces } = shelves;
@@ -122,10 +133,15 @@ export function LaundryScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{
-            paddingTop: spacing.space10,
+            paddingTop: hasWashing(pieces) ? 0 : spacing.space10,
             paddingBottom: tabBarBottom(insets.bottom) + size.tabbarHeight + spacing.space16,
           }}
         >
+          {hasWashing(pieces) ? (
+            <View style={styles.everythingAway}>
+              <EverythingAwayLink onConfirm={putEverythingAway} />
+            </View>
+          ) : null}
           {SHELVES.map((shelf) => (
             <LaundryShelf
               key={shelf}
@@ -133,6 +149,7 @@ export function LaundryScreen() {
               title={t(`laundry.shelves.${shelf}`)}
               pieces={pieces[shelf]}
               selected={selection[shelf]}
+              leaving={leaving?.[shelf] ?? NONE}
               subtitle={subtitleOf(shelf)}
               emptyText={t(`laundry.emptyShelf.${shelf}`)}
               action={actionOf(shelf)}
@@ -170,6 +187,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.68,
   },
   total: { fontFamily: fontFamilies.text, fontSize: 13 },
+  everythingAway: { paddingHorizontal: spacing.space16 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.space24 },
   emptyText: { fontFamily: fontFamilies.text, fontSize: 15, textAlign: 'center' },
 });

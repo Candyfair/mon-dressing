@@ -122,6 +122,16 @@ describe('LaundryScreen', () => {
     );
   });
 
+  it('puts all the washing away after asking in place', async () => {
+    await render(<LaundryScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Tout est lavé et rangé' }));
+    expect(applyLifecycle).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tout ranger ?' }));
+    const operations = jest.mocked(applyLifecycle).mock.calls[0]?.[1];
+    expect(operations).toHaveLength(10);
+    expect(operations).toContainEqual({ garmentId: 'Jean brut', command: { type: 'putAway' } });
+  });
+
   it('says an empty shelf is empty while another one has pieces', async () => {
     jest.mocked(loadLaundryGarments).mockReturnValue([piece('Jean brut', 'drying')]);
     await render(<LaundryScreen />);

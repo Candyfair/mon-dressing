@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import type { LaundryGarment } from '../../db/repositories/laundry';
@@ -8,7 +10,9 @@ import { splitAlpha } from '../../ui/color';
 import { Icon, type IconName } from '../../ui/Icon';
 import { type Theme, useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
+import { motion } from '../../ui/motion';
 import { photoUri } from '../add/photos/photoStore';
+import { ValidationBurst } from '../today/ValidationBurst';
 import type { ShelfName } from './laundryShelves';
 
 type Colors = Theme['colors'];
@@ -47,6 +51,8 @@ interface LaundryShelfProps {
   title: string;
   pieces: readonly LaundryGarment[];
   selected: ReadonlySet<string>;
+  // Put away: they fade out in a burst of confetti.
+  leaving: readonly string[];
   subtitle: { icon: IconName; text: string } | null;
   // Said in place of the pieces when the shelf is empty.
   emptyText: string;
@@ -71,6 +77,7 @@ export function LaundryShelf({
   title,
   pieces,
   selected,
+  leaving,
   subtitle,
   emptyText,
   action,
@@ -157,6 +164,7 @@ export function LaundryShelf({
               piece={piece}
               label={labelOf(piece)}
               checked={selected.has(piece.id)}
+              leaving={leaving.includes(piece.id)}
               badge={badgeOf(piece)}
               onPress={() => onToggle(piece.id)}
             />
@@ -211,17 +219,29 @@ function ShelfPiece({
   piece,
   label,
   checked,
+  leaving,
   badge,
   onPress,
 }: {
   piece: LaundryGarment;
   label: string;
   checked: boolean;
+  leaving: boolean;
   badge: ShelfName | null;
   onPress: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  // 0 → 1 once put away: the piece fades while the confetti fly out.
+  const fade = useSharedValue(1);
+  const burst = useSharedValue(1);
+  useEffect(() => {
+    if (!leaving) return;
+    fade.set(withTiming(0, { duration: motion.laundry.putAway.fade }));
+    burst.set(0);
+    burst.set(withTiming(1, { duration: motion.validation.burst.duration }));
+  }, [leaving, fade, burst]);
+  const fading = useAnimatedStyle(() => ({ opacity: fade.get() }));
   const badgeLook = badge !== null ? SHELF_LOOKS[badge] : null;
   const badgeTint = badgeLook !== null ? tintOf(colors, badgeLook.tint) : null;
   return (
@@ -229,37 +249,41 @@ function ShelfPiece({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
+      disabled={leaving}
       onPress={onPress}
       style={styles.piece}
     >
-      <Image
-        source={{ uri: photoUri(piece.photoPath) }}
-        style={styles.photo}
-        contentFit="contain"
-        accessible={false}
-      />
-      <ContactShadow color={colors.contactShadow} />
-      {badge !== null && badgeLook !== null && badgeTint !== null ? (
-        <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t(`laundry.shelves.${badge}`)}
-          // The tint is translucent: an opaque ground disc and ring under it
-          // keep the badge readable on a light piece in the dark theme.
-          style={[styles.badge, { backgroundColor: colors.ground, borderColor: colors.ground }]}
-        >
-          <View style={[styles.badgeTint, { backgroundColor: badgeTint.bg }]}>
-            <Icon name={badgeLook.icon} size={MARK_GLYPH} color={badgeTint.ink} />
+      <Animated.View style={[styles.fading, fading]}>
+        <Image
+          source={{ uri: photoUri(piece.photoPath) }}
+          style={styles.photo}
+          contentFit="contain"
+          accessible={false}
+        />
+        <ContactShadow color={colors.contactShadow} />
+        {badge !== null && badgeLook !== null && badgeTint !== null ? (
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t(`laundry.shelves.${badge}`)}
+            // The tint is translucent: an opaque ground disc and ring under it
+            // keep the badge readable on a light piece in the dark theme.
+            style={[styles.badge, { backgroundColor: colors.ground, borderColor: colors.ground }]}
+          >
+            <View style={[styles.badgeTint, { backgroundColor: badgeTint.bg }]}>
+              <Icon name={badgeLook.icon} size={MARK_GLYPH} color={badgeTint.ink} />
+            </View>
           </View>
-        </View>
-      ) : null}
-      {checked ? (
-        <View
-          style={[styles.check, { backgroundColor: colors.select, borderColor: colors.ground }]}
-        >
-          <Icon name="check" size={MARK_GLYPH} color={colors.onSelect} />
-        </View>
-      ) : null}
+        ) : null}
+        {checked ? (
+          <View
+            style={[styles.check, { backgroundColor: colors.select, borderColor: colors.ground }]}
+          >
+            <Icon name="check" size={MARK_GLYPH} color={colors.onSelect} />
+          </View>
+        ) : null}
+      </Animated.View>
+      {leaving ? <ValidationBurst progress={burst} style={styles.burst} /> : null}
     </Pressable>
   );
 }
@@ -361,6 +385,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.space16,
   },
   piece: { width: PIECE, alignItems: 'center' },
+  fading: { alignItems: 'center' },
+  // From the middle of the photo.
+  burst: { position: 'absolute', left: PIECE / 2, top: PIECE / 2 },
   photo: { width: PIECE, height: PIECE },
   contactShadow: { marginTop: -6 },
   badge: {
