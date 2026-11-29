@@ -16,6 +16,7 @@ import {
 import { cutoutQueue } from '../add/cutout';
 import { deleteGarmentPhotos } from '../add/photos/photoStore';
 import { loadWardrobeGarments, type WardrobeGarment } from '../../db/repositories/wardrobe';
+import { moveAccessibilityFocus } from '../../ui/accessibilityFocus';
 import { RadialMenuProvider } from '../../ui/RadialMenuProvider';
 import { WardrobeScreen } from './WardrobeScreen';
 
@@ -36,6 +37,7 @@ jest.mock('../shared/tabFocus', () => ({
   useTabFocusEffect: (_tab: string, effect: () => void) =>
     jest.requireActual('react').useEffect(effect, [effect]),
 }));
+jest.mock('../../ui/accessibilityFocus', () => ({ moveAccessibilityFocus: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -397,6 +399,24 @@ describe('WardrobeScreen', () => {
     expect(deleteGarment).toHaveBeenCalledWith({}, 'T-shirt rayé');
     expect(deleteGarmentPhotos).toHaveBeenCalledWith('T-shirt rayé');
     expect(screen.getByLabelText('Hauts, pièce 1 sur 2')).toBeOnTheScreen();
+  });
+
+  it('gives the focus to the piece that takes the place of the one deleted', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Afficher en grille' }));
+    // The sheet shown is the striped T-shirt's (sheetOf).
+    await fireEvent(screen.getByLabelText('Débardeur noir'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer la pièce' }));
+    jest.mocked(moveAccessibilityFocus).mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(moveAccessibilityFocus).toHaveBeenCalledTimes(1);
+    const [target] = jest.mocked(moveAccessibilityFocus).mock.calls[0] ?? [];
+    expect(
+      (target as { props?: { accessibilityLabel?: string } } | null | undefined)?.props
+        ?.accessibilityLabel,
+    ).toMatch(/^Chemise blanche/);
   });
 
   it('asks in the gender of the type', async () => {

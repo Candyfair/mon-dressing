@@ -31,8 +31,9 @@ export function WardrobeScreen() {
   const wardrobe = useWardrobe();
   const { weather } = useDayWeather();
   const { view, category } = wardrobe;
-  const pieceSheet = usePieceSheet(wardrobe.reload);
-  const current = view.kind === 'pieces' ? view.pieces[wardrobe.index] : undefined;
+  const shown = view.kind === 'pieces' ? view.pieces : [];
+  const pieceSheet = usePieceSheet(wardrobe.reload, shown);
+  const current = shown[wardrobe.index];
   // Nothing hides under the floating tab bar.
   const bottomInset = tabBarBottom(insets.bottom) + size.tabbarHeight;
 
