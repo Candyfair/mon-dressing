@@ -18,7 +18,10 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
-jest.mock('../today/TodayBackground', () => ({ TodayBackground: () => null }));
+jest.mock('../../ui/WeatherBackground', () => ({ WeatherBackground: () => null }));
+jest.mock('../today/useDayWeather', () => ({
+  useDayWeather: () => ({ weather: { ambience: 'sun' } }),
+}));
 jest.mock('../../db/client', () => ({ db: {} }));
 jest.mock('../../db/repositories/garmentLifecycle', () => ({
   applyLifecycle: jest.fn(() => ({ ok: true })),
@@ -58,7 +61,7 @@ beforeEach(() => {
 });
 
 describe('LaundryScreen', () => {
-  it('shows the shelves with their counts, and hides an empty one', async () => {
+  it('shows the shelves with their counts', async () => {
     await render(<LaundryScreen />);
     expect(screen.getByText('5 pièces en cours')).toBeOnTheScreen();
     expect(screen.getByLabelText('Au sale, 2 pièces')).toBeOnTheScreen();
@@ -103,6 +106,16 @@ describe('LaundryScreen', () => {
       [{ garmentId: 'Jean brut', command: { type: 'markDry', source: 'laundry' } }],
       expect.anything(),
     );
+  });
+
+  it('says an empty shelf is empty while another one has pieces', async () => {
+    jest.mocked(loadLaundryGarments).mockReturnValue([piece('Jean brut', 'drying')]);
+    await render(<LaundryScreen />);
+    expect(screen.getByLabelText('Au sale, 0 pièce')).toBeOnTheScreen();
+    expect(screen.getByText('Rien à laver.')).toBeOnTheScreen();
+    expect(screen.getByText('L’étendoir est libre.')).toBeOnTheScreen();
+    expect(screen.getByText('Rien à repasser.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Tout sélectionner' })).toBeNull();
   });
 
   it('says when nothing is in the laundry', async () => {

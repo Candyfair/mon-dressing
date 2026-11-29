@@ -21,6 +21,7 @@ import { motion } from '../../ui/motion';
 import { sideTabIcon, tabBarBottom } from '../../ui/TabBar';
 import { type SideTabName, useShowTabBadges } from '../../ui/tabBadges';
 import { useTheme } from '../../ui/theme';
+import { WeatherBackground } from '../../ui/WeatherBackground';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { AiringInvite } from './AiringInvite';
 import { AskButton } from './AskButton';
@@ -35,7 +36,6 @@ import { lockedLayers, rowsIn, sortRowStatuses, withoutOthers } from './outfitCh
 import { SortEnding } from './SortEnding';
 import { type Flight, SortFlights } from './SortFlights';
 import { SORT_HEADER_HEIGHT, SortHeader } from './SortHeader';
-import { TodayBackground } from './TodayBackground';
 import {
   type FanOrigin,
   OUTFIT_HEIGHT,
@@ -315,7 +315,7 @@ export function TodayScreen() {
     );
   };
   return (
-    <GlassStage behind={<TodayBackground ambience={today.weather.ambience} />}>
+    <GlassStage behind={<WeatherBackground ambience={today.weather.ambience} />}>
       <View style={[styles.header, { top: headerTop }]}>
         {sorting && ending === null ? (
           <SortHeader

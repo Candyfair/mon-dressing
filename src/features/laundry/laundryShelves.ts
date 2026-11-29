@@ -80,20 +80,26 @@ export function isAllSelected(
   return all.length > 0 && all.every((id) => selected.has(id));
 }
 
+export type DayPart = 'morning' | 'afternoon' | 'evening';
+
 export interface DryTime {
   // Today, tomorrow, or a later weekday (ISO, 1 = Monday).
   day: 'today' | 'tomorrow' | number;
-  hour: number;
+  part: DayPart;
 }
 
 /**
- * « Sec demain vers 9 h » (design spec 06): the time the first piece dries,
- * to the nearest hour, in the wardrobe's time zone.
+ * « Sec demain matin »: when the first piece dries, as a part of the day in
+ * the wardrobe's time zone. No hour: drying also depends on the humidity
+ * (Candice, 29/11/2026). Before noon is the morning, before 18:00 the
+ * afternoon, then the evening.
  */
 export function dryTime(dryAt: Date, now: Date, timeZone: string): DryTime {
-  const rounded = new Date(Math.round(dryAt.getTime() / HOUR_MS) * HOUR_MS);
-  const date = localDate(rounded, timeZone);
-  const hour = Number(localTime(rounded, timeZone).slice(0, 2));
+  const date = localDate(dryAt, timeZone);
+  const hour = Number(localTime(dryAt, timeZone).slice(0, 2));
   const days = daysBetween(localDate(now, timeZone), date);
-  return { day: days <= 0 ? 'today' : days === 1 ? 'tomorrow' : isoWeekday(date), hour };
+  return {
+    day: days <= 0 ? 'today' : days === 1 ? 'tomorrow' : isoWeekday(date),
+    part: hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening',
+  };
 }

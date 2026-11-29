@@ -63,25 +63,18 @@ describe('« Tout »', () => {
 describe('dryTime', () => {
   const now = new Date('2026-11-29T10:00:00.000Z'); // Sunday 11:00 in Paris
 
-  it('says today, tomorrow or the weekday, to the nearest hour', () => {
-    expect(dryTime(new Date('2026-11-29T15:20:00.000Z'), now, 'Europe/Paris')).toEqual({
-      day: 'today',
-      hour: 16,
-    });
-    expect(dryTime(new Date('2026-11-30T07:40:00.000Z'), now, 'Europe/Paris')).toEqual({
-      day: 'tomorrow',
-      hour: 9,
-    });
-    expect(dryTime(new Date('2026-12-01T08:00:00.000Z'), now, 'Europe/Paris')).toEqual({
-      day: 2,
-      hour: 9,
-    });
+  const at = (iso: string) => dryTime(new Date(iso), now, 'Europe/Paris');
+
+  it('says today, tomorrow or the weekday', () => {
+    expect(at('2026-11-29T15:20:00.000Z')).toEqual({ day: 'today', part: 'afternoon' });
+    expect(at('2026-11-30T07:40:00.000Z')).toEqual({ day: 'tomorrow', part: 'morning' });
+    expect(at('2026-12-01T19:00:00.000Z')).toEqual({ day: 2, part: 'evening' });
   });
 
-  it('rounds into the next day at midnight', () => {
-    expect(dryTime(new Date('2026-11-29T22:45:00.000Z'), now, 'Europe/Paris')).toEqual({
-      day: 'tomorrow',
-      hour: 0,
-    });
+  it('turns at noon and at 18:00, local time', () => {
+    expect(at('2026-11-30T10:59:00.000Z')).toEqual({ day: 'tomorrow', part: 'morning' });
+    expect(at('2026-11-30T11:00:00.000Z')).toEqual({ day: 'tomorrow', part: 'afternoon' });
+    expect(at('2026-11-30T16:59:00.000Z')).toEqual({ day: 'tomorrow', part: 'afternoon' });
+    expect(at('2026-11-30T17:00:00.000Z')).toEqual({ day: 'tomorrow', part: 'evening' });
   });
 });
