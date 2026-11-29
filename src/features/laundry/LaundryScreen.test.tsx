@@ -13,8 +13,9 @@ jest.mock(
   () => jest.requireActual('../../test/animationMocks').reanimated,
 );
 jest.mock('react-native-worklets', () => jest.requireActual('../../test/animationMocks').worklets);
-jest.mock('expo-router', () => ({
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+jest.mock('../shared/tabFocus', () => ({
+  useTabFocusEffect: (_tab: string, effect: () => void) =>
+    jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 jest.mock('react-native-safe-area-context', () => ({

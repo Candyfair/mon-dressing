@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
@@ -49,6 +48,7 @@ import {
   withPieceIn,
 } from './outfitChoice';
 import { useDayWeather } from './useDayWeather';
+import { useTabFocusEffect } from '../shared/tabFocus';
 
 const NO_IDS: readonly string[] = [];
 
@@ -234,7 +234,8 @@ export function useToday() {
   }
   // Back on Today: garments may have been added or edited. A new photo or name
   // only changes the display: the suggestion and the choice stay.
-  useFocusEffect(
+  useTabFocusEffect(
+    'today',
     useCallback(() => {
       // Pieces dry since the last visit are on the drying rack, hence available.
       settleDrying(db, { now: new Date(), newId: randomUUID });

@@ -31,7 +31,10 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('../today/OutfitPiece', () => ({ OutfitPiece: () => null }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
+jest.mock('../shared/tabFocus', () => ({
+  useTabFocusEffect: (_tab: string, effect: () => void) =>
+    jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 jest.mock('react-native-safe-area-context', () => ({
