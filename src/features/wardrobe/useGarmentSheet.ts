@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo } from 'react-native';
 
 import { db } from '../../db/client';
 import { recentSubtypes } from '../../db/repositories/garments';
@@ -25,6 +27,7 @@ const RECENT_TYPES = 3;
  * the Wardrobe show the piece as it now is.
  */
 export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange: () => void) {
+  const { t } = useTranslation();
   const [sheet, setSheet] = useState<GarmentSheetData | null>(() => getGarmentSheet(db, garmentId));
   const [recent] = useState(() => recentSubtypes(db, wardrobeId, RECENT_TYPES));
   // A cutout may end after the sheet has closed.
@@ -54,7 +57,11 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
       refresh();
     },
     setType: (subtype: SubtypeKey) => {
-      setGarmentType(db, garmentId, subtype, at());
+      // Refused when the piece went to the laundry meanwhile and the type is
+      // shoes (fitsSlot): the sheet comes back unchanged and says why.
+      if (!setGarmentType(db, garmentId, subtype, at())) {
+        AccessibilityInfo.announceForAccessibility(t('wardrobe.sheet.typeRefused'));
+      }
       refresh();
     },
     /** « Réessayer »: the cutout runs again in the background (SPEC §10.3). */

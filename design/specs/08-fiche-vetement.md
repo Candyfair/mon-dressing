@@ -15,7 +15,7 @@ Sheet, Popup, Option, Button. Voir `design-system/components/<Nom>/README.md`.
 - Feuille qui monte sur le Dressing (AJ1), étirable (AJ2). « Enregistré automatiquement » : pas de bouton Enregistrer.
 - Contenu : type et « Changer de type », « Porté 4 fois · Disponible », choix de l’image (Détourée / Photo d’origine), bascules (Favori, Pièce forte, Se repasse), usages par groupes avec résumé (« Chaud, Doux », « Tous les cas »), « Supprimer la pièce » en bas.
 - Les statuts de linge ne se changent pas depuis la fiche (Buanderie, tri du soir et appui long du Dressing).
-- « Changer de type » propose tous les types ; la pièce change d’emplacement avec son type. Une pièce au linge ou à repasser ne peut pas devenir une paire de chaussures (Candice, 29/11).
+- « Changer de type » propose tous les types ; la pièce change d’emplacement avec son type. Une pièce au linge ou à repasser ne peut pas devenir une paire de chaussures (Candice, 29/11). Si la pièce est passée au linge entre-temps, le changement est refusé et le lecteur d’écran annonce « Type inchangé : la pièce est au linge. » (Candice, 29/11).
 - « Photo d’origine » vaut pour tous les écrans (Aujourd’hui, Buanderie, Dressing).
 - Détourage échoué (AJ3) : « Le détourage n’a pas fonctionné. La photo d’origine est utilisée. » et « Réessayer ».
 - Suppression (AJ4) : la feuille se ferme, popup centrée avec la pièce en grand (150 pt), « Supprimer ce T-shirt ? » (accordé au type : « cette robe », « ces baskets »), conséquence, « Garder » / « Supprimer » (prune, jamais rouge). La pièce, son historique et ses photos sont supprimés pour de bon ; les tenues passées gardent l’emplacement sans elle (Candice, 29/11).
