@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import '../../i18n';
 import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
@@ -18,7 +19,7 @@ jest.mock('react-native-gesture-handler', () => ({
 }));
 jest.mock('../today/OutfitPiece', () => ({ OutfitPiece: () => null }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), navigate: jest.fn() },
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
@@ -185,5 +186,47 @@ describe('WardrobeScreen', () => {
     );
     await fireEvent(carousel, 'accessibilityAction', { nativeEvent: { actionName: 'favorite' } });
     expect(setFavorite).toHaveBeenCalledWith({}, 'T-shirt rayé', false, expect.anything());
+  });
+
+  it('says a category has no piece yet, without filters, and adds some', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Chaussures' }));
+    expect(screen.getByText('Aucune chaussure pour l’instant')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Photographiez-les à la suite : quelques secondes par pièce.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Disponibles' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Afficher en grille' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajouter des chaussures' }));
+    expect(router.push).toHaveBeenCalledWith('/add');
+  });
+
+  it('says where the pieces are when none is available', async () => {
+    jest
+      .mocked(loadWardrobeGarments)
+      .mockReturnValue([
+        piece('Chemise blanche', { location: 'dirty' }),
+        piece('T-shirt rayé', { location: 'dirty' }),
+        piece('Chemise en lin', { toIron: true }),
+      ]);
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Disponibles' }));
+    expect(screen.getByLabelText('Où sont les hauts')).toBeOnTheScreen();
+    expect(screen.getByText('Aucun haut disponible')).toBeOnTheScreen();
+    expect(screen.getByText('Tous vos hauts sont à laver ou à repasser.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Trier le linge' }));
+    expect(router.navigate).toHaveBeenCalledWith('/laundry');
+    await fireEvent.press(screen.getByRole('button', { name: 'Voir tous les hauts' }));
+    expect(screen.getByLabelText('Hauts, pièce 1 sur 3')).toBeOnTheScreen();
+  });
+
+  it('says when the other filters leave nothing', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sport' }));
+    expect(screen.getByText('Aucun haut avec ces filtres')).toBeOnTheScreen();
+    expect(screen.queryByRole('link', { name: 'Trier le linge' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voir tous les hauts' }));
+    expect(screen.getByRole('button', { name: 'Sport' })).not.toBeSelected();
   });
 });

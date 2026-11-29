@@ -247,6 +247,7 @@ const ICONS = {
       <Path key="d" d="M20 12.5v2a4 4 0 0 1-4 4H4" />,
     ],
   },
+  arrowRight: { strokeWidth: 2, shapes: [<Path key="p" d="M5 12h14M13 6l6 6-6 6" />] },
   grid: {
     strokeWidth: 1.8,
     shapes: [

@@ -10,6 +10,7 @@ import { WeatherBackground } from '../../ui/WeatherBackground';
 import { useDayWeather } from '../today/useDayWeather';
 import { ShelfCarousel } from './ShelfCarousel';
 import { useWardrobe } from './useWardrobe';
+import { WardrobeEmpty } from './WardrobeEmpty';
 import { WardrobeGrid } from './WardrobeGrid';
 import { WardrobeHeader } from './WardrobeHeader';
 
@@ -68,7 +69,15 @@ export function WardrobeScreen() {
               menuFor={wardrobe.menuFor}
               onSelect={wardrobe.select}
             />
-          ) : null}
+          ) : (
+            <WardrobeEmpty
+              view={view}
+              category={category}
+              onAdd={() => router.push('/add')}
+              onSeeAll={wardrobe.clearFilters}
+              onSortLaundry={() => router.navigate('/laundry')}
+            />
+          )}
         </View>
       )}
     </GlassStage>
