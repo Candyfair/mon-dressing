@@ -3,12 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RowSlot } from '../../domain/engine';
 import { useTheme } from '../../ui/theme';
-import { fontFamilies, spacing } from '../../ui/tokens';
+import { fontFamilies, radius, spacing } from '../../ui/tokens';
 
 // The dashed frame takes the place of a piece, as the reference wardrobe's
-// placeholder (OutfitPiece).
+// placeholder (OutfitPiece), with the type tiles' corners (Candice, 29/11/2026).
 const FRAME = 0.7;
-const RADIUS = 12;
 
 interface OthersTileProps {
   row: RowSlot;
@@ -62,7 +61,7 @@ const styles = StyleSheet.create({
   tile: {
     borderWidth: 1.2,
     borderStyle: 'dashed',
-    borderRadius: RADIUS,
+    borderRadius: radius.radiusTypeTile,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.space10,
