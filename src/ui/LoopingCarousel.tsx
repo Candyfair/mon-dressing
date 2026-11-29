@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   type AccessibilityActionEvent,
@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import type { FocusTarget } from './accessibilityFocus';
 import { loopIndex, rubberBand, swipeStep } from './loopIndex';
 import { motion } from './motion';
 
@@ -67,6 +68,8 @@ interface LoopingCarouselProps<T> {
   extraActions?: readonly { name: string; label: string }[];
   onExtraAction?: (name: string) => void;
   style?: StyleProp<ViewStyle>;
+  // The accessible view, to give it the focus back (after a sheet).
+  ref?: Ref<FocusTarget>;
 }
 
 /**
@@ -96,6 +99,7 @@ export function LoopingCarousel<T>({
   extraActions = [],
   onExtraAction,
   style,
+  ref,
 }: LoopingCarouselProps<T>) {
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
@@ -279,6 +283,7 @@ export function LoopingCarousel<T>({
   return (
     <GestureDetector gesture={gesture}>
       <View
+        ref={ref}
         accessible
         accessibilityRole={onPress ? 'button' : locked ? undefined : 'adjustable'}
         accessibilityLabel={accessibilityLabel}

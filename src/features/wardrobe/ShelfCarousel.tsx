@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { type Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
+import type { FocusTarget } from '../../ui/accessibilityFocus';
 import { Icon } from '../../ui/Icon';
 import { LoopingCarousel } from '../../ui/LoopingCarousel';
 import { motion } from '../../ui/motion';
@@ -29,13 +30,17 @@ interface ShelfCarouselProps {
   labelOf: (piece: WardrobeGarment) => string;
   menuFor: (piece: WardrobeGarment) => RadialMenuContent;
   onSelect: (piece: WardrobeGarment, actionId: string) => void;
+  // A tap opens the piece's sheet.
+  onOpen: (piece: WardrobeGarment) => void;
+  // The current piece's accessible view, to give it the focus back.
+  focusRef?: Ref<FocusTarget>;
 }
 
 /**
  * The Wardrobe's shelf carousel (design spec 05, S1): the current piece on a
  * common floor line, faded neighbours, no name; under it the statement piece
  * badge, the wears, the active statuses and the position. A long press opens
- * the statuses fan.
+ * the statuses fan, a tap the piece's sheet.
  */
 export function ShelfCarousel({
   pieces,
@@ -45,6 +50,8 @@ export function ShelfCarousel({
   labelOf,
   menuFor,
   onSelect,
+  onOpen,
+  focusRef,
 }: ShelfCarouselProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -64,6 +71,8 @@ export function ShelfCarousel({
       index={index}
       onIndexChange={onIndexChange}
       onMovingChange={setMoving}
+      onPress={() => onOpen(piece)}
+      ref={focusRef}
       renderItem={(shown) => <OutfitPiece piece={look(shown)} frame={PIECE} badges={false} />}
       step={STEP}
       height={PIECE}

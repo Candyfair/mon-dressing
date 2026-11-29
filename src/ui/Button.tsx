@@ -1,5 +1,7 @@
-import type { ComponentRef, Ref } from 'react';
-import { Pressable, StyleSheet, Text, type View } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import type { FocusTarget } from './accessibilityFocus';
 
 import { type Theme, useTheme } from './theme';
 import { fontFamilies, radius, size } from './tokens';
@@ -20,7 +22,7 @@ interface ButtonProps {
   /** Fixed theme for a screen that ignores the system one (the always-dark camera). */
   theme?: Theme;
   /** To move the accessibility focus onto it (a popup's safe way out). */
-  ref?: Ref<ComponentRef<typeof View>>;
+  ref?: Ref<FocusTarget>;
 }
 
 export function Button({

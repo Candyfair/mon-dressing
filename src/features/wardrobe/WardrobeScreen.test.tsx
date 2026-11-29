@@ -4,6 +4,17 @@ import { router } from 'expo-router';
 import '../../i18n';
 import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
 import { setFavorite } from '../../db/repositories/garments';
+import {
+  deleteGarment,
+  type GarmentSheetData,
+  getGarmentSheet,
+  retryCutout,
+  setGarmentFlags,
+  setGarmentType,
+  setGarmentUsages,
+} from '../../db/repositories/garmentSheet';
+import { cutoutQueue } from '../add/cutout';
+import { deleteGarmentPhotos } from '../add/photos/photoStore';
 import { loadWardrobeGarments, type WardrobeGarment } from '../../db/repositories/wardrobe';
 import { RadialMenuProvider } from '../../ui/RadialMenuProvider';
 import { WardrobeScreen } from './WardrobeScreen';
@@ -35,7 +46,26 @@ jest.mock('../../db/repositories/garmentLifecycle', () => ({
   applyLifecycle: jest.fn(() => ({ ok: true })),
   settleDrying: jest.fn(),
 }));
-jest.mock('../../db/repositories/garments', () => ({ setFavorite: jest.fn() }));
+jest.mock('../../db/repositories/garments', () => ({
+  ...jest.requireActual('../../db/repositories/garments'),
+  setFavorite: jest.fn(),
+  recentSubtypes: () => ['shirt'],
+}));
+jest.mock('../../db/repositories/garmentSheet', () => ({
+  getGarmentSheet: jest.fn(),
+  setGarmentFlags: jest.fn(),
+  setGarmentUsages: jest.fn(),
+  setGarmentType: jest.fn(() => true),
+  retryCutout: jest.fn(),
+  deleteGarment: jest.fn(),
+}));
+jest.mock('../add/cutout', () => ({
+  cutoutQueue: { resume: jest.fn(), idle: () => Promise.resolve() },
+}));
+jest.mock('../add/photos/photoStore', () => ({
+  photoUri: (path: string) => `file:///${path}`,
+  deleteGarmentPhotos: jest.fn(),
+}));
 jest.mock('../../db/repositories/wardrobe', () => ({ loadWardrobeGarments: jest.fn() }));
 jest.mock('../../db/repositories/settings', () => ({
   getSettings: () => ({ airingEnabled: true, dryingRackCountsAsStorage: true }),
@@ -69,11 +99,38 @@ const renderScreen = () =>
     </RadialMenuProvider>,
   );
 
-const CAROUSEL_HINT = '. Appui long pour changer les statuts';
+const CAROUSEL_HINT = '. Toucher pour voir la fiche, appui long pour changer les statuts';
+
+function sheetOf(overrides: Partial<GarmentSheetData> = {}): GarmentSheetData {
+  return {
+    id: 'T-shirt rayé',
+    name: 'T-shirt rayé',
+    subtype: 'tshirt',
+    slot: 'top',
+    wearCount: 4,
+    location: 'stored',
+    toIron: false,
+    isFavorite: true,
+    statementPiece: false,
+    needsIroning: false,
+    photoOriginalPath: 'photos/a/original.jpg',
+    photoCutoutPath: 'photos/a/cutout.png',
+    cutoutStatus: 'done',
+    useCutout: true,
+    usages: ['weather.hot', 'weather.mild', 'activity.remote', 'activity.relax'],
+    ...overrides,
+  };
+}
+
+const openSheet = async () => {
+  await fireEvent(screen.getByLabelText(/^T-shirt rayé/), 'accessibilityAction', {
+    nativeEvent: { actionName: 'activate' },
+  });
+};
 
 beforeEach(() => {
-  jest.mocked(applyLifecycle).mockClear();
-  jest.mocked(setFavorite).mockClear();
+  jest.clearAllMocks();
+  jest.mocked(getGarmentSheet).mockReturnValue(sheetOf());
   jest.mocked(loadWardrobeGarments).mockReturnValue([
     piece('T-shirt rayé', {
       statementPiece: true,
@@ -230,5 +287,132 @@ describe('WardrobeScreen', () => {
     expect(screen.queryByRole('link', { name: 'Trier le linge' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Voir tous les hauts' }));
     expect(screen.getByRole('button', { name: 'Sport' })).not.toBeSelected();
+  });
+
+  it('opens the sheet of the piece on a tap, saved as it changes', async () => {
+    await renderScreen();
+    await openSheet();
+    expect(screen.getByText('Enregistré automatiquement')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'T-shirt' })).toBeOnTheScreen();
+    expect(screen.getByText('Porté 4 fois · Disponible')).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Détourée' })).toBeChecked();
+    expect(screen.getByText('Chaud, Doux')).toBeOnTheScreen();
+    expect(screen.getByText('Télétravail, Détente')).toBeOnTheScreen();
+    expect(screen.getAllByText('Tous les cas')).toHaveLength(2);
+    expect(screen.queryByText('Bureau')).not.toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('switch', { name: 'Pièce forte' }));
+    expect(setGarmentFlags).toHaveBeenCalledWith(
+      {},
+      'T-shirt rayé',
+      { statementPiece: true },
+      expect.anything(),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Photo d’origine' }));
+    expect(setGarmentFlags).toHaveBeenCalledWith(
+      {},
+      'T-shirt rayé',
+      { useCutout: false },
+      expect.anything(),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Froid' }));
+    expect(setGarmentUsages).toHaveBeenCalledWith(
+      {},
+      'T-shirt rayé',
+      ['weather.mild', 'activity.remote', 'activity.relax', 'weather.cold'],
+      expect.anything(),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: /^Activité/ }));
+    expect(screen.getByRole('button', { name: 'Bureau' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Fermer la fiche' }));
+    expect(screen.queryByText('Enregistré automatiquement')).not.toBeOnTheScreen();
+  });
+
+  it('says where an unavailable piece is', async () => {
+    jest.mocked(getGarmentSheet).mockReturnValue(sheetOf({ location: 'dirty', wearCount: 0 }));
+    await renderScreen();
+    await openSheet();
+    expect(screen.getByText('Au sale')).toBeOnTheScreen();
+  });
+
+  it('changes the type, leaving out the shoes for a piece in the laundry', async () => {
+    jest.mocked(getGarmentSheet).mockReturnValue(sheetOf({ location: 'dirty' }));
+    await renderScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Changer de type' }));
+    expect(screen.getByRole('header', { name: 'Quel type de pièce ?' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Baskets' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Robe' }));
+    expect(setGarmentType).toHaveBeenCalledWith({}, 'T-shirt rayé', 'dress', expect.anything());
+    expect(screen.getByRole('header', { name: 'T-shirt' })).toBeOnTheScreen();
+  });
+
+  it('offers to retry a failed cutout, and no ironing for shoes', async () => {
+    jest.mocked(getGarmentSheet).mockReturnValue(
+      sheetOf({
+        cutoutStatus: 'failed',
+        photoCutoutPath: null,
+        slot: 'shoes',
+        subtype: 'sneakers',
+      }),
+    );
+    await renderScreen();
+    await openSheet();
+    expect(
+      screen.getByText('Le détourage n’a pas fonctionné. La photo d’origine est utilisée.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Détourée' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Photo d’origine' })).toBeChecked();
+    expect(screen.queryByRole('switch', { name: 'Se repasse' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(retryCutout).toHaveBeenCalledWith({}, 'T-shirt rayé', expect.anything());
+    expect(cutoutQueue.resume).toHaveBeenCalledWith([
+      { garmentId: 'T-shirt rayé', sourceUri: 'file:///photos/a/original.jpg' },
+    ]);
+  });
+
+  it('deletes a piece after asking, the sheet closed first', async () => {
+    await renderScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer la pièce' }));
+    expect(screen.queryByText('Enregistré automatiquement')).not.toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Supprimer ce T-shirt ?' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Il disparaîtra du Dressing et ne sera plus proposé dans vos tenues.'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Garder' }));
+    expect(deleteGarment).not.toHaveBeenCalled();
+
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer la pièce' }));
+    jest
+      .mocked(loadWardrobeGarments)
+      .mockReturnValue([piece('Chemise blanche', { location: 'dirty' }), piece('Débardeur noir')]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(deleteGarment).toHaveBeenCalledWith({}, 'T-shirt rayé');
+    expect(deleteGarmentPhotos).toHaveBeenCalledWith('T-shirt rayé');
+    expect(screen.getByLabelText('Hauts, pièce 1 sur 2')).toBeOnTheScreen();
+  });
+
+  it('asks in the gender of the type', async () => {
+    jest.mocked(getGarmentSheet).mockReturnValue(sheetOf({ subtype: 'dress', slot: 'onePiece' }));
+    await renderScreen();
+    await openSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Supprimer la pièce' }));
+    expect(screen.getByRole('header', { name: 'Supprimer cette robe ?' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Elle disparaîtra du Dressing et ne sera plus proposée dans vos tenues.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('opens a grid tile on a tap', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Afficher en grille' }));
+    await fireEvent(screen.getByLabelText('Débardeur noir'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
+    expect(getGarmentSheet).toHaveBeenLastCalledWith({}, 'Débardeur noir');
   });
 });
