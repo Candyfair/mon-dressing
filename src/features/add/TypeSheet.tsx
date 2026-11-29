@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -10,20 +10,9 @@ import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
 import { ToggleOption } from '../../ui/ToggleOption';
 import { fontFamilies, spacing } from '../../ui/tokens';
-import { TypeTile } from '../../ui/TypeTile';
-import { typeSections } from './typeSections';
+import { TypeGrid } from './TypeGrid';
 import type { GarmentChoice } from './useBurstSession';
 import { UsagePicker } from './UsagePicker';
-
-const TILES_PER_ROW = 4;
-
-function rowsOf<T>(items: readonly T[]): T[][] {
-  const rows: T[][] = [];
-  for (let start = 0; start < items.length; start += TILES_PER_ROW) {
-    rows.push(items.slice(start, start + TILES_PER_ROW));
-  }
-  return rows;
-}
 
 interface TypeSheetProps {
   recentSubtypes: readonly SubtypeKey[];
@@ -47,8 +36,6 @@ export function TypeSheet({ recentSubtypes, isBusy, onSave }: TypeSheetProps) {
   const [usages, setUsages] = useState<ReadonlySet<Usage>>(new Set());
   const [areDetailsOpen, setAreDetailsOpen] = useState(false);
 
-  const sections = typeSections();
-
   const choose = (key: SubtypeKey) => {
     setSubtype(key);
     setIsChoosingType(false);
@@ -61,23 +48,6 @@ export function TypeSheet({ recentSubtypes, isBusy, onSave }: TypeSheetProps) {
   };
 
   const sectionLabel = [styles.sectionLabel, { color: colors.inkSecondary }];
-  const tileGrid = (keys: readonly SubtypeKey[]) =>
-    rowsOf(keys).map((row) => (
-      <View key={row.join()} style={styles.tileRow}>
-        {row.map((key) => (
-          <TypeTile
-            key={key}
-            label={t(`subtypes.${key}`)}
-            selected={key === subtype}
-            onPress={() => choose(key)}
-          />
-        ))}
-        {/* Keeps the last row's tiles at a quarter of the width. */}
-        {Array.from({ length: TILES_PER_ROW - row.length }, (_, i) => (
-          <View key={`gap-${i}`} style={styles.tileGap} />
-        ))}
-      </View>
-    ));
 
   return (
     <Sheet accessibilityLabel={t('add.typeQuestion')}>
@@ -87,18 +57,12 @@ export function TypeSheet({ recentSubtypes, isBusy, onSave }: TypeSheetProps) {
             <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
               {t('add.typeQuestion')}
             </Text>
-            {recentSubtypes.length > 0 ? (
-              <>
-                <Text style={sectionLabel}>{t('add.recent')}</Text>
-                {tileGrid(recentSubtypes)}
-              </>
-            ) : null}
-            {sections.map((section) => (
-              <Fragment key={section.key}>
-                <Text style={sectionLabel}>{t(`add.section.${section.key}`)}</Text>
-                {tileGrid(section.subtypes)}
-              </Fragment>
-            ))}
+            <TypeGrid
+              recentSubtypes={recentSubtypes}
+              selected={subtype}
+              onChoose={choose}
+              labelStyle={sectionLabel}
+            />
           </>
         ) : (
           <View style={styles.chosen}>
@@ -195,8 +159,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  tileRow: { flexDirection: 'row', gap: spacing.space8, marginBottom: spacing.space8 },
-  tileGap: { flex: 1 },
   toggles: {
     marginTop: spacing.space10,
     flexDirection: 'row',
