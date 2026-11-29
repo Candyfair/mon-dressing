@@ -1,6 +1,13 @@
-import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -140,6 +147,15 @@ interface TodayOutfitProps {
   sort?: OutfitSort;
   // During the day: the statuses fan of a piece (SPEC §9.3); null: none.
   fan?: PieceFan;
+  // Per row, the last time its piece flew to a tab: what the row shows next
+  // fades in once the piece is on its way (Candice, 29/11/2026).
+  arrivals?: Partial<Record<RowSlot, RowArrival>>;
+}
+
+/** A flight from a row: `key` tells flights apart, `at` is when it left (ms). */
+export interface RowArrival {
+  key: number;
+  at: number;
 }
 
 /** A long-press fan on the outfit's pieces, outside the sort. */
@@ -170,6 +186,7 @@ export function TodayOutfit({
   onOutlineBottom,
   sort,
   fan,
+  arrivals = {},
 }: TodayOutfitProps) {
   const { t } = useTranslation();
   const [swiping, setSwiping] = useState(false);
@@ -300,19 +317,23 @@ export function TodayOutfit({
         if (layerStatus[row] === 'others') {
           return (
             <View key={row} style={columnPlace}>
-              <OthersTile
-                row={row}
-                count={suggestion.others[row].length}
-                frame={frame}
-                onPress={locked ? undefined : () => setOthersOf(row)}
-              />
+              <Arrival arrival={arrivals[row]}>
+                <OthersTile
+                  row={row}
+                  count={suggestion.others[row].length}
+                  frame={frame}
+                  onPress={locked ? undefined : () => setOthersOf(row)}
+                />
+              </Arrival>
             </View>
           );
         }
         if (layerStatus[row] === 'inLaundry') {
           return (
             <View key={row} style={[columnPlace, styles.laundry, { width: frame, height: frame }]}>
-              <LaundrySlot row={row} width={frame} onCheckLaundry={onCheckLaundry} />
+              <Arrival arrival={arrivals[row]}>
+                <LaundrySlot row={row} width={frame} onCheckLaundry={onCheckLaundry} />
+              </Arrival>
             </View>
           );
         }
@@ -332,7 +353,9 @@ export function TodayOutfit({
             }
             onPress={locked ? undefined : () => setOpenLayer(row)}
           >
-            <OutfitPiece piece={piece} frame={frame} sorting={sort !== undefined} />
+            <Arrival arrival={arrivals[row]}>
+              <OutfitPiece piece={piece} frame={frame} sorting={sort !== undefined} />
+            </Arrival>
           </Pressable>
         );
         return menu ? (
@@ -444,23 +467,25 @@ export function TodayOutfit({
             >
               {/* Wrapped whenever a fan exists, even on a piece or the tile
                   without one: swapping the wrapper would remount the carousel. */}
-              {menuSource === undefined ? (
-                carousel
-              ) : (
-                <RadialMenuTarget
-                  actions={menu?.actions ?? NO_ACTIONS}
-                  recommendation={menu?.recommendation}
-                  onSelect={menu?.onSelect ?? ignore}
-                  enabled={menu !== null && movingRows[row] !== true}
-                  piece={
-                    <View style={[styles.lifted, { width: columnWidth, height: bandHeight }]}>
-                      {renderPiece(currentGarment(choice, suggestion, row) ?? '')}
-                    </View>
-                  }
-                >
-                  {carousel}
-                </RadialMenuTarget>
-              )}
+              <Arrival arrival={arrivals[row]}>
+                {menuSource === undefined ? (
+                  carousel
+                ) : (
+                  <RadialMenuTarget
+                    actions={menu?.actions ?? NO_ACTIONS}
+                    recommendation={menu?.recommendation}
+                    onSelect={menu?.onSelect ?? ignore}
+                    enabled={menu !== null && movingRows[row] !== true}
+                    piece={
+                      <View style={[styles.lifted, { width: columnWidth, height: bandHeight }]}>
+                        {renderPiece(currentGarment(choice, suggestion, row) ?? '')}
+                      </View>
+                    }
+                  >
+                    {carousel}
+                  </RadialMenuTarget>
+                )}
+              </Arrival>
             </Animated.View>
           </Animated.View>
         );
@@ -576,9 +601,9 @@ export function TodayOutfit({
             const piece = currentPiece(box.key);
             if (!piece) return null;
             return (
-              <PieceBadges
+              <Arrival
                 key={`${box.key}-${piece.id}`}
-                piece={piece}
+                arrival={arrivals[box.key]}
                 style={[
                   styles.absolute,
                   styles.abovePhotos,
@@ -587,7 +612,9 @@ export function TodayOutfit({
                     top: box.top * scale + BADGE_TOP,
                   },
                 ]}
-              />
+              >
+                <PieceBadges piece={piece} />
+              </Arrival>
             );
           })}
 
@@ -665,6 +692,7 @@ export function TodayOutfit({
 /** A piece shown, where it stands in the outfit zone (scaled points). */
 export interface PlacedPiece {
   piece: TodayPiece;
+  row: RowSlot;
   left: number;
   top: number;
   // The frame's width; a one-piece is taller than wide.
@@ -703,11 +731,12 @@ export function placedPieces(
     .flatMap((box) => {
       const row = typeof box.key === 'number' ? layers[box.key] : box.key;
       const piece = row ? pieces.get(currentGarment(choice, suggestion, row) ?? '') : undefined;
-      if (!piece) return [];
+      if (!row || !piece) return [];
       const onePiece = piece.slot === 'onePiece';
       return [
         {
           piece,
+          row,
           left: box.left * scale,
           top: box.top * scale,
           width: (box.right - box.left) * scale,
@@ -716,6 +745,55 @@ export function placedPieces(
         },
       ];
     });
+}
+
+/**
+ * What a row shows, faded in after its piece flew to a tab: a new `arrival`
+ * remounts it with the fade. Mounted later (a swipe, another look of the
+ * row), it shows as is.
+ */
+function Arrival({
+  arrival,
+  style,
+  children,
+}: {
+  arrival: RowArrival | undefined;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <ArrivalFade key={arrival?.key ?? 0} arrival={arrival} style={style}>
+      {children}
+    </ArrivalFade>
+  );
+}
+
+function ArrivalFade({
+  arrival,
+  style,
+  children,
+}: {
+  arrival: RowArrival | undefined;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const { delay, duration } = motion.dayFlight.next;
+  // Read once, at mount: only a mount during the flight fades in, after
+  // what is left of the delay; null: shown as is.
+  const [wait] = useState(() => {
+    if (arrival === undefined) return null;
+    const left = delay - (Date.now() - arrival.at);
+    return left > 0 ? left : null;
+  });
+  return (
+    <Animated.View
+      style={style}
+      entering={wait === null ? undefined : FadeIn.delay(wait).duration(duration)}
+      pointerEvents="box-none"
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 /** The rows drawn as carousels: shown, with a piece or the others' tile. */

@@ -30,6 +30,7 @@ import { ConfirmOutfitButton } from './ConfirmOutfitButton';
 import { StillNeeded } from './StillNeeded';
 import { formatShortDate } from './formatHeader';
 import { joinList } from './joinList';
+import type { RowSlot } from '../../domain/engine';
 import type { SortChoices } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
 import { lockedLayers, rowsIn, sortRowStatuses, withoutOthers } from './outfitChoice';
@@ -42,6 +43,7 @@ import {
   OUTFIT_WIDTH,
   type PlacedPiece,
   placedPieces,
+  type RowArrival,
   TodayOutfit,
 } from './TodayOutfit';
 import { tabOfStatus } from './fanStatuses';
@@ -126,6 +128,8 @@ export function TodayScreen() {
     null,
   );
   const dayFlights = useRef(0);
+  // Per row, the last flight that left it: what it shows next fades in.
+  const [arrivals, setArrivals] = useState<Partial<Record<RowSlot, RowArrival>>>({});
   const tomorrow = useTomorrow(today, ended);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(
@@ -280,6 +284,13 @@ export function TodayScreen() {
     if (reducedMotion || !placed) return;
     dayFlights.current += 1;
     const key = dayFlights.current;
+    // A one-piece leaves the top and the bottom rows to fill.
+    const arrival = { key, at: Date.now() };
+    setArrivals((current) => ({
+      ...current,
+      [placed.row]: arrival,
+      ...(placed.piece.slot === 'onePiece' ? { bottom: arrival } : {}),
+    }));
     setDayFlight({ key, flights: [flightTo(placed, result.tab, null, 0)] });
     timers.current.push(
       setTimeout(
@@ -388,6 +399,7 @@ export function TodayScreen() {
                 : undefined
             }
             fan={dayFan.on ? { menuFor: dayFan.menuFor, onSelect: selectDayStatus } : undefined}
+            arrivals={arrivals}
           />
         </Animated.View>
       ) : null}
@@ -447,7 +459,7 @@ export function TodayScreen() {
             underline={refusals}
           />
         ) : null}
-        {!inSort && today.twoStatements ? (
+        {!inSort && today.statementPieces > 1 ? (
           <Animated.View
             entering={FadeIn.duration(motion.carousel.crossFade.duration)}
             exiting={FadeOut.duration(motion.carousel.crossFade.duration)}
@@ -456,7 +468,7 @@ export function TodayScreen() {
           >
             <Icon name="statementPiece" size={INDICATOR_ICON} color={colors.inkSecondary} />
             <Text style={[styles.indicatorText, { color: colors.inkSecondary }]}>
-              {t('today.twoStatements')}
+              {t('today.statementPieces', { count: today.statementPieces })}
             </Text>
           </Animated.View>
         ) : null}

@@ -5,7 +5,7 @@ import { resolveDayContext } from './context';
 import { isAvailable, isWithinWearLimit } from './eligibility';
 import { suggestedLayers } from './layers';
 import { rotationScore } from './rotation';
-import { coordinatedStart, statementConflict, suggest } from './suggest';
+import { coordinatedStart, statementConflict, statementCount, suggest } from './suggest';
 import type { EngineGarment, SuggestInput } from './types';
 import { matchUsages } from './usageFilter';
 
@@ -471,6 +471,15 @@ describe('statementConflict', () => {
     ]);
     expect(statementConflict({ top: 'a', bottom: 'c' }, byId)).toBe(false);
     expect(statementConflict({ top: 'a', bottom: 'b' }, byId)).toBe(true);
+  });
+
+  it('counts every statement piece, three included', () => {
+    const byId = new Map([
+      ['a', { statementPiece: true }],
+      ['b', { statementPiece: true }],
+      ['d', { statementPiece: true }],
+    ]);
+    expect(statementCount({ top: 'a', bottom: 'b', shoes: 'd' }, byId)).toBe(3);
   });
 });
 

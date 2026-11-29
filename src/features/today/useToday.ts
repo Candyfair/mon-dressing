@@ -20,7 +20,7 @@ import {
   type EngineGarment,
   isAvailable,
   type OutfitSelection,
-  statementConflict,
+  statementCount,
   suggestDay,
 } from '../../domain/engine';
 import type { StatusAction } from '../../domain/statusMenu';
@@ -460,7 +460,8 @@ export function useToday() {
     layers: isFrozen
       ? lockedLayers(choice)
       : layerStatuses(choice, shown, garments, (garment) => isAvailable(garment, settings)),
-    twoStatements: statementConflict(outfit, pieces),
+    // The discreet indicator shows from two (SPEC §4.5).
+    statementPieces: statementCount(outfit, pieces),
     devStage: devGuided.stage,
     setDevStage,
   };
