@@ -11,9 +11,10 @@ import { deleteGarmentPhotos } from '../add/photos/photoStore';
 /**
  * Which piece's sheet is open on the Wardrobe, and its deletion (design spec
  * 08): the sheet closes, a popup asks, « Supprimer » deletes the piece for
- * good. Closing gives the focus back to the piece on the Wardrobe.
+ * good. Closing gives the focus back to the piece on the Wardrobe, deleting
+ * gives it to the piece that takes its place.
  */
-export function usePieceSheet(reload: () => void) {
+export function usePieceSheet(reload: () => void, shown: readonly WardrobeGarment[]) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<GarmentSheetData | null>(null);
@@ -53,6 +54,10 @@ export function usePieceSheet(reload: () => void) {
     confirmDelete: () => {
       if (!deleting) return;
       setDeleting(null);
+      // The piece that takes its place, as the carousel rests on it: the
+      // next one, or the one before for the last.
+      const at = shown.findIndex((piece) => piece.id === deleting.id);
+      const next = at >= 0 ? (shown[at + 1] ?? shown[at - 1]) : undefined;
       try {
         deleteGarment(db, deleting.id);
       } catch (error) {
@@ -66,6 +71,7 @@ export function usePieceSheet(reload: () => void) {
         // The piece is gone: a photo left behind is only wasted space.
         console.warn('Garment photos not deleted', error);
       }
+      returnFocusTo.current = next?.id ?? null;
       reload();
       AccessibilityInfo.announceForAccessibility(t('wardrobe.delete.done'));
     },
