@@ -36,8 +36,9 @@ function tintOf(colors: Colors, tint: StatusTint) {
 }
 
 export type ShelfAction =
-  // A pill: outlined at rest, filled with the count once pieces are selected.
-  | { kind: 'pill'; label: string; tone: 'select' | 'secondary' }
+  // A pill: outlined at rest, filled `select` with the count once pieces are
+  // selected, the same on every shelf (Candice, 29/11/2026).
+  | { kind: 'pill'; label: string }
   // « Déjà sec ? »: a link, on the selection or the whole shelf.
   | { kind: 'link'; label: string };
 
@@ -185,9 +186,6 @@ function ActionButton({
     );
   }
   const active = count > 0;
-  const ink = action.tone === 'select' ? colors.select : colors.secondary;
-  const restEdge = action.tone === 'select' ? colors.outlineEdge : colors.secondaryEdge;
-  const restInk = action.tone === 'select' ? colors.controlInk : colors.secondary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -196,11 +194,13 @@ function ActionButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.pill,
-        active ? { borderColor: ink, backgroundColor: ink } : { borderColor: restEdge },
+        active
+          ? { borderColor: colors.select, backgroundColor: colors.select }
+          : { borderColor: colors.outlineEdge },
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.pillText, { color: active ? colors.onSelect : restInk }]}>
+      <Text style={[styles.pillText, { color: active ? colors.onSelect : colors.controlInk }]}>
         {active ? t('laundry.actions.withCount', { action: action.label, count }) : action.label}
       </Text>
     </Pressable>
@@ -244,9 +244,13 @@ function ShelfPiece({
           accessible
           accessibilityRole="image"
           accessibilityLabel={t(`laundry.shelves.${badge}`)}
-          style={[styles.badge, { backgroundColor: badgeTint.bg }]}
+          // The tint is translucent: an opaque ground disc and ring under it
+          // keep the badge readable on a light piece in the dark theme.
+          style={[styles.badge, { backgroundColor: colors.ground, borderColor: colors.ground }]}
         >
-          <Icon name={badgeLook.icon} size={MARK_GLYPH} color={badgeTint.ink} />
+          <View style={[styles.badgeTint, { backgroundColor: badgeTint.bg }]}>
+            <Icon name={badgeLook.icon} size={MARK_GLYPH} color={badgeTint.ink} />
+          </View>
         </View>
       ) : null}
       {checked ? (
@@ -366,9 +370,10 @@ const styles = StyleSheet.create({
     width: MARK,
     height: MARK,
     borderRadius: MARK / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 2,
+    overflow: 'hidden',
   },
+  badgeTint: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   check: {
     position: 'absolute',
     right: 6,

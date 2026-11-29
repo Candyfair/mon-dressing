@@ -86,17 +86,19 @@ export function useLaundry() {
     return () => clearTimeout(timer);
   }, [dryAt, reload]);
 
+  // One shelf's selection at a time: selecting on a shelf clears the others
+  // (Candice, 29/11/2026).
   const toggle = (shelf: ShelfName, id: string) =>
     setSelection((current) => {
       const ids = new Set(current[shelf]);
       if (ids.has(id)) ids.delete(id);
       else ids.add(id);
-      return { ...current, [shelf]: ids };
+      return { ...NOTHING_SELECTED, [shelf]: ids };
     });
 
   const toggleAll = (shelf: ShelfName) =>
     setSelection((current) => ({
-      ...current,
+      ...NOTHING_SELECTED,
       [shelf]: isAllSelected(shelf, shelves.pieces[shelf], current[shelf])
         ? new Set<string>()
         : new Set(selectableByAll(shelf, shelves.pieces[shelf])),
@@ -115,7 +117,7 @@ export function useLaundry() {
       command: SHELF_COMMANDS[shelf],
     }));
     applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
-    setSelection((current) => ({ ...current, [shelf]: new Set<string>() }));
+    setSelection(NOTHING_SELECTED);
     reload();
   };
 

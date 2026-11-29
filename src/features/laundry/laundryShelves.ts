@@ -30,7 +30,7 @@ export function laundryShelves(
   for (const garment of garments) {
     const shelf = shelfOf(garment);
     if (shelf !== null) pieces[shelf].push(garment);
-    if (garment.toIron) pieces.ironing.push(garment);
+    if (isIronable(garment)) pieces.ironing.push(garment);
     if (shelf !== null || garment.toIron) total += 1;
   }
   const firstDrying = pieces.drying[0];
@@ -42,6 +42,27 @@ export function laundryShelves(
         ? null
         : new Date(firstDrying.locationSince.getTime() + dryingDelayHours * HOUR_MS),
   };
+}
+
+/**
+ * To iron and ready for the iron: a wet piece (dirty or drying) waits for
+ * the drying rack before joining « À repasser » (Candice, 29/11/2026).
+ */
+function isIronable(garment: LaundryGarment): boolean {
+  if (!garment.toIron) return false;
+  switch (garment.location) {
+    case 'dirty':
+    case 'drying':
+      return false;
+    case 'onDryingRack':
+    case 'stored':
+    case 'airing':
+      return true;
+    default: {
+      const unreachable: never = garment.location;
+      return unreachable;
+    }
+  }
 }
 
 function shelfOf(garment: LaundryGarment): ShelfName | null {

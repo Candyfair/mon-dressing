@@ -324,7 +324,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 
 ### §9.4 Laundry — `design/specs/06`
 - Shelves: Au sale ("Lessive faite"), À sécher ("Déjà sec ?", subtitle "Sec demain vers 9 h"), Sur l'étendoir ("Linge rangé"), À repasser ("Repassé").
-- Tap selects (check mark); "Tout" pill selects the whole section; actions are outlined at rest, filled with the count when there is a selection ("Lessive faite · 2"). Selection is per section and cleared after the action.
+- Tap selects (check mark); "Tout" pill selects the whole section; actions are outlined at rest, filled with the count when there is a selection ("Lessive faite · 2"). One section is selected at a time (selecting on a shelf clears the others) and the selection is cleared after the action. A wet piece to iron (dirty or drying) joins À repasser only once on the drying rack.
 - À repasser is a shelf like the others: no ironing carousel (Candice, 29/11).
 
 ### §9.5 Wardrobe — `design/specs/05`, `08`
@@ -550,6 +550,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-28 | An aired piece is available from the morning after it was set | Available at once, with the balcony badge | Aired, a piece is put away on the balcony; the day fan's Aérer must not take it out of the outfit (Candice, 28/11) |
 | 2026-11-28 | Empty row: closest pieces by the weather alone, behind « Voir les autres ? » | Every row offers its other pieces (left out by the weather, the activity or the occasion, with the reason) behind a « Voir les N autres » tile in its loop, or in place of the silhouette; layers too; « Ajouter un haut / une veste » | A garment wrongly tagged when added disappeared from Today without a word (Candice) |
 | 2026-11-29 | Ironing carousel to design before S8 (open); « Repassé » only clears the flag | No ironing carousel: « À repasser » is a shelf like the others; « Repassé » on a piece on the drying rack also puts it away | Candice's decision: an ironed piece is hung at once |
+| 2026-11-29 | Laundry selection per section; « Linge rangé » and « Repassé » in `secondary`; every piece to iron on À repasser | One section selected at a time; every shelf action filled `select`; a dirty or drying piece stays off À repasser until dry | Candice's review on the A06: shelf actions are the same kind of action, and a wet piece cannot be ironed |
 
 ---
 
