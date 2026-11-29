@@ -1,9 +1,9 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { motion } from '../../ui/motion';
-import { seededRandom } from '../../ui/seededRandom';
-import { useTheme } from '../../ui/theme';
+import { motion } from './motion';
+import { seededRandom } from './seededRandom';
+import { useTheme } from './theme';
 
 // The dots of the burst: directions, speeds and sizes drawn once from a fixed
 // seed, so the burst looks the same every time.

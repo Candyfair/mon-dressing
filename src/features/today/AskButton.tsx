@@ -8,7 +8,7 @@ import { useTheme } from '../../ui/theme';
 import { fontFamilies, size } from '../../ui/tokens';
 import { AskLabel, AskMeasure, useConfirmAsk } from './ConfirmAsk';
 import { useDash, useImpact } from './sortButtonMotion';
-import { ValidationBurst } from './ValidationBurst';
+import { ValidationBurst } from '../../ui/ValidationBurst';
 
 const ICON = 26;
 

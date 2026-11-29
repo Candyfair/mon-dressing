@@ -12,7 +12,7 @@ import { type Theme, useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { motion } from '../../ui/motion';
 import { photoUri } from '../add/photos/photoStore';
-import { ValidationBurst } from '../today/ValidationBurst';
+import { ValidationBurst } from '../../ui/ValidationBurst';
 import type { ShelfName } from './laundryShelves';
 
 type Colors = Theme['colors'];

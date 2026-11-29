@@ -3,7 +3,7 @@
 import type { LifecycleOperation } from '../../db/repositories/garmentLifecycle';
 import type { LaundryGarment } from '../../db/repositories/laundry';
 import type { LifecycleCommand } from '../../domain/lifecycle';
-import { daysBetween, isoWeekday, localDate, localTime } from '../../domain/time';
+import { daysBetween, type IsoWeekday, isoWeekday, localDate, localTime } from '../../domain/time';
 
 export const SHELVES = ['dirty', 'drying', 'onDryingRack', 'ironing'] as const;
 export type ShelfName = (typeof SHELVES)[number];
@@ -165,8 +165,8 @@ export function hasWashing(pieces: Shelves['pieces']): boolean {
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 
 export interface DryTime {
-  // Today, tomorrow, or a later weekday (ISO, 1 = Monday).
-  day: 'today' | 'tomorrow' | number;
+  // Today, tomorrow, or a later weekday.
+  day: 'today' | 'tomorrow' | IsoWeekday;
   part: DayPart;
 }
 

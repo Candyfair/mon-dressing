@@ -34,7 +34,7 @@ const PIECES = (() => {
       width,
       height: round ? 8 : 12 + random() * 5,
       round,
-      colour: index % 4,
+      colour: (index % 4) as 0 | 1 | 2 | 3,
     };
   });
 })();
@@ -63,7 +63,7 @@ function Shower({ top, play }: { top: number; play: number | null }) {
     colors.celebration2,
     colors.celebration3,
     colors.celebration4,
-  ];
+  ] as const;
   // 0 → 1, linear: the time of the shower; 1 at rest (faded out).
   const progress = useSharedValue(1);
   useEffect(() => {
@@ -104,7 +104,7 @@ function Confetto({
   piece: Piece;
   origin: { x: number; y: number };
   scale: number;
-  colour: string | undefined;
+  colour: string;
   progress: SharedValue<number>;
 }) {
   const style = useAnimatedStyle(() => {

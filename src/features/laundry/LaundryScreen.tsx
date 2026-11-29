@@ -5,13 +5,12 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { LaundryGarment } from '../../db/repositories/laundry';
+import type { IsoWeekday } from '../../domain/time';
 import { tabBarBottom } from '../../ui/TabBar';
 import { useTheme } from '../../ui/theme';
 import { motion } from '../../ui/motion';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
-import { WeatherBackground } from '../../ui/WeatherBackground';
 import frogWelcome from '../../../assets/mascot/frog-welcome.png';
-import { useDayWeather } from '../today/useDayWeather';
 import { ConfettiShower } from './ConfettiShower';
 import { EverythingAwayLink } from './EverythingAwayLink';
 import { LaundryShelf, type ShelfAction } from './LaundryShelf';
@@ -29,22 +28,23 @@ const NONE: readonly string[] = [];
 
 const { after } = motion.laundry;
 
-const WEEKDAYS = [
-  'laundry.weekdays.1',
-  'laundry.weekdays.2',
-  'laundry.weekdays.3',
-  'laundry.weekdays.4',
-  'laundry.weekdays.5',
-  'laundry.weekdays.6',
-  'laundry.weekdays.7',
-] as const;
+const WEEKDAYS = {
+  1: 'laundry.weekdays.1',
+  2: 'laundry.weekdays.2',
+  3: 'laundry.weekdays.3',
+  4: 'laundry.weekdays.4',
+  5: 'laundry.weekdays.5',
+  6: 'laundry.weekdays.6',
+  7: 'laundry.weekdays.7',
+} as const satisfies Record<IsoWeekday, string>;
 
 /**
  * The Laundry tab (SPEC §9.4, design spec 06): the four shelves in the order
  * of the cycle. An empty shelf says so while another one has pieces; an
  * empty Laundry says that everything is clean and put away, as the end of
  * the evening sort, with the frog. Everything put away at once, or the
- * Laundry emptied: a shower of confetti while what is left fades in.
+ * Laundry emptied: a shower of confetti while what is left fades in. The
+ * day's background is the tab layout's, under every tab.
  */
 export function LaundryScreen() {
   const { t } = useTranslation();
@@ -61,8 +61,6 @@ export function LaundryScreen() {
     act,
     putEverythingAway,
   } = useLaundry();
-  // The day's weather tints the background, as on Today.
-  const { weather } = useDayWeather();
   const { pieces } = shelves;
 
   const labelOf = (piece: LaundryGarment) => piece.name ?? t(`subtypes.${piece.subtype}`);
@@ -78,7 +76,7 @@ export function LaundryScreen() {
             : dry.day === 'tomorrow'
               ? t(`laundry.dryAt.tomorrow.${dry.part}`)
               : t('laundry.dryAt.later', {
-                  weekday: t(WEEKDAYS[dry.day - 1] ?? WEEKDAYS[0]),
+                  weekday: t(WEEKDAYS[dry.day]),
                   part: t(`laundry.dryAt.parts.${dry.part}`),
                 });
         return { icon: 'clock' as const, text };
@@ -131,7 +129,6 @@ export function LaundryScreen() {
 
   return (
     <View style={styles.screen}>
-      <WeatherBackground ambience={weather.ambience} />
       <View style={[styles.header, { marginTop: insets.top + spacing.space6 }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
           {t('laundry.title')}
