@@ -14,7 +14,7 @@ export {
 } from './planDay';
 export { ROTATION_PRESETS } from './rotation';
 export type { FilterGroup } from './usageFilter';
-export { coordinatedStart, statementConflict, suggest } from './suggest';
+export { coordinatedStart, statementConflict, statementCount, suggest } from './suggest';
 export {
   ROW_SLOTS,
   rowOf,

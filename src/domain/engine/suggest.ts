@@ -104,13 +104,21 @@ export function suggest(input: SuggestInput): Suggestion {
   return { rows, others, proposedRows, outfit, coordinationBroken };
 }
 
+/** How many statement pieces an outfit holds. */
+export function statementCount(
+  outfit: OutfitSelection,
+  garmentsById: ReadonlyMap<string, Pick<EngineGarment, 'statementPiece'>>,
+): number {
+  const ids = Object.values(outfit);
+  return ids.filter((id) => garmentsById.get(id)?.statementPiece === true).length;
+}
+
 /** More than one statement piece in an outfit: the discreet indicator (SPEC §4.5). */
 export function statementConflict(
   outfit: OutfitSelection,
   garmentsById: ReadonlyMap<string, Pick<EngineGarment, 'statementPiece'>>,
 ): boolean {
-  const ids = Object.values(outfit);
-  return ids.filter((id) => garmentsById.get(id)?.statementPiece === true).length > 1;
+  return statementCount(outfit, garmentsById) > 1;
 }
 
 /**

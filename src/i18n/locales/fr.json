@@ -211,7 +211,8 @@
       "title": "TENUE DU JOUR",
       "validated": "VALIDÉE"
     },
-    "twoStatements": "2 pièces fortes dans la tenue",
+    "statementPieces_one": "{{count}} pièce forte dans la tenue",
+    "statementPieces_other": "{{count}} pièces fortes dans la tenue",
     "inLaundry": {
       "top": "Tous vos hauts sont à laver ?",
       "bottom": "Tous vos bas sont à laver ?",
