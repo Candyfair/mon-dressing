@@ -8,22 +8,20 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import type { LaundryGarment } from '../../db/repositories/laundry';
 import { splitAlpha } from '../../ui/color';
 import { Icon, type IconName } from '../../ui/Icon';
-import { type Theme, useTheme } from '../../ui/theme';
+import { StatusIcon, type StatusKind } from '../../ui/StatusIcon';
+import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { motion } from '../../ui/motion';
 import { photoUri } from '../add/photos/photoStore';
 import { ValidationBurst } from '../../ui/ValidationBurst';
 import type { ShelfName } from './laundryShelves';
 
-type Colors = Theme['colors'];
-type StatusTint = 'Sale' | 'Secher' | 'Etendoir' | 'Repasser';
-
-// Each shelf's StatusIcon (design-system StatusIcon).
-const SHELF_LOOKS: Record<ShelfName, { icon: IconName; tint: StatusTint }> = {
-  dirty: { icon: 'washingMachine', tint: 'Sale' },
-  drying: { icon: 'toDry', tint: 'Secher' },
-  onDryingRack: { icon: 'dryingRack', tint: 'Etendoir' },
-  ironing: { icon: 'ironSteam', tint: 'Repasser' },
+// Each shelf's StatusIcon.
+const SHELF_STATUS: Record<ShelfName, StatusKind> = {
+  dirty: 'dirty',
+  drying: 'drying',
+  onDryingRack: 'onDryingRack',
+  ironing: 'toIron',
 };
 
 // Sizes from the Laundry mockups (design/mockups/06-linge).
@@ -34,10 +32,6 @@ const PIECE = size.garmentShelf;
 const MARK = 24;
 const MARK_GLYPH = 13;
 const ACTION_HEIGHT = 36;
-
-function tintOf(colors: Colors, tint: StatusTint) {
-  return { ink: colors[`status${tint}`], bg: colors[`status${tint}Bg`] };
-}
 
 export type ShelfAction =
   // A pill: outlined at rest, filled `select` with the count once pieces are
@@ -90,8 +84,6 @@ export function LaundryShelf({
 }: LaundryShelfProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const look = SHELF_LOOKS[shelf];
-  const tint = tintOf(colors, look.tint);
   return (
     <View
       accessibilityRole="summary"
@@ -99,9 +91,7 @@ export function LaundryShelf({
       style={styles.shelf}
     >
       <View style={styles.header}>
-        <View style={[styles.headerIcon, { backgroundColor: tint.bg }]}>
-          <Icon name={look.icon} size={HEADER_GLYPH} color={tint.ink} />
-        </View>
+        <StatusIcon status={SHELF_STATUS[shelf]} size={HEADER_ICON} glyph={HEADER_GLYPH} />
         <View style={styles.titles}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
             {title}{' '}
@@ -242,8 +232,6 @@ function ShelfPiece({
     burst.set(withTiming(1, { duration: motion.validation.burst.duration }));
   }, [leaving, fade, burst]);
   const fading = useAnimatedStyle(() => ({ opacity: fade.get() }));
-  const badgeLook = badge !== null ? SHELF_LOOKS[badge] : null;
-  const badgeTint = badgeLook !== null ? tintOf(colors, badgeLook.tint) : null;
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -261,19 +249,15 @@ function ShelfPiece({
           accessible={false}
         />
         <ContactShadow color={colors.contactShadow} />
-        {badge !== null && badgeLook !== null && badgeTint !== null ? (
-          <View
-            accessible
-            accessibilityRole="image"
+        {badge !== null ? (
+          <StatusIcon
+            status={SHELF_STATUS[badge]}
+            size={MARK}
+            glyph={MARK_GLYPH}
+            onPhoto
             accessibilityLabel={t(`laundry.shelves.${badge}`)}
-            // The tint is translucent: an opaque ground disc and ring under it
-            // keep the badge readable on a light piece in the dark theme.
-            style={[styles.badge, { backgroundColor: colors.ground, borderColor: colors.ground }]}
-          >
-            <View style={[styles.badgeTint, { backgroundColor: badgeTint.bg }]}>
-              <Icon name={badgeLook.icon} size={MARK_GLYPH} color={badgeTint.ink} />
-            </View>
-          </View>
+            style={styles.badge}
+          />
         ) : null}
         {checked ? (
           <View
@@ -321,13 +305,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: spacing.space16,
     minHeight: size.sizeTap,
-  },
-  headerIcon: {
-    width: HEADER_ICON,
-    height: HEADER_ICON,
-    borderRadius: HEADER_ICON / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   titles: { flex: 1, minWidth: 0 },
   title: { fontFamily: fontFamilies.display, fontWeight: '600', fontSize: 17 },
@@ -390,17 +367,7 @@ const styles = StyleSheet.create({
   burst: { position: 'absolute', left: PIECE / 2, top: PIECE / 2 },
   photo: { width: PIECE, height: PIECE },
   contactShadow: { marginTop: -6 },
-  badge: {
-    position: 'absolute',
-    right: 4,
-    top: 2,
-    width: MARK,
-    height: MARK,
-    borderRadius: MARK / 2,
-    borderWidth: 2,
-    overflow: 'hidden',
-  },
-  badgeTint: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', right: 4, top: 2 },
   check: {
     position: 'absolute',
     right: 6,
