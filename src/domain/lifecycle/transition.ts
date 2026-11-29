@@ -161,7 +161,14 @@ function targetOf(garment: LifecycleGarment, command: LifecycleCommand): Target 
     case 'putAway':
       return moveFrom('onDryingRack', 'stored');
     case 'ironed':
-      return garment.toIron ? { ...unchanged, toIron: false } : null;
+      // An ironed piece is hung at once: off the drying rack, into the
+      // wardrobe (Candice, 29/11/2026). Elsewhere only the flag changes.
+      if (!garment.toIron) return null;
+      return {
+        ...unchanged,
+        location: garment.location === 'onDryingRack' ? 'stored' : garment.location,
+        toIron: false,
+      };
     case 'setStatus':
       return command.status === 'toIron'
         ? { ...unchanged, toIron: true }

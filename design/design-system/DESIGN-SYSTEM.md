@@ -185,4 +185,4 @@ React Native / Expo, Reanimated 4, expo-image. Le verre utilise expo-blur avec u
 
 ## Pas encore couvert
 
-Carrousel de repassage, personnage météo final, durées d’animation (à régler sur le prototype Expo).
+Personnage météo final, durées d’animation (à régler sur le prototype Expo).

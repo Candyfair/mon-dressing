@@ -54,5 +54,4 @@ Ce guide est dans `design/` : tous les chemins ci-dessous sont relatifs à ce do
 
 - Politique de confidentialité (rédigée avant publication).
 - Illustrations finales du personnage météo.
-- Carrousel de repassage.
 - Durées d’animation (à régler sur le prototype).
