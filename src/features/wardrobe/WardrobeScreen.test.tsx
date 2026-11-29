@@ -131,6 +131,25 @@ describe('WardrobeScreen', () => {
     expect(screen.getByLabelText('Hauts, pièce 1 sur 3')).toBeOnTheScreen();
   });
 
+  it('shows the pieces as a grid, and back as a carousel', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Afficher en grille' }));
+    expect(
+      screen.getByLabelText('T-shirt rayé, favori, sur le balcon, pièce forte'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Chemise blanche, au sale')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Débardeur noir')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Hauts, pièce 1 sur 3')).not.toBeOnTheScreen();
+
+    await fireEvent(screen.getByLabelText('Débardeur noir'), 'accessibilityAction', {
+      nativeEvent: { actionName: 'favorite' },
+    });
+    expect(setFavorite).toHaveBeenCalledWith({}, 'Débardeur noir', true, expect.anything());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Afficher en carrousel' }));
+    expect(screen.getByLabelText('Hauts, pièce 1 sur 3')).toBeOnTheScreen();
+  });
+
   it('offers the statuses fan as accessibility actions, without advice', async () => {
     await renderScreen();
     const carousel = screen.getByLabelText(/^T-shirt rayé/);
