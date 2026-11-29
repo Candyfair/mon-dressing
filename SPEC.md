@@ -332,7 +332,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 - Header: "Dressing", "+" (burst add), category pills (Hauts, Bas, Robes, Pulls et gilets, Vestes et manteaux, Chaussures), filters (Disponibles, Favoris, Sport — the pieces tagged « Sport » only; toggles that add up), grid toggle. Header keeps room for a future wardrobe selector.
 - **Shelf carousel** (default): centre piece 270 pt on a common floor line, neighbours 150 pt faded, **no 3D rotation**, loops. Under the piece: "Pièce forte" badge, wear count, active statuses, position ("12 / 38"); no name. Reduced motion: flat.
 - Optional grid view: two glass tiles per row, statuses as mini-badges.
-- Tap → **garment sheet**: auto-saved, type ("Changer de type"), wear count and availability, cutout / original photo, toggles, usages by group, "Supprimer la pièce" (centred confirmation popup, plum, never red). Laundry statuses are not changed from the sheet.
+- Tap → **garment sheet**: auto-saved, type ("Changer de type": every type, the slot follows; a piece in the laundry or to iron cannot become shoes), wear count and availability, cutout / original photo (the choice holds on every screen), toggles, usages by group, "Supprimer la pièce" (centred confirmation popup, plum, never red; the piece, its history and its photos are deleted for good). Laundry statuses are not changed from the sheet.
 - Long press → status menu (§9.1), without advice, as Today's day fan: the active status is highlighted and releasing on it removes it.
 - Empty states: empty category, filter without result (where the pieces are, "Voir tous les hauts", "Trier le linge").
 - The carousel is **one shared component**, reused in the Today layer sheet.
@@ -555,6 +555,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-29 | Laundry emptied shelf by shelf | « Tout est lavé et rangé » empties the washing at once, after asking in place; confetti on putting away | After a long absence, everything washed meanwhile (Candice) |
 | 2026-11-29 | Wardrobe fan: the advised option in the mustard ring (« Au sale, conseillé », design S3); filter « Sport » not defined | No advice, as Today's day fan: the active status is highlighted; « Sport » shows the pieces tagged « Sport » only | One grammar for the statuses fan outside the evening sort; the filter finds the sports kit (Candice, S8) |
 | 2026-11-29 | Wardrobe pill « Pulls et manteaux » for both layers; the fan opens after 100 ms everywhere | « Pulls et gilets » (`midLayer`) and « Vestes et manteaux » (`outerLayer`); on the Wardrobe the fan opens after 400 ms | One pill mixed too many pieces; a slow swipe of the carousel or scroll of the grid opened the fan (Candice's review on the A06) |
+| 2026-11-29 | Garment sheet: type change and deletion not specified | « Changer de type » offers every type, the slot follows (a piece in the laundry or to iron cannot become shoes); « Supprimer » deletes the piece, its history and its photos for good, past outfits keep the slot without it | A misclassified piece must be fixable; no archive to manage (Candice, S8) |
 
 ---
 
