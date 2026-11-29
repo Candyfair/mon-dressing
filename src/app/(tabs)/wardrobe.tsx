@@ -1,6 +1,5 @@
-// Wardrobe: empty until it is built.
-import { PlaceholderTab } from '../../features/tabs/PlaceholderTab';
+import { WardrobeScreen } from '../../features/wardrobe/WardrobeScreen';
 
 export default function WardrobeRoute() {
-  return <PlaceholderTab tab="wardrobe" />;
+  return <WardrobeScreen />;
 }

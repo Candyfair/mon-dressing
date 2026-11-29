@@ -43,6 +43,9 @@ interface LoopingCarouselProps<T> {
   neighbourOpacity?: number;
   // Neighbour size relative to the current piece.
   neighbourScale?: number;
+  // Neighbours shrink towards the bottom of the row: pieces stand on a common
+  // floor line (the Wardrobe's shelf). Centred otherwise.
+  onFloor?: boolean;
   // Fades a piece as it leaves the centre (two-column lane, no hard cut).
   edgeFade?: boolean;
   // Unwrapped position of the carousel, for what follows the swipe elsewhere
@@ -82,6 +85,7 @@ export function LoopingCarousel<T>({
   height,
   neighbourOpacity = 0,
   neighbourScale = 1,
+  onFloor = false,
   edgeFade = false,
   position: sharedPosition,
   onSwipeActiveChange,
@@ -308,6 +312,7 @@ export function LoopingCarousel<T>({
               step={step}
               neighbourOpacity={neighbourOpacity}
               neighbourScale={neighbourScale}
+              onFloor={onFloor}
               edgeFade={edgeFade}
             >
               {renderItem(item)}
@@ -327,6 +332,7 @@ interface CarouselSlotProps {
   step: number;
   neighbourOpacity: number;
   neighbourScale: number;
+  onFloor: boolean;
   edgeFade: boolean;
   children: ReactNode;
 }
@@ -339,6 +345,7 @@ function CarouselSlot({
   step,
   neighbourOpacity,
   neighbourScale,
+  onFloor,
   edgeFade,
   children,
 }: CarouselSlotProps) {
@@ -362,7 +369,7 @@ function CarouselSlot({
 
   return (
     <Animated.View
-      style={[styles.slot, animated]}
+      style={[styles.slot, onFloor && styles.onFloor, animated]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       pointerEvents="none"
@@ -383,4 +390,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  onFloor: { justifyContent: 'flex-end', transformOrigin: 'bottom' },
 });

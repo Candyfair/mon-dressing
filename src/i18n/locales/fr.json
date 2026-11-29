@@ -321,6 +321,110 @@
       "7": "dimanche"
     }
   },
+  "wardrobe": {
+    "title": "Dressing",
+    "add": "Ajouter des vêtements",
+    "categoriesLabel": "Emplacements",
+    "categories": {
+      "tops": "Hauts",
+      "bottoms": "Bas",
+      "dresses": "Robes",
+      "layers": "Pulls et manteaux",
+      "shoes": "Chaussures"
+    },
+    "filtersLabel": "Filtres",
+    "filters": {
+      "available": "Disponibles",
+      "favorites": "Favoris",
+      "sport": "Sport"
+    },
+    "showGrid": "Afficher en grille",
+    "showCarousel": "Afficher en carrousel",
+    "statementPiece": "Pièce forte",
+    "worn_one": "Porté {{count}} fois",
+    "worn_other": "Porté {{count}} fois",
+    "position": "{{index}} / {{count}}",
+    "positionLabel": "Pièce {{index}} sur {{count}}",
+    "region": "{{category}}, pièce {{index}} sur {{count}}",
+    "statuses": "Statuts",
+    "statusNames": {
+      "favorite": "Favori",
+      "airing": "Sur le balcon",
+      "dirty": "Au sale",
+      "drying": "À sécher",
+      "onDryingRack": "Sur l’étendoir",
+      "toIron": "À repasser"
+    },
+    "details": {
+      "statementPiece": "pièce forte",
+      "worn_one": "porté {{count}} fois",
+      "worn_other": "porté {{count}} fois"
+    },
+    "pieceLabel": "{{details}}. Appui long pour changer les statuts",
+    "and": "et",
+    "or": "ou",
+    "away": {
+      "dirty": "au sale",
+      "drying": "à sécher",
+      "onDryingRack": "sur l’étendoir",
+      "toIron": "à repasser"
+    },
+    "awayWords": {
+      "dirty": "à laver",
+      "drying": "à sécher",
+      "onDryingRack": "sur l’étendoir",
+      "toIron": "à repasser"
+    },
+    "sortLaundry": "Trier le linge",
+    "emptyHint": "Photographiez-les à la suite : quelques secondes par pièce.",
+    "empty": {
+      "tops": {
+        "title": "Aucun haut pour l’instant",
+        "add": "Ajouter des hauts",
+        "none": "Aucun haut disponible",
+        "noMatch": "Aucun haut avec ces filtres",
+        "seeAll": "Voir tous les hauts",
+        "allAway": "Tous vos hauts sont {{list}}.",
+        "where": "Où sont les hauts"
+      },
+      "bottoms": {
+        "title": "Aucun bas pour l’instant",
+        "add": "Ajouter des bas",
+        "none": "Aucun bas disponible",
+        "noMatch": "Aucun bas avec ces filtres",
+        "seeAll": "Voir tous les bas",
+        "allAway": "Tous vos bas sont {{list}}.",
+        "where": "Où sont les bas"
+      },
+      "dresses": {
+        "title": "Aucune robe pour l’instant",
+        "add": "Ajouter des robes",
+        "none": "Aucune robe disponible",
+        "noMatch": "Aucune robe avec ces filtres",
+        "seeAll": "Voir toutes les robes",
+        "allAway": "Toutes vos robes sont {{list}}.",
+        "where": "Où sont les robes"
+      },
+      "layers": {
+        "title": "Aucun pull ni manteau pour l’instant",
+        "add": "Ajouter des pulls et manteaux",
+        "none": "Aucun pull ni manteau disponible",
+        "noMatch": "Aucun pull ni manteau avec ces filtres",
+        "seeAll": "Voir tous les pulls et manteaux",
+        "allAway": "Tous vos pulls et manteaux sont {{list}}.",
+        "where": "Où sont les pulls et manteaux"
+      },
+      "shoes": {
+        "title": "Aucune chaussure pour l’instant",
+        "add": "Ajouter des chaussures",
+        "none": "Aucune chaussure disponible",
+        "noMatch": "Aucune chaussure avec ces filtres",
+        "seeAll": "Voir toutes les chaussures",
+        "allAway": "Toutes vos chaussures sont {{list}}.",
+        "where": "Où sont les chaussures"
+      }
+    }
+  },
   "add": {
     "title": "Ajout en rafale",
     "done": "Terminer",
@@ -524,7 +628,6 @@
       "glassBlur": "Verre : flou",
       "glassTint": "Verre : teinte sans flou"
     },
-    "open": "Écrans de dev",
     "today": {
       "add": "+ Pièce",
       "theme": "Thème",
