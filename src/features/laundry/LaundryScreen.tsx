@@ -43,8 +43,8 @@ const WEEKDAYS = [
  * The Laundry tab (SPEC §9.4, design spec 06): the four shelves in the order
  * of the cycle. An empty shelf says so while another one has pieces; an
  * empty Laundry says that everything is clean and put away, as the end of
- * the evening sort, with the frog. Everything put away at once: a shower
- * of confetti while what is left fades in.
+ * the evening sort, with the frog. Everything put away at once, or the
+ * Laundry emptied: a shower of confetti while what is left fades in.
  */
 export function LaundryScreen() {
   const { t } = useTranslation();
@@ -142,7 +142,7 @@ export function LaundryScreen() {
           </Text>
         ) : null}
       </View>
-      {/* A new key after « Tout ranger ? »: the shelves go, what is left fades in. */}
+      {/* A new key on each celebration: the shelves go, what is left fades in. */}
       <Animated.View
         key={`body-${celebration ?? 0}`}
         style={styles.body}
@@ -207,12 +207,7 @@ export function LaundryScreen() {
           </ScrollView>
         )}
       </Animated.View>
-      {celebration === null ? null : (
-        <ConfettiShower
-          key={`shower-${celebration}`}
-          top={insets.top + spacing.space6 + size.sizeTap}
-        />
-      )}
+      <ConfettiShower play={celebration} top={insets.top + spacing.space6 + size.sizeTap} />
     </View>
   );
 }

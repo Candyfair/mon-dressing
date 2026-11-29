@@ -71,19 +71,25 @@ export function useLaundry() {
   // Pieces put away, shown a moment longer while they leave with confetti.
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const leavingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // « Tout ranger ? » confirmed: a new key starts the confetti shower and the
-  // fade of what is left. Null until then, and with reduced motion.
+  // A new number starts the confetti shower and the fade of what is left:
+  // « Tout ranger ? » confirmed, or the Laundry emptied by its actions
+  // (Candice, 29/11/2026). Null until then, and with reduced motion.
   const [celebration, setCelebration] = useState<number | null>(null);
   const reducedMotion = useReducedMotion();
+  const celebrate = () => setCelebration((current) => (current ?? 0) + 1);
 
-  const reload = useCallback(() => {
+  const refresh = useCallback((): Shelves => {
     if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
     leavingTimer.current = null;
     setLeaving(null);
     const fresh = load(wardrobe.id);
     setShelves(fresh);
     setSelection((current) => prune(current, fresh));
+    return fresh;
   }, [wardrobe.id]);
+  const reload = useCallback(() => {
+    refresh();
+  }, [refresh]);
   useEffect(
     () => () => {
       if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
@@ -93,18 +99,22 @@ export function useLaundry() {
 
   /**
    * Writes at once; pieces put away stay a moment on their shelf to leave
-   * with confetti, then the shelves reload. Reduced motion: at once.
+   * with confetti, then the shelves reload. Reduced motion: at once. A
+   * Laundry emptied this way celebrates as « Tout ranger ? » does.
    */
   const write = (operations: readonly LifecycleOperation[], gone: Leaving | null) => {
     applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
     setSelection(NOTHING_SELECTED);
+    const settle = () => {
+      if (refresh().total === 0 && !reducedMotion) celebrate();
+    };
     if (gone === null || reducedMotion) {
-      reload();
+      settle();
       return;
     }
     setLeaving(gone);
     if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
-    leavingTimer.current = setTimeout(reload, motion.laundry.putAway.reloadAfter);
+    leavingTimer.current = setTimeout(settle, motion.laundry.putAway.reloadAfter);
   };
 
   // Pieces may have moved elsewhere (Today, the Wardrobe) or dried meanwhile.
@@ -166,8 +176,18 @@ export function useLaundry() {
     if (leaving !== null) return;
     const operations = everythingAway(shelves.pieces);
     if (operations.length === 0) return;
-    write(operations, null);
-    if (!reducedMotion) setCelebration((current) => (current ?? 0) + 1);
+    if (reducedMotion) {
+      write(operations, null);
+      return;
+    }
+    // The shower starts first; the writing, which holds the JS thread a
+    // moment on a modest phone, waits for its first frame.
+    celebrate();
+    requestAnimationFrame(() => {
+      applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
+      setSelection(NOTHING_SELECTED);
+      refresh();
+    });
   };
 
   return {
