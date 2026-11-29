@@ -5,8 +5,20 @@ import { desc, eq, max } from 'drizzle-orm';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import type { CutoutOutcome, Usage } from '../../domain/types';
 
-import { garments, garmentUsages } from '../schema';
+import { type Garment, garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
+
+/**
+ * The photo a garment shows: its cutout, unless there is none yet or the
+ * user chose the original on its sheet (« Photo d’origine », SPEC §10.3).
+ */
+export function shownPhoto({
+  photoOriginalPath,
+  photoCutoutPath,
+  useCutout,
+}: Pick<Garment, 'photoOriginalPath' | 'photoCutoutPath' | 'useCutout'>): string {
+  return useCutout && photoCutoutPath !== null ? photoCutoutPath : photoOriginalPath;
+}
 
 /** Records the end of a background cutout. */
 export function setCutoutResult(
@@ -114,16 +126,17 @@ export function garmentThumbnails(
       id: garments.id,
       name: garments.name,
       subtype: garments.subtype,
-      original: garments.photoOriginalPath,
-      cutout: garments.photoCutoutPath,
+      photoOriginalPath: garments.photoOriginalPath,
+      photoCutoutPath: garments.photoCutoutPath,
+      useCutout: garments.useCutout,
     })
     .from(garments)
     .where(eq(garments.wardrobeId, wardrobeId))
     .all()
-    .map(({ id, name, subtype, original, cutout }) => ({
+    .map(({ id, name, subtype, ...photos }) => ({
       id,
       name,
       subtype,
-      photoPath: cutout ?? original,
+      photoPath: shownPhoto(photos),
     }));
 }

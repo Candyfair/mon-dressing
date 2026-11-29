@@ -6,6 +6,7 @@ import type { Location } from '../../domain/types';
 
 import { type Garment, garments } from '../schema';
 import type { SyncDatabase } from '../types';
+import { shownPhoto } from './garments';
 
 // The lifecycle columns are read, never set: the row is passed through.
 export type LaundryGarment = Pick<
@@ -28,5 +29,5 @@ export function loadLaundryGarments(db: SyncDatabase, wardrobeId: string): Laund
     )
     .orderBy(garments.locationSince, garments.createdAt)
     .all()
-    .map((row) => ({ ...row, photoPath: row.photoCutoutPath ?? row.photoOriginalPath }));
+    .map((row) => ({ ...row, photoPath: shownPhoto(row) }));
 }
