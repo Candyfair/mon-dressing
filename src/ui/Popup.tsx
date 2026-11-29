@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -37,8 +37,6 @@ export function Popup({
   const { colors, shadows } = useTheme();
   const cancel = useRef<FocusTarget>(null);
 
-  useEffect(() => moveAccessibilityFocus(cancel.current), []);
-
   return (
     <Modal
       transparent
@@ -47,6 +45,8 @@ export function Popup({
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onCancel}
+      // Once the modal is on screen: before, the screen reader cannot reach it.
+      onShow={() => moveAccessibilityFocus(cancel.current)}
     >
       <Animated.View
         entering={FadeIn}

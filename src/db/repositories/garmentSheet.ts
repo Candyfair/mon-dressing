@@ -3,7 +3,7 @@
 // garmentLifecycle.ts (DATA_MODEL.md §4).
 import { eq } from 'drizzle-orm';
 
-import { getSubtype, type SubtypeKey } from '../../domain/catalogue/subtypes';
+import { canNeedIroning, getSubtype, type SubtypeKey } from '../../domain/catalogue/subtypes';
 import { fitsSlot } from '../../domain/lifecycle';
 import type { Usage } from '../../domain/types';
 
@@ -66,10 +66,21 @@ export function setGarmentFlags(
   flags: GarmentFlags,
   { now }: { now: Date },
 ): void {
-  db.update(garments)
-    .set({ ...flags, updatedAt: now })
-    .where(eq(garments.id, garmentId))
-    .run();
+  db.transaction((tx) => {
+    const row = tx.select().from(garments).where(eq(garments.id, garmentId)).get();
+    if (!row) return;
+    const { needsIroning, ...others } = flags;
+    tx.update(garments)
+      .set({
+        ...others,
+        ...(needsIroning !== undefined && {
+          needsIroning: needsIroning && canNeedIroning(row.slot),
+        }),
+        updatedAt: now,
+      })
+      .where(eq(garments.id, garmentId))
+      .run();
+  });
 }
 
 /** Replaces the usages; none = every case (SPEC §4.3). */
@@ -112,7 +123,7 @@ export function setGarmentType(
         subtype,
         slot,
         updatedAt: now,
-        ...(slot === 'shoes' ? { needsIroning: false } : {}),
+        ...(!canNeedIroning(slot) && { needsIroning: false }),
       })
       .where(eq(garments.id, garmentId))
       .run();

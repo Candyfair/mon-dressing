@@ -19,6 +19,11 @@ interface ShoeSubtype {
 
 export type Subtype = WashableSubtype | ShoeSubtype;
 
+/** Shoes are never ironed (SPEC §8.1). */
+export function canNeedIroning(slot: Slot): boolean {
+  return slot !== 'shoes';
+}
+
 /**
  * Starting wear limits, approved by Candice on 2026-11-11 (SPEC §14.2):
  * ADEME guidance as relayed by the press ("at least 4" for cotton or silk
