@@ -21,7 +21,7 @@ import { fontFamilies, size } from '../../ui/tokens';
 import { AskLabel, AskMeasure, MEASURE_ROOM, PILL_LABEL_LEFT, useConfirmAsk } from './ConfirmAsk';
 import { joinList } from './joinList';
 import type { RequiredPiece } from './outfitChoice';
-import { ValidationBurst } from './ValidationBurst';
+import { ValidationBurst } from '../../ui/ValidationBurst';
 
 const CHECK = 26;
 const CHECK_STROKE = 2.2;

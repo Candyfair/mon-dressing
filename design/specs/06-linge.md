@@ -31,7 +31,7 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 - Mouvement réduit : sans animation.
 
 ### Étagères
-- En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain vers 9 h », « 3 prêtes · 2 à repasser »), action à droite.
+- En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain matin » : un moment de la journée, sans heure, le séchage dépendant aussi de l’humidité ; « 3 prêtes · 2 à repasser »), action à droite.
 - Toucher une pièce la sélectionne (exception à « toucher = voir en grand », propre à la Buanderie) : coche en bas à droite. Une seule section sélectionnée à la fois : sélectionner dans une section vide la sélection des autres. Elle se vide après l’action.
 - Pastille « Tout » : pointillés au repos, pleine quand tout est sélectionné, repasse en pointillés dès qu’une pièce est décochée.
 - Actions en contour au repos (inactives), remplies en `select` avec le compte dès qu’il y a une sélection (« Lessive faite · 2 »), les mêmes sur chaque étagère.

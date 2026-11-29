@@ -76,20 +76,23 @@ export function useLaundry() {
   // (Candice, 29/11/2026). Null until then, and with reduced motion.
   const [celebration, setCelebration] = useState<number | null>(null);
   const reducedMotion = useReducedMotion();
-  const celebrate = () => setCelebration((current) => (current ?? 0) + 1);
+  const celebrate = useCallback(() => setCelebration((current) => (current ?? 0) + 1), []);
 
-  const refresh = useCallback((): Shelves => {
+  // A shelf's action was written: the next reload, whichever starts it, says
+  // whether it emptied the Laundry.
+  const wroteFromShelves = useRef(false);
+
+  const reload = useCallback(() => {
     if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
     leavingTimer.current = null;
     setLeaving(null);
     const fresh = load(wardrobe.id);
     setShelves(fresh);
     setSelection((current) => prune(current, fresh));
-    return fresh;
-  }, [wardrobe.id]);
-  const reload = useCallback(() => {
-    refresh();
-  }, [refresh]);
+    // A Laundry emptied by its shelves celebrates as « Tout ranger ? » does.
+    if (wroteFromShelves.current && fresh.total === 0 && !reducedMotion) celebrate();
+    wroteFromShelves.current = false;
+  }, [wardrobe.id, reducedMotion, celebrate]);
   useEffect(
     () => () => {
       if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
@@ -98,23 +101,13 @@ export function useLaundry() {
   );
 
   /**
-   * Writes at once; pieces put away stay a moment on their shelf to leave
-   * with confetti, then the shelves reload. Reduced motion: at once. A
-   * Laundry emptied this way celebrates as « Tout ranger ? » does.
+   * Writes and clears the selection. False when nothing was written: the
+   * shelves shown were out of date (a piece dried or moved meanwhile); the
+   * reload that follows shows them as they are.
    */
-  const write = (operations: readonly LifecycleOperation[], gone: Leaving | null) => {
-    applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
+  const write = (operations: readonly LifecycleOperation[]): boolean => {
     setSelection(NOTHING_SELECTED);
-    const settle = () => {
-      if (refresh().total === 0 && !reducedMotion) celebrate();
-    };
-    if (gone === null || reducedMotion) {
-      settle();
-      return;
-    }
-    setLeaving(gone);
-    if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
-    leavingTimer.current = setTimeout(settle, motion.laundry.putAway.reloadAfter);
+    return applyLifecycle(db, operations, { now: new Date(), newId: randomUUID }).ok;
   };
 
   // Pieces may have moved elsewhere (Today, the Wardrobe) or dried meanwhile.
@@ -165,7 +158,19 @@ export function useLaundry() {
       garmentId,
       command: SHELF_COMMANDS[shelf],
     }));
-    write(operations, putAwayBy(shelf, ids, shelves.pieces));
+    if (!write(operations)) {
+      reload();
+      return;
+    }
+    wroteFromShelves.current = true;
+    // Pieces put away stay a moment on their shelf to leave with confetti.
+    const gone = putAwayBy(shelf, ids, shelves.pieces);
+    if (gone === null || reducedMotion) {
+      reload();
+      return;
+    }
+    setLeaving(gone);
+    leavingTimer.current = setTimeout(reload, motion.laundry.putAway.reloadAfter);
   };
 
   /**
@@ -176,17 +181,13 @@ export function useLaundry() {
     if (leaving !== null) return;
     const operations = everythingAway(shelves.pieces);
     if (operations.length === 0) return;
-    if (reducedMotion) {
-      write(operations, null);
-      return;
-    }
     // The shower starts first; the writing, which holds the JS thread a
-    // moment on a modest phone, waits for its first frame.
-    celebrate();
+    // moment on a modest phone, waits for its first frame. Written or not
+    // (shelves out of date), the reload then shows what is left.
+    if (!reducedMotion) celebrate();
     requestAnimationFrame(() => {
-      applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
-      setSelection(NOTHING_SELECTED);
-      refresh();
+      write(operations);
+      reload();
     });
   };
 

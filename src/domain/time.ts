@@ -114,10 +114,16 @@ export function daysBetween(from: LocalDate, to: LocalDate): number {
 }
 
 /** ISO weekday of a local date: 1 = Monday … 7 = Sunday. */
-export function isoWeekday(date: LocalDate): number {
+/** An ISO weekday: 1 = Monday … 7 = Sunday. */
+export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+const ISO_WEEKDAYS = [7, 1, 2, 3, 4, 5, 6] as const satisfies readonly IsoWeekday[];
+
+export function isoWeekday(date: LocalDate): IsoWeekday {
   const [year, month, day] = parseDate(date);
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return weekday === 0 ? 7 : weekday;
+  const weekday = ISO_WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  if (weekday === undefined) throw new Error(`No weekday for ${date}`);
+  return weekday;
 }
 
 /** Shifts an instant by whole minutes. */

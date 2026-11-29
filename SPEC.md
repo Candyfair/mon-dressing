@@ -323,7 +323,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 - Reduced motion: no background animation; piece changes by cross-fade.
 
 ### §9.4 Laundry — `design/specs/06`
-- Shelves: Au sale ("Lessive faite"), À sécher ("Déjà sec ?", subtitle "Sec demain vers 9 h"), Sur l'étendoir ("Linge rangé"), À repasser ("Repassé").
+- Shelves: Au sale ("Lessive faite"), À sécher ("Déjà sec ?", subtitle "Sec demain matin" — a part of the day, no hour), Sur l'étendoir ("Linge rangé"), À repasser ("Repassé").
 - Tap selects (check mark); "Tout" pill selects the whole section; actions are outlined at rest, filled with the count when there is a selection ("Lessive faite · 2"). One section is selected at a time (selecting on a shelf clears the others) and the selection is cleared after the action. A wet piece to iron (dirty or drying) joins À repasser only once on the drying rack.
 - À repasser is a shelf like the others: no ironing carousel (Candice, 29/11).
 - « Tout est lavé et rangé » under the title (asked in place: « Tout ranger ? ») takes every piece dirty, drying or on the drying rack to the wardrobe through the cycle's steps; pieces to iron stay in À repasser. A piece put away from its shelf fades out in a small burst of confetti; « Tout ranger ? », or emptying the Laundry through its shelves' actions, throws a full-screen shower of confetti from the top while what is left fades in. The empty Laundry reads as the end of the evening sort, with the frog.
