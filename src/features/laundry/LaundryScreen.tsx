@@ -6,7 +6,8 @@ import type { LaundryGarment } from '../../db/repositories/laundry';
 import { tabBarBottom } from '../../ui/TabBar';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
-import { TodayBackground } from '../today/TodayBackground';
+import { WeatherBackground } from '../../ui/WeatherBackground';
+import { useDayWeather } from '../today/useDayWeather';
 import { LaundryShelf, type ShelfAction } from './LaundryShelf';
 import { dryTime, isAllSelected, selectableByAll, SHELVES, type ShelfName } from './laundryShelves';
 import { useLaundry } from './useLaundry';
@@ -23,17 +24,19 @@ const WEEKDAYS = [
 
 /**
  * The Laundry tab (SPEC §9.4, design spec 06): the four shelves in the order
- * of the cycle. An empty shelf is not shown.
+ * of the cycle. An empty shelf says so while another one has pieces; an
+ * empty Laundry says that everything is clean and put away.
  */
 export function LaundryScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { shelves, selection, timeZone, toggle, toggleAll, act } = useLaundry();
+  // The day's weather tints the background, as on Today.
+  const { weather } = useDayWeather();
   const { pieces } = shelves;
 
   const labelOf = (piece: LaundryGarment) => piece.name ?? t(`subtypes.${piece.subtype}`);
-  const time = (hour: number) => t('weather.time.hour', { hour });
 
   const subtitleOf = (shelf: ShelfName) => {
     switch (shelf) {
@@ -42,12 +45,12 @@ export function LaundryScreen() {
         const dry = dryTime(shelves.dryAt, new Date(), timeZone);
         const text =
           dry.day === 'today'
-            ? t('laundry.dryAt.today', { time: time(dry.hour) })
+            ? t(`laundry.dryAt.today.${dry.part}`)
             : dry.day === 'tomorrow'
-              ? t('laundry.dryAt.tomorrow', { time: time(dry.hour) })
+              ? t(`laundry.dryAt.tomorrow.${dry.part}`)
               : t('laundry.dryAt.later', {
                   weekday: t(WEEKDAYS[dry.day - 1] ?? WEEKDAYS[0]),
-                  time: time(dry.hour),
+                  part: t(`laundry.dryAt.parts.${dry.part}`),
                 });
         return { icon: 'clock' as const, text };
       }
@@ -97,11 +100,9 @@ export function LaundryScreen() {
       return null;
     };
 
-  const shown = SHELVES.filter((shelf) => pieces[shelf].length > 0);
-
   return (
     <View style={styles.screen}>
-      <TodayBackground ambience="rain" />
+      <WeatherBackground ambience={weather.ambience} />
       <View style={[styles.header, { marginTop: insets.top + spacing.space6 }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
           {t('laundry.title')}
@@ -112,7 +113,7 @@ export function LaundryScreen() {
           </Text>
         ) : null}
       </View>
-      {shown.length === 0 ? (
+      {shelves.total === 0 ? (
         <View style={styles.empty}>
           <Text style={[styles.emptyText, { color: colors.inkSecondary }]}>
             {t('laundry.empty')}
@@ -125,7 +126,7 @@ export function LaundryScreen() {
             paddingBottom: tabBarBottom(insets.bottom) + size.tabbarHeight + spacing.space16,
           }}
         >
-          {shown.map((shelf) => (
+          {SHELVES.map((shelf) => (
             <LaundryShelf
               key={shelf}
               shelf={shelf}
@@ -133,6 +134,7 @@ export function LaundryScreen() {
               pieces={pieces[shelf]}
               selected={selection[shelf]}
               subtitle={subtitleOf(shelf)}
+              emptyText={t(`laundry.emptyShelf.${shelf}`)}
               action={actionOf(shelf)}
               all={
                 shelf === 'drying' || selectableByAll(shelf, pieces[shelf]).length === 0

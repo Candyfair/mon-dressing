@@ -9,9 +9,9 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import type { Ambience } from '../../domain/weather';
-import { splitAlpha } from '../../ui/color';
-import { type Theme, themeNameFor, useTheme } from '../../ui/theme';
+import type { Ambience } from '../domain/weather';
+import { splitAlpha } from './color';
+import { type Theme, themeNameFor, useTheme } from './theme';
 
 // The mockups are drawn on a 375 pt wide screen; the background scales with
 // the width, the top shapes hang from the top and the others from the bottom.
@@ -21,18 +21,19 @@ const BOTTOM_HEIGHT = 312;
 
 type Colors = Theme['colors'];
 
-interface TodayBackgroundProps {
+interface WeatherBackgroundProps {
   // Null until the forecast is known: the plain ground, without weather.
   ambience: Ambience | null;
 }
 
 /**
- * Today's background (design-system WeatherBackground and NightBackground):
+ * The day's background on every screen (design-system WeatherBackground and
+ * NightBackground):
  * linen with weather halos in the light theme, night with a tinted twilight
  * and a lamp glow in the dark one. Pre-computed radial gradients replace the
  * mockups' live blur, on both platforms.
  */
-export function TodayBackground({ ambience }: TodayBackgroundProps) {
+export function WeatherBackground({ ambience }: WeatherBackgroundProps) {
   const { colors } = useTheme();
   const dark = themeNameFor(useColorScheme()) === 'soir';
   const { width } = useWindowDimensions();

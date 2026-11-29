@@ -267,6 +267,12 @@
       "onDryingRack": "Sur l’étendoir",
       "ironing": "À repasser"
     },
+    "emptyShelf": {
+      "dirty": "Rien à laver.",
+      "drying": "Rien ne sèche.",
+      "onDryingRack": "L’étendoir est libre.",
+      "ironing": "Rien à repasser."
+    },
     "section_one": "{{title}}, {{count}} pièce",
     "section_other": "{{title}}, {{count}} pièces",
     "actions": {
@@ -282,9 +288,22 @@
     "rackReady_other": "{{count}} prêtes",
     "rackToIron": "{{count}} à repasser",
     "dryAt": {
-      "today": "Sec vers {{time}}",
-      "tomorrow": "Sec demain vers {{time}}",
-      "later": "Sec {{weekday}} vers {{time}}"
+      "today": {
+        "morning": "Sec ce matin",
+        "afternoon": "Sec cet après-midi",
+        "evening": "Sec ce soir"
+      },
+      "tomorrow": {
+        "morning": "Sec demain matin",
+        "afternoon": "Sec demain après-midi",
+        "evening": "Sec demain soir"
+      },
+      "later": "Sec {{weekday}} {{part}}",
+      "parts": {
+        "morning": "matin",
+        "afternoon": "après-midi",
+        "evening": "soir"
+      }
     },
     "weekdays": {
       "1": "lundi",

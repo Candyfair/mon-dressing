@@ -47,6 +47,8 @@ interface LaundryShelfProps {
   pieces: readonly LaundryGarment[];
   selected: ReadonlySet<string>;
   subtitle: { icon: IconName; text: string } | null;
+  // Said in place of the pieces when the shelf is empty.
+  emptyText: string;
   action: ShelfAction;
   // Null: no « Tout » pill (À sécher).
   all: { selected: boolean } | null;
@@ -69,6 +71,7 @@ export function LaundryShelf({
   pieces,
   selected,
   subtitle,
+  emptyText,
   action,
   all,
   badgeOf,
@@ -105,53 +108,60 @@ export function LaundryShelf({
             </View>
           ) : null}
         </View>
-        <ActionButton action={action} count={selected.size} onPress={onAction} />
+        {/* « Déjà sec ? » has nothing to dry on an empty shelf. */}
+        {pieces.length > 0 || action.kind === 'pill' ? (
+          <ActionButton action={action} count={selected.size} onPress={onAction} />
+        ) : null}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {all !== null ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('laundry.selectAll')}
-            accessibilityState={{ selected: all.selected }}
-            onPress={onToggleAll}
-            style={[
-              styles.all,
-              all.selected
-                ? {
-                    borderStyle: 'solid',
-                    borderColor: colors.select,
-                    backgroundColor: colors.select,
-                  }
-                : { borderColor: colors.outlineEdge },
-            ]}
-          >
-            <Text
+      {pieces.length === 0 ? (
+        <Text style={[styles.empty, { color: colors.inkSecondary }]}>{emptyText}</Text>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+        >
+          {all !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('laundry.selectAll')}
+              accessibilityState={{ selected: all.selected }}
+              onPress={onToggleAll}
               style={[
-                styles.allText,
-                { color: all.selected ? colors.onSelect : colors.controlInk },
+                styles.all,
+                all.selected
+                  ? {
+                      borderStyle: 'solid',
+                      borderColor: colors.select,
+                      backgroundColor: colors.select,
+                    }
+                  : { borderColor: colors.outlineEdge },
               ]}
             >
-              {t('laundry.all')}
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={styles.allSpace} />
-        )}
-        {pieces.map((piece) => (
-          <ShelfPiece
-            key={piece.id}
-            piece={piece}
-            label={labelOf(piece)}
-            checked={selected.has(piece.id)}
-            badge={badgeOf(piece)}
-            onPress={() => onToggle(piece.id)}
-          />
-        ))}
-      </ScrollView>
+              <Text
+                style={[
+                  styles.allText,
+                  { color: all.selected ? colors.onSelect : colors.controlInk },
+                ]}
+              >
+                {t('laundry.all')}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.allSpace} />
+          )}
+          {pieces.map((piece) => (
+            <ShelfPiece
+              key={piece.id}
+              piece={piece}
+              label={labelOf(piece)}
+              checked={selected.has(piece.id)}
+              badge={badgeOf(piece)}
+              onPress={() => onToggle(piece.id)}
+            />
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 }
@@ -337,6 +347,15 @@ const styles = StyleSheet.create({
   },
   allText: { fontFamily: fontFamilies.text, fontWeight: '600', fontSize: 12 },
   allSpace: { width: size.sizeTap },
+  // In place of the pieces, aligned with the shelf's title.
+  empty: {
+    fontFamily: fontFamilies.text,
+    fontSize: 13.5,
+    paddingLeft: spacing.space16 + HEADER_ICON + 10,
+    paddingRight: spacing.space16,
+    paddingTop: spacing.space6,
+    paddingBottom: spacing.space16,
+  },
   piece: { width: PIECE, alignItems: 'center' },
   photo: { width: PIECE, height: PIECE },
   contactShadow: { marginTop: -6 },
