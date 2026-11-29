@@ -27,6 +27,7 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 ### Animations
 - Une pièce rangée par « Linge rangé » ou « Repassé » s’efface dans une petite explosion de cotillons (les points de la validation, couleurs de fête), puis l’étagère se resserre.
 - « Tout ranger ? » confirmé : une grande explosion de cotillons part du haut de l’écran et les cotillons retombent doucement sur tout l’écran (environ 3,4 s), pendant que les étagères s’effacent et que la suite apparaît en fondu : les pièces qui restent à repasser, ou la Buanderie vide.
+- La même pluie de cotillons accompagne l’apparition de « Tout est propre et rangé. » quand les actions des étagères vident la Buanderie (après la petite explosion de la dernière pièce rangée). Pas quand la Buanderie est déjà vide à l’ouverture.
 - Mouvement réduit : sans animation.
 
 ### Étagères

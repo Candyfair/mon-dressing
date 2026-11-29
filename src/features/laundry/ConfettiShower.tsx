@@ -4,6 +4,7 @@ import Animated, {
   Easing,
   type SharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -43,9 +44,18 @@ type Piece = (typeof PIECES)[number];
 /**
  * « Tout ranger ? » confirmed (Candice, 29/11/2026): confetti burst from the
  * top of the screen, then fall slowly over it while what is left fades in.
- * Decorative; the screen plays it only without reduced motion.
+ * Decorative; none with reduced motion.
+ *
+ * Mounted with the screen and hidden at rest: creating its pieces takes a
+ * moment on a modest phone, so each new `play` only restarts the time.
  */
-export function ConfettiShower({ top }: { top: number }) {
+export function ConfettiShower({ top, play }: { top: number; play: number | null }) {
+  const reducedMotion = useReducedMotion();
+  if (reducedMotion) return null;
+  return <Shower top={top} play={play} />;
+}
+
+function Shower({ top, play }: { top: number; play: number | null }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const palette = [
@@ -54,13 +64,15 @@ export function ConfettiShower({ top }: { top: number }) {
     colors.celebration3,
     colors.celebration4,
   ];
-  // 0 → 1, linear: the time of the shower.
-  const progress = useSharedValue(0);
+  // 0 → 1, linear: the time of the shower; 1 at rest (faded out).
+  const progress = useSharedValue(1);
   useEffect(() => {
+    if (play === null) return;
+    progress.set(0);
     progress.set(
       withTiming(1, { duration: motion.laundry.shower.duration, easing: Easing.linear }),
     );
-  }, [progress]);
+  }, [play, progress]);
   return (
     <View
       style={StyleSheet.absoluteFill}
