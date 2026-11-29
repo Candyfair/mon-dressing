@@ -6,8 +6,9 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
 import { loadEngineGarments, yesterdayOutfit } from '../../db/repositories/engineInputs';
-import { applyLifecycle, settleDrying } from '../../db/repositories/garmentLifecycle';
-import { garmentThumbnails, setFavorite } from '../../db/repositories/garments';
+import { settleDrying } from '../../db/repositories/garmentLifecycle';
+import { garmentThumbnails } from '../../db/repositories/garments';
+import { applyStatusAction } from '../../db/repositories/garmentStatus';
 import {
   saveProbableOutfit,
   todayOutfit,
@@ -382,16 +383,7 @@ export function useToday() {
    */
   const applyStatus = (garmentId: string, action: StatusAction): { left: boolean } | null => {
     if (reference || isFrozen) return null;
-    const now = new Date();
-    try {
-      if (action.type === 'favorite') {
-        setFavorite(db, garmentId, action.isFavorite, { now });
-      } else if (
-        !applyLifecycle(db, [{ garmentId, command: action.command }], { now, newId: randomUUID }).ok
-      ) {
-        return null;
-      }
-    } catch {
+    if (!applyStatusAction(db, garmentId, action, { now: new Date(), newId: randomUUID })) {
       return null;
     }
     const fresh = load();

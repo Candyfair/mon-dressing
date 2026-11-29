@@ -6,7 +6,8 @@ import {
   type StatusOption,
   type StatusPiece,
 } from '../../domain/statusMenu';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import type { RadialAction, RadialMenuContent } from '../../ui/radialMenuContext';
+import { statusLookOf } from '../../ui/StatusIcon';
 
 export interface FanStatus {
   labelKey: `garmentActions.${'favorite' | 'air' | 'dirty' | 'putAway' | 'toDry' | 'onRack' | 'toIron'}`;
@@ -17,41 +18,46 @@ export interface FanStatus {
   shortLabelKey?: 'garmentActions.airShort';
 }
 
-/**
- * How a fan draws a status (design specs 04 and 05): the Wardrobe and
- * Today's day fan offer them all, the evening sort its three destinations.
- */
-export function fanStatusOf(option: StatusOption): FanStatus {
+function labelKeyOf(option: StatusOption): FanStatus['labelKey'] {
   switch (option) {
     case 'favorite':
-      return {
-        labelKey: 'garmentActions.favorite',
-        icon: 'favorite',
-        status: 'Favori',
-        fillWhenActive: true,
-      };
+      return 'garmentActions.favorite';
     case 'airing':
-      return {
-        labelKey: 'garmentActions.air',
-        shortLabelKey: 'garmentActions.airShort',
-        icon: 'airing',
-        status: 'Balcon',
-      };
+      return 'garmentActions.air';
     case 'dirty':
-      return { labelKey: 'garmentActions.dirty', icon: 'washingMachine', status: 'Sale' };
+      return 'garmentActions.dirty';
     case 'stored':
-      return { labelKey: 'garmentActions.putAway', icon: 'wardrobe', status: undefined };
+      return 'garmentActions.putAway';
     case 'drying':
-      return { labelKey: 'garmentActions.toDry', icon: 'toDry', status: 'Secher' };
+      return 'garmentActions.toDry';
     case 'onDryingRack':
-      return { labelKey: 'garmentActions.onRack', icon: 'dryingRack', status: 'Etendoir' };
+      return 'garmentActions.onRack';
     case 'toIron':
-      return { labelKey: 'garmentActions.toIron', icon: 'ironSteam', status: 'Repasser' };
+      return 'garmentActions.toIron';
     default: {
       const never: never = option;
       return never;
     }
   }
+}
+
+/**
+ * How a fan draws a status (design specs 04 and 05): the Wardrobe and
+ * Today's day fan offer them all, the evening sort its three destinations.
+ * A status takes its StatusIcon look; « Ranger » is the wardrobe, without a
+ * status of its own.
+ */
+export function fanStatusOf(option: StatusOption): FanStatus {
+  const labelKey = labelKeyOf(option);
+  if (option === 'stored') return { labelKey, icon: 'wardrobe', status: undefined };
+  const { icon, tint, filled } = statusLookOf(option);
+  return {
+    labelKey,
+    icon,
+    status: tint,
+    ...(filled ? { fillWhenActive: true } : {}),
+    ...(option === 'airing' ? { shortLabelKey: 'garmentActions.airShort' as const } : {}),
+  };
 }
 
 /**
@@ -62,7 +68,7 @@ export function statusFanMenu(
   piece: StatusPiece,
   menu: StatusMenu,
   t: TFunction,
-): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } {
+): RadialMenuContent {
   const actions = menu.options.map((option): RadialAction => {
     const { labelKey, icon, status, fillWhenActive } = fanStatusOf(option);
     const label = t(labelKey);

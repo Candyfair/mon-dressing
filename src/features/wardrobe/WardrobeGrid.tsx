@@ -3,12 +3,13 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import { Glass } from '../../ui/Glass';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { StatusIcon } from '../../ui/StatusIcon';
 import { useTheme } from '../../ui/theme';
 import { radius, size, spacing } from '../../ui/tokens';
 import { OutfitPiece } from '../today/OutfitPiece';
+import { pieceLook, tileLabel } from './pieceLabels';
 import { statusesOf } from './wardrobeView';
 
 // T2 mockup: tiles 190 pt high, 12 pt apart, the piece 140 pt from 30 pt down.
@@ -23,10 +24,8 @@ const MINI_GLYPH = 14;
 interface WardrobeGridProps {
   pieces: readonly WardrobeGarment[];
   labelOf: (piece: WardrobeGarment) => string;
-  menuFor: (
-    id: string,
-  ) => { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } | null;
-  onSelect: (id: string, actionId: string) => void;
+  menuFor: (piece: WardrobeGarment) => RadialMenuContent;
+  onSelect: (piece: WardrobeGarment, actionId: string) => void;
   // Room under the last row, above the tab bar.
   bottomInset: number;
 }
@@ -53,32 +52,22 @@ export function WardrobeGrid({
     >
       {pieces.map((piece) => {
         const statuses = statusesOf(piece);
-        const menu = menuFor(piece.id);
-        const { photoPath, location, statementPiece } = piece;
-        const label = [
-          labelOf(piece),
-          ...statuses.map((status) => t(`statusFan.set.${status}`)),
-          ...(statementPiece ? [t('wardrobe.details.statementPiece')] : []),
-        ].join(', ');
+        const menu = menuFor(piece);
+        const label = labelOf(piece);
         return (
           <RadialMenuTarget
             key={piece.id}
-            actions={menu?.actions ?? []}
-            recommendation={menu?.recommendation}
-            onSelect={(actionId) => onSelect(piece.id, actionId)}
-            enabled={menu !== null}
-            accessibilityLabel={label}
+            actions={menu.actions}
+            recommendation={menu.recommendation}
+            onSelect={(actionId) => onSelect(piece, actionId)}
+            accessibilityLabel={tileLabel(piece, label, t)}
           >
             <Glass
               kind="surface"
               style={[styles.tile, { width: tileWidth, borderColor: colors.glassEdge }]}
             >
               <View style={[styles.piece, { left: (tileWidth - PIECE) / 2 }]}>
-                <OutfitPiece
-                  piece={{ photo: photoPath, label: labelOf(piece), location, statementPiece }}
-                  frame={PIECE}
-                  badges={false}
-                />
+                <OutfitPiece piece={pieceLook(piece, label)} frame={PIECE} badges={false} />
               </View>
               {statuses.length > 0 ? (
                 <View style={styles.statuses}>

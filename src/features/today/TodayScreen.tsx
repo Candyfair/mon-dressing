@@ -29,7 +29,7 @@ import { IMPACT_TOTAL } from './sortButtonMotion';
 import { ConfirmOutfitButton } from './ConfirmOutfitButton';
 import { StillNeeded } from './StillNeeded';
 import { formatShortDate } from './formatHeader';
-import { joinList } from './joinList';
+import { joinList } from '../shared/joinList';
 import type { RowSlot } from '../../domain/engine';
 import type { SortChoices } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';

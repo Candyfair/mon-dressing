@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
-import { applyLifecycle, settleDrying } from '../../db/repositories/garmentLifecycle';
-import { setFavorite } from '../../db/repositories/garments';
+import { settleDrying } from '../../db/repositories/garmentLifecycle';
+import { applyStatusAction } from '../../db/repositories/garmentStatus';
 import { getSettings } from '../../db/repositories/settings';
 import { loadWardrobeGarments, type WardrobeGarment } from '../../db/repositories/wardrobe';
 import { getActiveWardrobe } from '../../db/repositories/wardrobes';
 import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domain/statusMenu';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
-import { offeredOption, statusAnnouncement, statusFanMenu } from './statusFan';
+import type { RadialMenuContent } from '../../ui/radialMenuContext';
+import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/statusFan';
 import { type Category, type Filter, type Filters, NO_FILTER, wardrobeView } from './wardrobeView';
 
 export type WardrobeLayout = 'carousel' | 'grid';
@@ -78,7 +78,6 @@ export function useWardrobe() {
       return next;
     });
 
-  const byId = useMemo(() => new Map(pieces.map((piece) => [piece.id, piece])), [pieces]);
   const labelOf = useCallback(
     (piece: WardrobeGarment) => piece.name ?? t(`subtypes.${piece.subtype}`),
     [t],
@@ -88,37 +87,20 @@ export function useWardrobe() {
     statusMenu(piece, { airingEnabled: settings.airingEnabled });
 
   /** The fan of a piece, as the radial menu draws it. */
-  const menuFor = (
-    id: string,
-  ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } | null => {
-    const piece = byId.get(id);
-    return piece ? statusFanMenu(piece, menuOf(piece), t) : null;
-  };
+  const menuFor = (piece: WardrobeGarment): RadialMenuContent =>
+    statusFanMenu(piece, menuOf(piece), t);
 
   /** Writes the status chosen at once, then shows the pieces as they are. */
-  const select = (id: string, actionId: string) => {
-    const piece = byId.get(id);
-    if (!piece) return;
+  const select = (piece: WardrobeGarment, actionId: string) => {
     const menu = menuOf(piece);
     const option = offeredOption(menu, actionId);
     if (option === undefined) return;
     const action = statusAction(piece, menu, option, 'wardrobe');
     if (action === null) return;
-    const now = new Date();
-    let written: boolean;
-    try {
-      if (action.type === 'favorite') {
-        setFavorite(db, id, action.isFavorite, { now });
-        written = true;
-      } else {
-        written = applyLifecycle(db, [{ garmentId: id, command: action.command }], {
-          now,
-          newId: randomUUID,
-        }).ok;
-      }
-    } catch {
-      written = false;
-    }
+    const written = applyStatusAction(db, piece.id, action, {
+      now: new Date(),
+      newId: randomUUID,
+    });
     reload();
     AccessibilityInfo.announceForAccessibility(
       written

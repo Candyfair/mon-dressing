@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domain/statusMenu';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import type { SideTabName } from '../../ui/tabBadges';
-import { offeredOption, statusAnnouncement, statusFanMenu } from '../wardrobe/statusFan';
+import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/statusFan';
 import { tabOfStatus } from './fanStatuses';
 import type { useToday } from './useToday';
 
@@ -27,9 +27,7 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
   };
 
   /** The fan's actions and its highlight, as labels; null: no fan. */
-  const menuFor = (
-    id: string,
-  ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } | null => {
+  const menuFor = (id: string): RadialMenuContent | null => {
     const piece = pieces.get(id);
     const menu = menuOf(id);
     return piece && menu !== null ? statusFanMenu(piece, menu, t) : null;

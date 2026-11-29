@@ -7,7 +7,7 @@ import { Icon, type IconName } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
 import { size, typography } from '../../ui/tokens';
 import { HEADER_TOP_MAX_MULTIPLIER } from './headerFit';
-import { joinList } from './joinList';
+import { joinList } from '../shared/joinList';
 
 const ICON = 20;
 const PADDING = 12;

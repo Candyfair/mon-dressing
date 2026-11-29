@@ -5,20 +5,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import { Icon } from '../../ui/Icon';
 import { LoopingCarousel } from '../../ui/LoopingCarousel';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
+import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { radialAccessibilityActions, RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { StatusIcon } from '../../ui/StatusIcon';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, opacity, size, spacing } from '../../ui/tokens';
 import { OutfitPiece } from '../today/OutfitPiece';
+import { carouselDetails, pieceLook } from './pieceLabels';
 import { statusesOf } from './wardrobeView';
 
 const PIECE = size.garmentCarousel;
 // S1 mockup: neighbours of 150 pt, their centres 197.5 pt from the current one.
 const NEIGHBOUR_SCALE = size.garmentLayer / size.garmentCarousel;
 const STEP = 197.5;
-const NO_ACTIONS: readonly RadialAction[] = [];
-const ignore = () => undefined;
 
 interface ShelfCarouselProps {
   pieces: readonly WardrobeGarment[];
@@ -27,10 +26,8 @@ interface ShelfCarouselProps {
   // The category pill's label, which names the region (« Hauts, pièce 12 sur 38 »).
   category: string;
   labelOf: (piece: WardrobeGarment) => string;
-  menuFor: (
-    id: string,
-  ) => { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } | null;
-  onSelect: (id: string, actionId: string) => void;
+  menuFor: (piece: WardrobeGarment) => RadialMenuContent;
+  onSelect: (piece: WardrobeGarment, actionId: string) => void;
 }
 
 /**
@@ -55,18 +52,10 @@ export function ShelfCarousel({
   const piece = pieces[index];
   if (!piece) return null;
   const statuses = statusesOf(piece);
-  const menu = menuFor(piece.id);
+  const menu = menuFor(piece);
   const position = { index: index + 1, count: pieces.length };
-  const look = (shown: WardrobeGarment) => {
-    const { photoPath, location, statementPiece } = shown;
-    return { photo: photoPath, label: labelOf(shown), location, statementPiece };
-  };
-  const details = [
-    labelOf(piece),
-    ...(piece.statementPiece ? [t('wardrobe.details.statementPiece')] : []),
-    ...(piece.wearCount > 0 ? [t('wardrobe.details.worn', { count: piece.wearCount })] : []),
-    ...statuses.map((status) => t(`statusFan.set.${status}`)),
-  ].join(', ');
+  const look = (shown: WardrobeGarment) => pieceLook(shown, labelOf(shown));
+  const choose = (actionId: string) => onSelect(piece, actionId);
 
   const carousel = (
     <LoopingCarousel
@@ -80,9 +69,11 @@ export function ShelfCarousel({
       neighbourOpacity={opacity.neighbourOpacity}
       neighbourScale={NEIGHBOUR_SCALE}
       onFloor
-      accessibilityLabel={t('wardrobe.pieceLabel', { details })}
-      extraActions={menu ? radialAccessibilityActions(menu.actions) : undefined}
-      onExtraAction={(actionId) => onSelect(piece.id, actionId)}
+      accessibilityLabel={t('wardrobe.pieceLabel', {
+        details: carouselDetails(piece, labelOf(piece), t),
+      })}
+      extraActions={radialAccessibilityActions(menu.actions)}
+      onExtraAction={choose}
     />
   );
 
@@ -93,10 +84,10 @@ export function ShelfCarousel({
       style={styles.shelf}
     >
       <RadialMenuTarget
-        actions={menu?.actions ?? NO_ACTIONS}
-        recommendation={menu?.recommendation}
-        onSelect={menu ? (actionId) => onSelect(piece.id, actionId) : ignore}
-        enabled={menu !== null && !moving}
+        actions={menu.actions}
+        recommendation={menu.recommendation}
+        onSelect={choose}
+        enabled={!moving}
         piece={
           <View style={styles.lifted}>
             <OutfitPiece piece={look(piece)} frame={PIECE} badges={false} />
