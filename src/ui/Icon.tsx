@@ -237,6 +237,32 @@ const ICONS = {
     strokeWidth: 2,
     shapes: [<Path key="p" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" />],
   },
+  // Wardrobe (05-dressing mockups): the wear count and the layout toggle.
+  worn: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path key="a" d="M17 2.5l3 3-3 3" />,
+      <Path key="b" d="M4 11.5v-2a4 4 0 0 1 4-4h12" />,
+      <Path key="c" d="M7 21.5l-3-3 3-3" />,
+      <Path key="d" d="M20 12.5v2a4 4 0 0 1-4 4H4" />,
+    ],
+  },
+  grid: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Rect key="a" x={4} y={4} width={7} height={7} rx={1.5} />,
+      <Rect key="b" x={13} y={4} width={7} height={7} rx={1.5} />,
+      <Rect key="c" x={4} y={13} width={7} height={7} rx={1.5} />,
+      <Rect key="d" x={13} y={13} width={7} height={7} rx={1.5} />,
+    ],
+  },
+  carousel: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Rect key="r" x={7} y={4} width={10} height={16} rx={2} />,
+      <Path key="p" d="M3 7v10M21 7v10" />,
+    ],
+  },
 } as const;
 
 export type IconName = keyof typeof ICONS;

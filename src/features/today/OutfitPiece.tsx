@@ -23,7 +23,8 @@ const BADGE_ICON = 15;
 const PLACEHOLDER = 0.7;
 
 interface OutfitPieceProps {
-  piece: TodayPiece;
+  // Also the Wardrobe's pieces, which draw their statuses under the carousel.
+  piece: Pick<TodayPiece, 'photo' | 'label' | 'location' | 'statementPiece'>;
   // Side of the invisible square frame (garment-* sizes, scaled).
   frame: number;
   // Taller than wide for a one-piece, which spans the top and the bottom.

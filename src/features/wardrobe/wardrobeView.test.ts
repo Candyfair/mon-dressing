@@ -1,0 +1,138 @@
+import type { WardrobeGarment } from '../../db/repositories/wardrobe';
+import {
+  type Category,
+  CATEGORIES,
+  type Filter,
+  NO_FILTER,
+  slotsOf,
+  statusesOf,
+  wardrobeView,
+} from './wardrobeView';
+
+function piece(id: string, overrides: Partial<WardrobeGarment> = {}): WardrobeGarment {
+  return {
+    id,
+    name: id,
+    slot: 'top',
+    subtype: 'tshirt',
+    statementPiece: false,
+    isFavorite: false,
+    wearCount: 0,
+    location: 'stored',
+    toIron: false,
+    photoPath: `photos/${id}.png`,
+    sport: false,
+    ...overrides,
+  };
+}
+
+const RACK_STORES = { dryingRackCountsAsStorage: true };
+const on = (...filters: Filter[]) => new Set(filters);
+const ids = (view: ReturnType<typeof wardrobeView>) =>
+  view.kind === 'pieces' ? view.pieces.map((shown) => shown.id) : view.kind;
+
+describe('categories', () => {
+  it('covers every slot once, the two layers under « Pulls et manteaux »', () => {
+    const slots = CATEGORIES.flatMap((category: Category) => slotsOf(category));
+    expect([...slots].sort()).toEqual(
+      ['bottom', 'midLayer', 'onePiece', 'outerLayer', 'shoes', 'top'].sort(),
+    );
+    expect(slotsOf('layers')).toEqual(['midLayer', 'outerLayer']);
+  });
+});
+
+describe('wardrobeView', () => {
+  const pieces = [
+    piece('tee'),
+    piece('jacket', { slot: 'outerLayer' }),
+    piece('jumper', { slot: 'midLayer', isFavorite: true }),
+    piece('dirtyTee', { location: 'dirty', isFavorite: true, sport: true }),
+    piece('ironTee', { toIron: true, sport: true }),
+  ];
+
+  it('shows the pieces of a category in the order they came', () => {
+    expect(ids(wardrobeView(pieces, 'tops', NO_FILTER, RACK_STORES))).toEqual([
+      'tee',
+      'dirtyTee',
+      'ironTee',
+    ]);
+    expect(ids(wardrobeView(pieces, 'layers', NO_FILTER, RACK_STORES))).toEqual([
+      'jacket',
+      'jumper',
+    ]);
+  });
+
+  it('adds the filters up', () => {
+    expect(ids(wardrobeView(pieces, 'tops', on('favorites'), RACK_STORES))).toEqual(['dirtyTee']);
+    expect(ids(wardrobeView(pieces, 'tops', on('sport'), RACK_STORES))).toEqual([
+      'dirtyTee',
+      'ironTee',
+    ]);
+    expect(ids(wardrobeView(pieces, 'tops', on('available'), RACK_STORES))).toEqual(['tee']);
+    expect(ids(wardrobeView(pieces, 'layers', on('available', 'favorites'), RACK_STORES))).toEqual([
+      'jumper',
+    ]);
+  });
+
+  it('follows the drying rack setting for « Disponibles »', () => {
+    const rack = [piece('rack', { location: 'onDryingRack' })];
+    expect(ids(wardrobeView(rack, 'tops', on('available'), RACK_STORES))).toEqual(['rack']);
+    expect(
+      wardrobeView(rack, 'tops', on('available'), { dryingRackCountsAsStorage: false }),
+    ).toEqual({ kind: 'away', away: [{ status: 'onDryingRack', count: 1 }] });
+  });
+
+  it('says a category is empty before any filter', () => {
+    expect(wardrobeView(pieces, 'shoes', on('available'), RACK_STORES)).toEqual({ kind: 'empty' });
+  });
+
+  it('says where the pieces are when « Disponibles » leaves none', () => {
+    const away = [
+      piece('a', { location: 'dirty' }),
+      piece('b', { location: 'dirty', toIron: true }),
+      piece('c', { toIron: true }),
+      piece('d', { location: 'drying' }),
+      piece('e', { location: 'onDryingRack', toIron: true }),
+    ];
+    expect(wardrobeView(away, 'tops', on('available'), RACK_STORES)).toEqual({
+      kind: 'away',
+      away: [
+        { status: 'dirty', count: 2 },
+        { status: 'drying', count: 1 },
+        { status: 'toIron', count: 2 },
+      ],
+    });
+  });
+
+  it('counts only the pieces the other filters let through', () => {
+    expect(wardrobeView(pieces, 'tops', on('available', 'sport'), RACK_STORES)).toEqual({
+      kind: 'away',
+      away: [
+        { status: 'dirty', count: 1 },
+        { status: 'toIron', count: 1 },
+      ],
+    });
+  });
+
+  it('says nothing matches when the other filters leave none', () => {
+    expect(wardrobeView(pieces, 'bottoms', NO_FILTER, RACK_STORES)).toEqual({ kind: 'empty' });
+    expect(wardrobeView(pieces, 'layers', on('sport'), RACK_STORES)).toEqual({ kind: 'none' });
+    expect(wardrobeView(pieces, 'layers', on('available', 'sport'), RACK_STORES)).toEqual({
+      kind: 'none',
+    });
+  });
+});
+
+describe('statusesOf', () => {
+  it('lists favourite, balcony, the laundry, then to iron', () => {
+    expect(statusesOf(piece('a'))).toEqual([]);
+    expect(statusesOf(piece('a', { isFavorite: true, location: 'airing' }))).toEqual([
+      'favorite',
+      'airing',
+    ]);
+    expect(statusesOf(piece('a', { location: 'onDryingRack', toIron: true }))).toEqual([
+      'onDryingRack',
+      'toIron',
+    ]);
+  });
+});

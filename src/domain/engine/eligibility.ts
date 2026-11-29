@@ -7,7 +7,7 @@ import type { EngineGarment, EngineSettings } from './types';
  * worn again at once, with its balcony badge (Candice, 28/11/2026).
  */
 export function isAvailable(
-  garment: EngineGarment,
+  garment: Pick<EngineGarment, 'location' | 'toIron'>,
   settings: Pick<EngineSettings, 'dryingRackCountsAsStorage'>,
 ): boolean {
   if (garment.toIron) {
