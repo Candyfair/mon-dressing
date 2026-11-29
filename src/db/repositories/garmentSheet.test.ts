@@ -85,6 +85,12 @@ describe('setGarmentFlags', () => {
       updatedAt: minutes(1),
     });
   });
+
+  it('never marks shoes to be ironed', () => {
+    const db = seed('sneakers');
+    setGarmentFlags(db, 'a', { needsIroning: true }, { now: minutes(1) });
+    expect(row(db)?.needsIroning).toBe(false);
+  });
 });
 
 describe('setGarmentUsages', () => {

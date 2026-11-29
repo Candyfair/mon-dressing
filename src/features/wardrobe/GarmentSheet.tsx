@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { GarmentSheetData } from '../../db/repositories/garmentSheet';
 import { showsCutout } from '../../domain/catalogue/photo';
-import { getSubtype } from '../../domain/catalogue/subtypes';
+import { canNeedIroning, getSubtype } from '../../domain/catalogue/subtypes';
 import { toggleUsage, USAGE_GROUPS, type UsageGroup } from '../../domain/catalogue/usageGroups';
 import { fitsSlot } from '../../domain/lifecycle';
 import type { Usage } from '../../domain/types';
@@ -163,15 +163,14 @@ export function GarmentSheet({
           checked={sheet.statementPiece}
           onToggle={() => setFlags({ statementPiece: !sheet.statementPiece })}
         />
-        {/* Shoes are never ironed (SPEC §8.1). */}
-        {sheet.slot === 'shoes' ? null : (
+        {canNeedIroning(sheet.slot) ? (
           <ToggleOption
             label={t('add.needsIroning')}
             icon="ironing"
             checked={sheet.needsIroning}
             onToggle={() => setFlags({ needsIroning: !sheet.needsIroning })}
           />
-        )}
+        ) : null}
       </View>
 
       <Text accessibilityRole="header" style={[sectionLabel, styles.usagesTitle]}>
