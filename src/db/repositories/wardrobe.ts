@@ -5,6 +5,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { type Garment, garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
+import { shownPhoto } from './garments';
 
 // The lifecycle columns are read, never set: the row is passed through.
 export type WardrobeGarment = Pick<
@@ -65,6 +66,7 @@ export function loadWardrobeGarments(db: SyncDatabase, wardrobeId: string): Ward
       toIron,
       photoCutoutPath,
       photoOriginalPath,
+      useCutout,
     }) => ({
       id,
       name,
@@ -75,7 +77,7 @@ export function loadWardrobeGarments(db: SyncDatabase, wardrobeId: string): Ward
       wearCount,
       location,
       toIron,
-      photoPath: photoCutoutPath ?? photoOriginalPath,
+      photoPath: shownPhoto({ photoCutoutPath, photoOriginalPath, useCutout }),
       sport: sporty.has(id),
     }),
   );
