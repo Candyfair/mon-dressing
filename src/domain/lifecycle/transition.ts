@@ -193,8 +193,19 @@ export function canBeAt(slot: Slot, location: Location): boolean {
   return slot !== 'shoes' || SHOE_LOCATIONS.includes(location);
 }
 
+/**
+ * Whether a garment where it is now may be of `slot`: a piece in the laundry
+ * or to iron cannot become a pair of shoes (garment sheet, « Changer de type »).
+ */
+export function fitsSlot(
+  slot: Slot,
+  { location, toIron }: { location: Location; toIron: boolean },
+) {
+  return canBeAt(slot, location) && !(slot === 'shoes' && toIron);
+}
+
 function breaksShoeRule(garment: LifecycleGarment, target: Target): boolean {
-  return !canBeAt(garment.slot, target.location) || (garment.slot === 'shoes' && target.toIron);
+  return !fitsSlot(garment.slot, target);
 }
 
 function sourceOf(command: LifecycleCommand): EventSource {
