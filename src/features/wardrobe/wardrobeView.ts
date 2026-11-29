@@ -7,10 +7,17 @@ import type { Slot } from '../../domain/types';
 import type { StatusKind } from '../../ui/StatusIcon';
 
 /** The category pills, in the order one dresses (Candice, 21/11). */
-export const CATEGORIES = ['tops', 'bottoms', 'dresses', 'layers', 'shoes'] as const;
+export const CATEGORIES = [
+  'tops',
+  'bottoms',
+  'dresses',
+  'midLayers',
+  'outerLayers',
+  'shoes',
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** The slots of a category: « Pulls et manteaux » holds both layers. */
+/** The slot of each category: one pill per layer (Candice, 29/11). */
 export function slotsOf(category: Category): readonly Slot[] {
   switch (category) {
     case 'tops':
@@ -19,8 +26,10 @@ export function slotsOf(category: Category): readonly Slot[] {
       return ['bottom'];
     case 'dresses':
       return ['onePiece'];
-    case 'layers':
-      return ['midLayer', 'outerLayer'];
+    case 'midLayers':
+      return ['midLayer'];
+    case 'outerLayers':
+      return ['outerLayer'];
     case 'shoes':
       return ['shoes'];
     default: {

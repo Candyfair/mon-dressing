@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import { Icon } from '../../ui/Icon';
 import { LoopingCarousel } from '../../ui/LoopingCarousel';
+import { motion } from '../../ui/motion';
 import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { radialAccessibilityActions, RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { StatusIcon } from '../../ui/StatusIcon';
@@ -88,6 +89,7 @@ export function ShelfCarousel({
         recommendation={menu.recommendation}
         onSelect={choose}
         enabled={!moving}
+        longPress={motion.radial.longPressBrowse}
         piece={
           <View style={styles.lifted}>
             <OutfitPiece piece={look(piece)} frame={PIECE} badges={false} />

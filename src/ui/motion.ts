@@ -33,6 +33,9 @@ export const motion = {
   radial: {
     // How long a piece is held before the fan opens.
     longPress: 100,
+    // Longer where the pieces are browsed by swiping or scrolling (the
+    // Wardrobe), so a slow swipe is not taken for a long press (Candice, 29/11).
+    longPressBrowse: 400,
     // The discs leave the finger for their places.
     open: { stiffness: 260, damping: 22, mass: 0.8 },
     // Reduced motion: the menu only fades in.

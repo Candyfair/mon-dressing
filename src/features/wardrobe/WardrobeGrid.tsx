@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import { Glass } from '../../ui/Glass';
+import { motion } from '../../ui/motion';
 import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { RadialMenuTarget } from '../../ui/RadialMenuTarget';
 import { StatusIcon } from '../../ui/StatusIcon';
@@ -60,6 +61,7 @@ export function WardrobeGrid({
             actions={menu.actions}
             recommendation={menu.recommendation}
             onSelect={(actionId) => onSelect(piece, actionId)}
+            longPress={motion.radial.longPressBrowse}
             accessibilityLabel={tileLabel(piece, label, t)}
           >
             <Glass

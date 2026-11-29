@@ -329,7 +329,8 @@
       "tops": "Hauts",
       "bottoms": "Bas",
       "dresses": "Robes",
-      "layers": "Pulls et manteaux",
+      "midLayers": "Pulls et gilets",
+      "outerLayers": "Vestes et manteaux",
       "shoes": "Chaussures"
     },
     "filtersLabel": "Filtres",
@@ -404,14 +405,23 @@
         "allAway": "Toutes vos robes sont {{list}}.",
         "where": "Où sont les robes"
       },
-      "layers": {
-        "title": "Aucun pull ni manteau pour l’instant",
-        "add": "Ajouter des pulls et manteaux",
-        "none": "Aucun pull ni manteau disponible",
-        "noMatch": "Aucun pull ni manteau avec ces filtres",
-        "seeAll": "Voir tous les pulls et manteaux",
-        "allAway": "Tous vos pulls et manteaux sont {{list}}.",
-        "where": "Où sont les pulls et manteaux"
+      "midLayers": {
+        "title": "Aucun pull ni gilet pour l’instant",
+        "add": "Ajouter des pulls et gilets",
+        "none": "Aucun pull ni gilet disponible",
+        "noMatch": "Aucun pull ni gilet avec ces filtres",
+        "seeAll": "Voir tous les pulls et gilets",
+        "allAway": "Tous vos pulls et gilets sont {{list}}.",
+        "where": "Où sont les pulls et gilets"
+      },
+      "outerLayers": {
+        "title": "Aucune veste ni manteau pour l’instant",
+        "add": "Ajouter des vestes et manteaux",
+        "none": "Aucune veste ni manteau disponible",
+        "noMatch": "Aucune veste ni manteau avec ces filtres",
+        "seeAll": "Voir toutes les vestes et manteaux",
+        "allAway": "Toutes vos vestes et tous vos manteaux sont {{list}}.",
+        "where": "Où sont les vestes et manteaux"
       },
       "shoes": {
         "title": "Aucune chaussure pour l’instant",

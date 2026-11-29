@@ -21,6 +21,8 @@ interface RadialMenuTargetProps {
   style?: StyleProp<ViewStyle>;
   // False while the piece is not settled (its carousel still moving).
   enabled?: boolean;
+  // How long the piece is held before the fan opens, in ms.
+  longPress?: number;
   children: ReactNode;
 }
 
@@ -46,6 +48,7 @@ export function RadialMenuTarget({
   piece = children,
   style,
   enabled = true,
+  longPress = motion.radial.longPress,
 }: RadialMenuTargetProps) {
   const { bounds, hovered, finger, show, hide } = useRadialMenu();
   const [pieceSize, setPieceSize] = useState({ width: 0, height: 0 });
@@ -70,7 +73,7 @@ export function RadialMenuTarget({
 
   const gesture = Gesture.Pan()
     .enabled(enabled)
-    .activateAfterLongPress(motion.radial.longPress)
+    .activateAfterLongPress(longPress)
     .maxPointers(1)
     .onStart((event) => {
       const anchor = { x: event.absoluteX, y: event.absoluteY };

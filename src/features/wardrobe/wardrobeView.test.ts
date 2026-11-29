@@ -32,12 +32,13 @@ const ids = (view: ReturnType<typeof wardrobeView>) =>
   view.kind === 'pieces' ? view.pieces.map((shown) => shown.id) : view.kind;
 
 describe('categories', () => {
-  it('covers every slot once, the two layers under « Pulls et manteaux »', () => {
+  it('covers every slot once, one pill per layer', () => {
     const slots = CATEGORIES.flatMap((category: Category) => slotsOf(category));
     expect([...slots].sort()).toEqual(
       ['bottom', 'midLayer', 'onePiece', 'outerLayer', 'shoes', 'top'].sort(),
     );
-    expect(slotsOf('layers')).toEqual(['midLayer', 'outerLayer']);
+    expect(slotsOf('midLayers')).toEqual(['midLayer']);
+    expect(slotsOf('outerLayers')).toEqual(['outerLayer']);
   });
 });
 
@@ -56,10 +57,8 @@ describe('wardrobeView', () => {
       'dirtyTee',
       'ironTee',
     ]);
-    expect(ids(wardrobeView(pieces, 'layers', NO_FILTER, RACK_STORES))).toEqual([
-      'jacket',
-      'jumper',
-    ]);
+    expect(ids(wardrobeView(pieces, 'midLayers', NO_FILTER, RACK_STORES))).toEqual(['jumper']);
+    expect(ids(wardrobeView(pieces, 'outerLayers', NO_FILTER, RACK_STORES))).toEqual(['jacket']);
   });
 
   it('adds the filters up', () => {
@@ -69,9 +68,12 @@ describe('wardrobeView', () => {
       'ironTee',
     ]);
     expect(ids(wardrobeView(pieces, 'tops', on('available'), RACK_STORES))).toEqual(['tee']);
-    expect(ids(wardrobeView(pieces, 'layers', on('available', 'favorites'), RACK_STORES))).toEqual([
-      'jumper',
-    ]);
+    expect(
+      ids(wardrobeView(pieces, 'midLayers', on('available', 'favorites'), RACK_STORES)),
+    ).toEqual(['jumper']);
+    expect(wardrobeView(pieces, 'outerLayers', on('available', 'favorites'), RACK_STORES)).toEqual({
+      kind: 'none',
+    });
   });
 
   it('follows the drying rack setting for « Disponibles »', () => {
@@ -116,8 +118,8 @@ describe('wardrobeView', () => {
 
   it('says nothing matches when the other filters leave none', () => {
     expect(wardrobeView(pieces, 'bottoms', NO_FILTER, RACK_STORES)).toEqual({ kind: 'empty' });
-    expect(wardrobeView(pieces, 'layers', on('sport'), RACK_STORES)).toEqual({ kind: 'none' });
-    expect(wardrobeView(pieces, 'layers', on('available', 'sport'), RACK_STORES)).toEqual({
+    expect(wardrobeView(pieces, 'outerLayers', on('sport'), RACK_STORES)).toEqual({ kind: 'none' });
+    expect(wardrobeView(pieces, 'outerLayers', on('available', 'sport'), RACK_STORES)).toEqual({
       kind: 'none',
     });
   });
