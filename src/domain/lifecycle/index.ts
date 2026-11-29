@@ -8,6 +8,7 @@ export type {
 export { hasReachedWearLimit, isDryDue, recommendSort } from './recommendations';
 export {
   canBeAt,
+  fitsSlot,
   initialLifecycle,
   isWearable,
   transition,

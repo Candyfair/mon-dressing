@@ -1,6 +1,6 @@
 import { LOCATIONS, type Location } from '../types';
 import type { LifecycleCommand } from './commands';
-import { initialLifecycle, transition } from './transition';
+import { fitsSlot, initialLifecycle, transition } from './transition';
 import type { LifecycleGarment } from './types';
 
 const BEFORE = new Date('2026-11-08T20:00:00.000Z');
@@ -441,5 +441,18 @@ describe('initialLifecycle', () => {
       toIron: false,
       wearCount: 0,
     });
+  });
+});
+
+describe('fitsSlot', () => {
+  it('lets any piece put away or airing become shoes', () => {
+    expect(fitsSlot('shoes', { location: 'stored', toIron: false })).toBe(true);
+    expect(fitsSlot('shoes', { location: 'airing', toIron: false })).toBe(true);
+  });
+
+  it('keeps a piece in the laundry or to iron out of the shoes', () => {
+    expect(fitsSlot('shoes', { location: 'dirty', toIron: false })).toBe(false);
+    expect(fitsSlot('shoes', { location: 'stored', toIron: true })).toBe(false);
+    expect(fitsSlot('top', { location: 'onDryingRack', toIron: true })).toBe(true);
   });
 });
