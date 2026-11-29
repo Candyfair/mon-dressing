@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next';
 
-import { shownPhoto } from '../../db/repositories/garments';
 import type { GarmentSheetData } from '../../db/repositories/garmentSheet';
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
+import { shownPhoto } from '../../domain/catalogue/photo';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import { statusesOf } from './wardrobeView';
 

@@ -29,12 +29,12 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
   const [recent] = useState(() => recentSubtypes(db, wardrobeId, RECENT_TYPES));
   // A cutout may end after the sheet has closed.
   const isOpen = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
       isOpen.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const refresh = () => {
     if (isOpen.current) setSheet(getGarmentSheet(db, garmentId));

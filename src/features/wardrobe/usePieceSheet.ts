@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
@@ -17,13 +17,21 @@ export function usePieceSheet(reload: () => void) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<GarmentSheetData | null>(null);
+  // The piece the focus goes back to, once the sheet or popup is gone: a
+  // screen reader ignores a view still covered by a modal.
+  const returnFocusTo = useRef<string | null>(null);
   const targets = useRef(new Map<string, FocusTarget>());
+
+  useEffect(() => {
+    if (!returnFocusTo.current || openId || deleting) return;
+    moveAccessibilityFocus(targets.current.get(returnFocusTo.current));
+    returnFocusTo.current = null;
+  }, [openId, deleting]);
 
   const focusRef = (piece: WardrobeGarment) => (node: FocusTarget | null) => {
     if (node) targets.current.set(piece.id, node);
     else targets.current.delete(piece.id);
   };
-  const focusBack = (id: string) => moveAccessibilityFocus(targets.current.get(id));
 
   return {
     openId,
@@ -32,7 +40,7 @@ export function usePieceSheet(reload: () => void) {
     open: (piece: WardrobeGarment) => setOpenId(piece.id),
     close: () => {
       setOpenId(null);
-      if (openId) focusBack(openId);
+      returnFocusTo.current = openId;
     },
     askDelete: (piece: GarmentSheetData) => {
       setOpenId(null);
@@ -40,7 +48,7 @@ export function usePieceSheet(reload: () => void) {
     },
     keep: () => {
       setDeleting(null);
-      if (deleting) focusBack(deleting.id);
+      returnFocusTo.current = deleting?.id ?? null;
     },
     confirmDelete: () => {
       if (!deleting) return;

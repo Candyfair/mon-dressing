@@ -2,23 +2,12 @@
 // (those go through garmentLifecycle.ts).
 import { desc, eq, max } from 'drizzle-orm';
 
+import { shownPhoto } from '../../domain/catalogue/photo';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import type { CutoutOutcome, Usage } from '../../domain/types';
 
-import { type Garment, garments, garmentUsages } from '../schema';
+import { garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
-
-/**
- * The photo a garment shows: its cutout, unless there is none yet or the
- * user chose the original on its sheet (« Photo d’origine », SPEC §10.3).
- */
-export function shownPhoto({
-  photoOriginalPath,
-  photoCutoutPath,
-  useCutout,
-}: Pick<Garment, 'photoOriginalPath' | 'photoCutoutPath' | 'useCutout'>): string {
-  return useCutout && photoCutoutPath !== null ? photoCutoutPath : photoOriginalPath;
-}
 
 /** Records the end of a background cutout. */
 export function setCutoutResult(
@@ -35,6 +24,14 @@ export function setCutoutResult(
     })
     .where(eq(garments.id, garmentId))
     .run();
+}
+
+/** Whether the garment is still there, e.g. after a background job. */
+export function garmentExists(db: SyncDatabase, garmentId: string): boolean {
+  return (
+    db.select({ id: garments.id }).from(garments).where(eq(garments.id, garmentId)).get() !==
+    undefined
+  );
 }
 
 /** Garments whose cutout never finished, e.g. the app was closed meanwhile. */
