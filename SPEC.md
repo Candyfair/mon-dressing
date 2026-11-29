@@ -234,7 +234,7 @@ A garment has **one location** plus an independent **"to iron" flag**.
 | `dirty` (laundry basket) | no | — |
 | `drying` | no | — |
 
-- **To iron flag** (`toIron`): set when a `needsIroning` garment is washed; the garment is **unavailable while the flag is set**, whatever its location. It shows in the Laundry "À repasser" section (double status while on the drying rack; put away without ironing, it stays in "À repasser" — "clean basket").
+- **To iron flag** (`toIron`): set when a `needsIroning` garment is washed; the garment is **unavailable while the flag is set**, whatever its location. It shows in the Laundry "À repasser" section (double status while on the drying rack; put away without ironing, it stays in "À repasser" — "clean basket"). Ironing a piece on the drying rack also puts it away (`stored`).
 - Shoes are never washed: they return to `stored` or air on the balcony (`airing`).
 
 ### §8.2 Wear counter
@@ -254,7 +254,7 @@ stored ──(wear taken back)──▶ airing | onDryingRack, with its former d
 dirty ──[Lessive faite]──▶ drying            (wearCount reset; toIron set if needsIroning)
 drying ──(auto after delay, default 24 h, or "Déjà sec ?")──▶ onDryingRack
 onDryingRack ──[Linge rangé]──▶ stored        (toIron kept)
-toIron ──[Repassé]──▶ flag cleared
+toIron ──[Repassé]──▶ flag cleared        (onDryingRack → stored: an ironed piece is hung at once)
 Wardrobe long press, and Today's long press during the day (§9.3): set any status directly (Aérer, Au sale,
 Ranger, À sécher, Sur l'étendoir, À repasser); releasing on an active status removes it (location → stored,
 or toIron cleared). No wear is counted.
@@ -325,7 +325,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 ### §9.4 Laundry — `design/specs/06`
 - Shelves: Au sale ("Lessive faite"), À sécher ("Déjà sec ?", subtitle "Sec demain vers 9 h"), Sur l'étendoir ("Linge rangé"), À repasser ("Repassé").
 - Tap selects (check mark); "Tout" pill selects the whole section; actions are outlined at rest, filled with the count when there is a selection ("Lessive faite · 2"). Selection is per section and cleared after the action.
-- Ironing carousel: not designed yet (§14.1).
+- À repasser is a shelf like the others: no ironing carousel (Candice, 29/11).
 
 ### §9.5 Wardrobe — `design/specs/05`, `08`
 - Header: "Dressing", "+" (burst add), category pills (Hauts, Bas, Robes, Pulls et manteaux, Chaussures), filters (Disponibles, Favoris, Sport), grid toggle. Header keeps room for a future wardrobe selector.
@@ -478,7 +478,6 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | Item | Resolved when |
 |---|---|
 | "Rotation des tenues" setting (§9.8): not designed | Before S9 |
-| Ironing carousel (not designed) | Before S8 |
 | Demo wardrobe content | S10 |
 | "Missing photo" state on cards (Android restore without photos, §11.4) | Before S11 |
 | "Frog-à-porter et moi" text, photo, contact e-mail | Before S12 |
@@ -550,6 +549,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-28 | Fan on Today during the day: open item (§14.1) | The Wardrobe statuses, outside the evening sort, on an outfit not validated; no recommendation; status only, no wear counted; a piece no longer eligible flies to its tab and its row starts again on the engine's first piece that keeps the outfit coordinated, the others unchanged (§9.3) | A piece worn meanwhile outside the app must leave in one gesture; the Wardrobe grammar, not a new one (Candice, 28/11) |
 | 2026-11-28 | An aired piece is available from the morning after it was set | Available at once, with the balcony badge | Aired, a piece is put away on the balcony; the day fan's Aérer must not take it out of the outfit (Candice, 28/11) |
 | 2026-11-28 | Empty row: closest pieces by the weather alone, behind « Voir les autres ? » | Every row offers its other pieces (left out by the weather, the activity or the occasion, with the reason) behind a « Voir les N autres » tile in its loop, or in place of the silhouette; layers too; « Ajouter un haut / une veste » | A garment wrongly tagged when added disappeared from Today without a word (Candice) |
+| 2026-11-29 | Ironing carousel to design before S8 (open); « Repassé » only clears the flag | No ironing carousel: « À repasser » is a shelf like the others; « Repassé » on a piece on the drying rack also puts it away | Candice's decision: an ironed piece is hung at once |
 
 ---
 

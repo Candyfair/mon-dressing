@@ -32,6 +32,7 @@ interface Row {
   unwears?: true;
   renewsLocation?: true; // records the move even when the location stays the same
   bringsBack?: true; // from the balcony or the drying rack, back to stored
+  offTheRack?: true; // from the drying rack, back to stored
   keepsElsewhere?: true; // outside WORN_FROM, allowed but the location stays
 }
 
@@ -84,6 +85,7 @@ const TABLE: Row[] = [
     to: 'same',
     toIron: false,
     requiresToIron: true,
+    offTheRack: true,
   },
   ...LOCATIONS.map((status): Row => ({
     label: `setStatus ${status}`,
@@ -145,7 +147,9 @@ function expectedOutcome({ row, start }: Case) {
   if (!allowed) {
     return 'notAllowed' as const;
   }
-  const back = row.bringsBack === true && ['airing', 'onDryingRack'].includes(start.location);
+  const back =
+    (row.bringsBack === true && ['airing', 'onDryingRack'].includes(start.location)) ||
+    (row.offTheRack === true && start.location === 'onDryingRack');
   const stays =
     row.keepsElsewhere === true && !(WORN_FROM as readonly string[]).includes(start.location);
   const location = back ? 'stored' : row.to === 'same' || stays ? start.location : row.to;

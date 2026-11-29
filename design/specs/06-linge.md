@@ -15,7 +15,8 @@ LaundryShelf, StatusIcon, Button. Voir `design-system/components/<Nom>/README.md
 ### Cycle
 Au sale → « Lessive faite » → À sécher → (automatique après 24 h, réglable) → Sur l’étendoir → « Linge rangé » → Dressing.
 - L’étendoir compte comme rangement (pièces disponibles) par défaut ; désactivable dans les réglages.
-- Une pièce « se repasse » (option de la fiche) passe aussi dans « À repasser » : double statut tant qu’elle est sur l’étendoir. Rangée sans être repassée, elle reste dans « À repasser » (panier propre).
+- Une pièce « se repasse » (option de la fiche) passe aussi dans « À repasser » : double statut tant qu’elle est sur l’étendoir. Rangée sans être repassée, elle reste dans « À repasser » (panier propre). Repassée sur l’étendoir, elle est aussi rangée au Dressing.
+- « À repasser » est une étagère comme les autres : pas de carrousel de repassage.
 
 ### Étagères
 - En-tête de section : icône de statut, titre, compte, sous-titre éventuel (« Sec demain vers 9 h », « 3 prêtes · 2 à repasser »), action à droite.
@@ -30,10 +31,6 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 - Chaque section est une région nommée (« Au sale, 5 pièces »).
 - Pièces sélectionnables : état coché annoncé.
 - « Tout » : « Tout sélectionner ».
-
-## Questions ouvertes
-
-- Carrousel de repassage (non dessiné).
 
 ## Écrans validés
 
