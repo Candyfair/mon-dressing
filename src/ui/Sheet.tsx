@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   SlideInDown,
@@ -18,6 +18,11 @@ import { radius, size, spacing } from './tokens';
 // Library default springs: durations and curves are set in the S6 prototype (SPEC §14.1).
 const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 800;
+// A stretchable sheet opens at AJ1's height (top at 232 of 812 pt) and
+// stretches to the sheet's highest (AJ2, design spec 08).
+const STRETCH_OPEN = 1 - 232 / 812;
+const STRETCH_FULL = 0.92;
+const STRETCH_VELOCITY = 500;
 // Android draws its navigation under the app: the content stays clear of it.
 const ANDROID_NAV_GAP = spacing.space16;
 
@@ -29,6 +34,15 @@ interface SheetProps {
    * above it stays usable and "Reprendre" is the way out).
    */
   onClose?: () => void;
+  /** Name of the close button; « Fermer » by default. */
+  closeLabel?: string;
+  /**
+   * Opens at a set height and stretches up from the handle (garment sheet);
+   * the content then fills the sheet and scrolls inside.
+   */
+  stretch?: boolean;
+  /** Shown left of the handle, e.g. « Enregistré automatiquement ». */
+  header?: ReactNode;
   children: ReactNode;
 }
 
@@ -37,30 +51,65 @@ interface SheetProps {
  * a long content scrolls inside. The swipe is caught by the top bar only,
  * so scrolling the content never closes the sheet.
  */
-export function Sheet({ accessibilityLabel, onClose, children }: SheetProps) {
+export function Sheet({
+  accessibilityLabel,
+  onClose,
+  closeLabel,
+  stretch = false,
+  header,
+  children,
+}: SheetProps) {
   const { t } = useTranslation();
   const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
   const offset = useSharedValue(0);
+  const { height: windowHeight } = useWindowDimensions();
+  const openHeight = windowHeight * STRETCH_OPEN;
+  const fullHeight = windowHeight * STRETCH_FULL;
+  const height = useSharedValue(openHeight);
+  const startHeight = useSharedValue(openHeight);
   const paddingBottom =
     Platform.OS === 'android'
       ? Math.max(spacing.space24, insets.bottom + ANDROID_NAV_GAP)
       : Math.max(insets.bottom, spacing.space24);
 
+  // Up stretches a stretchable sheet; down lowers it, then closes it.
   const swipe = Gesture.Pan()
     .enabled(onClose !== undefined)
+    .onBegin(() => {
+      startHeight.value = height.value;
+    })
     .onUpdate((event) => {
-      offset.value = Math.max(0, event.translationY);
+      if (!stretch) {
+        offset.value = Math.max(0, event.translationY);
+        return;
+      }
+      const wanted = startHeight.value - event.translationY;
+      height.value = Math.min(fullHeight, Math.max(openHeight, wanted));
+      offset.value = Math.max(0, openHeight - wanted);
     })
     .onEnd((event) => {
-      if (onClose && (event.translationY > CLOSE_DISTANCE || event.velocityY > CLOSE_VELOCITY)) {
+      if (
+        onClose &&
+        (offset.value > CLOSE_DISTANCE || (offset.value > 0 && event.velocityY > CLOSE_VELOCITY))
+      ) {
         scheduleOnRN(onClose);
-      } else {
-        offset.value = withSpring(0);
+        return;
+      }
+      offset.value = withSpring(0);
+      if (stretch) {
+        const middle = (openHeight + fullHeight) / 2;
+        const up =
+          event.velocityY < -STRETCH_VELOCITY ||
+          (event.velocityY <= STRETCH_VELOCITY && height.value > middle);
+        height.value = withSpring(up ? fullHeight : openHeight);
       }
     });
 
-  const followFinger = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
+  const followFinger = useAnimatedStyle(() => ({
+    transform: [{ translateY: offset.value }],
+    ...(stretch ? { height: height.value } : {}),
+  }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -90,10 +139,11 @@ export function Sheet({ accessibilityLabel, onClose, children }: SheetProps) {
         <GestureDetector gesture={swipe}>
           <View style={onClose ? styles.top : styles.dockedTop}>
             <View style={[styles.handle, { backgroundColor: colors.handle }]} />
+            {header ? <View style={styles.header}>{header}</View> : null}
             {onClose ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
+                accessibilityLabel={closeLabel ?? t('common.close')}
                 onPress={onClose}
                 hitSlop={(size.sizeTap - size.sizeClose) / 2}
                 style={[styles.close, { backgroundColor: colors.controlFill }]}
@@ -103,7 +153,7 @@ export function Sheet({ accessibilityLabel, onClose, children }: SheetProps) {
             ) : null}
           </View>
         </GestureDetector>
-        {children}
+        {stretch ? <View style={styles.stretched}>{children}</View> : children}
       </Animated.View>
     </View>
   );
@@ -126,6 +176,8 @@ const styles = StyleSheet.create({
   top: { height: 40, alignItems: 'center' },
   dockedTop: { alignItems: 'center' },
   handle: { width: 40, height: 5, borderRadius: 3 },
+  header: { position: 'absolute', left: 0, top: 12 },
+  stretched: { flex: 1 },
   close: {
     position: 'absolute',
     right: -6,
