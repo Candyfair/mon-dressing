@@ -54,6 +54,11 @@ const ICONS = {
     ],
   },
   chevronDown: { strokeWidth: 2, shapes: [<Path key="p" d="M6 9l6 6 6-6" />] },
+  // Laundry: when the drying pieces are dry (design/mockups/06-linge).
+  clock: {
+    strokeWidth: 2,
+    shapes: [<Circle key="c" cx={12} cy={12} r={8.5} />, <Path key="p" d="M12 7.5V12l3 2" />],
+  },
   progress: { strokeWidth: 2.2, shapes: [<Path key="p" d="M12 3a9 9 0 1 0 9 9" />] },
   // Tab bar (TabBar mockups): Today, Laundry, Wardrobe.
   hanger: {

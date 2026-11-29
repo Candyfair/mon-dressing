@@ -5,11 +5,13 @@ import { eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { isDryDue, recommendSort } from '../../domain/lifecycle';
-import { garmentEvents, garments, garmentUsages, outfits, wardrobes } from '../schema';
+import { garmentEvents, garments, garmentUsages, outfits, wardrobes, settings } from '../schema';
 import { createTestDb, type TestDb } from '../testing/createTestDb';
+import { ensureDefaults } from '../bootstrap';
 import {
   applyLifecycle,
   insertGarment,
+  settleDrying,
   type LifecycleOperation,
   type NewGarmentDraft,
 } from './garmentLifecycle';
@@ -359,6 +361,53 @@ describe('SPEC §8 walkthrough', () => {
       'locationChanged', // → stored
       'ironingChanged', // ironed
     ]);
+  });
+});
+
+describe('settleDrying', () => {
+  function drySetup() {
+    const { db } = createTestDb();
+    ensureDefaults(db, { now: DAY_1, newId: randomUUID, timeZone: 'Europe/Paris' });
+    seed(db);
+    db.update(settings).set({ dryingDelayHours: 12 }).run();
+    const wash = (garmentId: string, hours: number) =>
+      expect(
+        apply(
+          db,
+          [
+            { garmentId, command: { type: 'setStatus', status: 'dirty', source: 'wardrobe' } },
+            { garmentId, command: { type: 'washDone' } },
+          ],
+          at(hours),
+        ).ok,
+      ).toBe(true);
+    wash('tshirt', 0);
+    wash('shirt', 2);
+    return db;
+  }
+
+  it('moves the pieces dry by now to the drying rack, keeping the ironing flag', () => {
+    const db = drySetup();
+    settleDrying(db, { now: at(12), newId: randomUUID });
+    expect(state(db, 'tshirt').location).toBe('onDryingRack');
+    expect(state(db, 'shirt')).toEqual({ location: 'drying', toIron: true, wearCount: 0 });
+
+    settleDrying(db, { now: at(14), newId: randomUUID });
+    expect(state(db, 'shirt')).toEqual({ location: 'onDryingRack', toIron: true, wearCount: 0 });
+    const move = db
+      .select()
+      .from(garmentEvents)
+      .where(eq(garmentEvents.garmentId, 'shirt'))
+      .all()
+      .find((event) => event.toLocation === 'onDryingRack');
+    expect(move?.source).toBe('automatic');
+  });
+
+  it('writes nothing before the delay', () => {
+    const db = drySetup();
+    const before = db.select().from(garmentEvents).all().length;
+    settleDrying(db, { now: at(11), newId: randomUUID });
+    expect(db.select().from(garmentEvents).all()).toHaveLength(before);
   });
 });
 

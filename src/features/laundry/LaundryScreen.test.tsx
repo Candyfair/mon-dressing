@@ -1,0 +1,113 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import '../../i18n';
+import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
+import { type LaundryGarment, loadLaundryGarments } from '../../db/repositories/laundry';
+import type { Location } from '../../domain/types';
+import { LaundryScreen } from './LaundryScreen';
+
+jest.mock(
+  'react-native-reanimated',
+  () => jest.requireActual('../../test/animationMocks').reanimated,
+);
+jest.mock('react-native-worklets', () => jest.requireActual('../../test/animationMocks').worklets);
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock('../today/TodayBackground', () => ({ TodayBackground: () => null }));
+jest.mock('../../db/client', () => ({ db: {} }));
+jest.mock('../../db/repositories/garmentLifecycle', () => ({
+  applyLifecycle: jest.fn(() => ({ ok: true })),
+  settleDrying: jest.fn(),
+}));
+jest.mock('../../db/repositories/laundry', () => ({ loadLaundryGarments: jest.fn() }));
+jest.mock('../../db/repositories/settings', () => ({
+  getSettings: () => ({ dryingDelayHours: 24 }),
+}));
+jest.mock('../../db/repositories/wardrobes', () => ({
+  getActiveWardrobe: () => ({ id: 'w', timeZone: 'Europe/Paris' }),
+}));
+
+function piece(name: string, location: Location, toIron = false): LaundryGarment {
+  return {
+    id: name,
+    name,
+    subtype: 'shirt',
+    photoPath: `photos/${name}.jpg`,
+    location,
+    locationSince: new Date(),
+    toIron,
+  };
+}
+
+beforeEach(() => {
+  jest.mocked(applyLifecycle).mockClear();
+  jest
+    .mocked(loadLaundryGarments)
+    .mockReturnValue([
+      piece('Chemise blanche', 'dirty'),
+      piece('T-shirt rayé', 'dirty'),
+      piece('Jean brut', 'drying'),
+      piece('Chemise bleu ciel', 'onDryingRack', true),
+      piece('Robe portefeuille', 'onDryingRack'),
+    ]);
+});
+
+describe('LaundryScreen', () => {
+  it('shows the shelves with their counts, and hides an empty one', async () => {
+    await render(<LaundryScreen />);
+    expect(screen.getByText('5 pièces en cours')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Au sale, 2 pièces')).toBeOnTheScreen();
+    expect(screen.getByLabelText('À repasser, 1 pièce')).toBeOnTheScreen();
+    expect(screen.getByText('1 prête · 1 à repasser')).toBeOnTheScreen();
+    expect(screen.queryByText('Déjà sec ?')).toBeOnTheScreen();
+  });
+
+  it('selects by tap, counts on the action, and washes the selection', async () => {
+    await render(<LaundryScreen />);
+    const wash = screen.getByRole('button', { name: 'Lessive faite' });
+    expect(wash).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'T-shirt rayé' }));
+    expect(screen.getByRole('checkbox', { name: 'T-shirt rayé' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lessive faite · 1' }));
+
+    expect(applyLifecycle).toHaveBeenCalledWith(
+      {},
+      [{ garmentId: 'T-shirt rayé', command: { type: 'washDone' } }],
+      expect.anything(),
+    );
+  });
+
+  it('selects with « Tout » only the pieces ready on the drying rack', async () => {
+    await render(<LaundryScreen />);
+    const [, rackAll] = screen.getAllByRole('button', { name: 'Tout sélectionner' });
+    await fireEvent.press(rackAll!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Linge rangé · 1' }));
+    expect(applyLifecycle).toHaveBeenCalledWith(
+      {},
+      [{ garmentId: 'Robe portefeuille', command: { type: 'putAway' } }],
+      expect.anything(),
+    );
+  });
+
+  it('dries the whole shelf from « Déjà sec ? » when nothing is selected', async () => {
+    await render(<LaundryScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Déjà sec ?' }));
+    expect(applyLifecycle).toHaveBeenCalledWith(
+      {},
+      [{ garmentId: 'Jean brut', command: { type: 'markDry', source: 'laundry' } }],
+      expect.anything(),
+    );
+  });
+
+  it('says when nothing is in the laundry', async () => {
+    jest.mocked(loadLaundryGarments).mockReturnValue([]);
+    await render(<LaundryScreen />);
+    expect(screen.getByText('Tout est propre et rangé.')).toBeOnTheScreen();
+  });
+});

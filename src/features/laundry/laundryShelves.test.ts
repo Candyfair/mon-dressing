@@ -1,0 +1,87 @@
+import type { LaundryGarment } from '../../db/repositories/laundry';
+import type { Location } from '../../domain/types';
+import { dryTime, isAllSelected, laundryShelves, selectableByAll } from './laundryShelves';
+
+const SINCE = new Date('2026-11-29T08:00:00.000Z');
+
+function piece(id: string, location: Location, toIron = false, since = SINCE): LaundryGarment {
+  return {
+    id,
+    name: null,
+    subtype: 'shirt',
+    photoPath: `photos/${id}.jpg`,
+    location,
+    locationSince: since,
+    toIron,
+  };
+}
+
+describe('laundryShelves', () => {
+  it('puts each piece on its shelf, one to iron on the drying rack on two', () => {
+    const shelves = laundryShelves(
+      [
+        piece('dirty', 'dirty'),
+        piece('drying', 'drying'),
+        piece('ready', 'onDryingRack'),
+        piece('rackIron', 'onDryingRack', true),
+        piece('basketIron', 'stored', true),
+      ],
+      24,
+    );
+    const ids = (shelf: keyof typeof shelves.pieces) => shelves.pieces[shelf].map((p) => p.id);
+    expect(ids('dirty')).toEqual(['dirty']);
+    expect(ids('drying')).toEqual(['drying']);
+    expect(ids('onDryingRack')).toEqual(['ready', 'rackIron']);
+    expect(ids('ironing')).toEqual(['rackIron', 'basketIron']);
+    expect(shelves.total).toBe(5);
+  });
+
+  it('dries the first drying piece after the delay; nothing dries without one', () => {
+    const later = new Date('2026-11-29T10:00:00.000Z');
+    expect(
+      laundryShelves([piece('a', 'drying'), piece('b', 'drying', false, later)], 24).dryAt,
+    ).toEqual(new Date('2026-11-30T08:00:00.000Z'));
+    expect(laundryShelves([piece('a', 'dirty')], 24).dryAt).toBeNull();
+  });
+});
+
+describe('« Tout »', () => {
+  const rack = [piece('ready', 'onDryingRack'), piece('iron', 'onDryingRack', true)];
+
+  it('takes only the pieces ready to wear on the drying rack', () => {
+    expect(selectableByAll('onDryingRack', rack)).toEqual(['ready']);
+    expect(selectableByAll('ironing', rack)).toEqual(['ready', 'iron']);
+  });
+
+  it('is full once those are selected, and never on an empty set', () => {
+    expect(isAllSelected('onDryingRack', rack, new Set(['ready']))).toBe(true);
+    expect(isAllSelected('ironing', rack, new Set(['ready']))).toBe(false);
+    expect(isAllSelected('onDryingRack', [rack[1]!], new Set())).toBe(false);
+  });
+});
+
+describe('dryTime', () => {
+  const now = new Date('2026-11-29T10:00:00.000Z'); // Sunday 11:00 in Paris
+
+  it('says today, tomorrow or the weekday, to the nearest hour', () => {
+    expect(dryTime(new Date('2026-11-29T15:20:00.000Z'), now, 'Europe/Paris')).toEqual({
+      day: 'today',
+      hour: 16,
+    });
+    expect(dryTime(new Date('2026-11-30T07:40:00.000Z'), now, 'Europe/Paris')).toEqual({
+      day: 'tomorrow',
+      hour: 9,
+    });
+    expect(dryTime(new Date('2026-12-01T08:00:00.000Z'), now, 'Europe/Paris')).toEqual({
+      day: 2,
+      hour: 9,
+    });
+  });
+
+  it('rounds into the next day at midnight', () => {
+    expect(dryTime(new Date('2026-11-29T22:45:00.000Z'), now, 'Europe/Paris')).toEqual({
+      day: 'tomorrow',
+      hour: 0,
+    });
+  });
+});

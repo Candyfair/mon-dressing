@@ -1,6 +1,5 @@
-// Laundry: empty until S8.
-import { PlaceholderTab } from '../../features/tabs/PlaceholderTab';
+import { LaundryScreen } from '../../features/laundry/LaundryScreen';
 
 export default function LaundryRoute() {
-  return <PlaceholderTab tab="laundry" />;
+  return <LaundryScreen />;
 }

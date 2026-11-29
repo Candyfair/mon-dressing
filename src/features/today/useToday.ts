@@ -6,7 +6,7 @@ import { AccessibilityInfo, AppState } from 'react-native';
 
 import { db } from '../../db/client';
 import { loadEngineGarments, yesterdayOutfit } from '../../db/repositories/engineInputs';
-import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
+import { applyLifecycle, settleDrying } from '../../db/repositories/garmentLifecycle';
 import { garmentThumbnails, setFavorite } from '../../db/repositories/garments';
 import {
   saveProbableOutfit,
@@ -235,6 +235,8 @@ export function useToday() {
   // only changes the display: the suggestion and the choice stay.
   useFocusEffect(
     useCallback(() => {
+      // Pieces dry since the last visit are on the drying rack, hence available.
+      settleDrying(db, { now: new Date(), newId: randomUUID });
       const fresh = load();
       show(fresh);
       setFrozenState(readFrozen());

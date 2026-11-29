@@ -6,6 +6,7 @@ import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import { getSubtype, type SubtypeKey } from '../../domain/catalogue/subtypes';
 import {
   initialLifecycle,
+  isDryDue,
   type LifecycleCommand,
   type LifecycleEventDraft,
   type LifecycleGarment,
@@ -16,6 +17,7 @@ import {
 } from '../../domain/lifecycle';
 import type { NewGarmentCutout, Usage } from '../../domain/types';
 import { garmentEvents, garments, garmentUsages } from '../schema';
+import { getSettings } from './settings';
 import type { SyncDatabase } from '../types';
 
 /** What the add flow decides. Lifecycle columns are not part of it. */
@@ -227,4 +229,28 @@ export function unwearCommand(
   source: 'today' | 'eveningSort',
 ): LifecycleCommand {
   return { type: 'unwear', outfitId, source, restore: wearRestore(tx, garmentId, outfitId) };
+}
+
+/**
+ * Moves the pieces dry by now to the drying rack (SPEC §8.4: automatic after
+ * `dryingDelayHours`), in one transaction. Called when the app starts and
+ * whenever Today or the Laundry is shown, before reading the garments.
+ */
+export function settleDrying(db: SyncDatabase, deps: LifecycleDeps): void {
+  const { dryingDelayHours } = getSettings(db);
+  const due = db
+    .select()
+    .from(garments)
+    .where(eq(garments.location, 'drying'))
+    .all()
+    .filter((garment) => isDryDue(garment, deps.now, dryingDelayHours));
+  if (due.length === 0) return;
+  applyLifecycle(
+    db,
+    due.map((garment) => ({
+      garmentId: garment.id,
+      command: { type: 'markDry', source: 'automatic' } as const,
+    })),
+    deps,
+  );
 }

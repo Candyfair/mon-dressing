@@ -1,0 +1,123 @@
+import { randomUUID } from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { db } from '../../db/client';
+import {
+  applyLifecycle,
+  type LifecycleOperation,
+  settleDrying,
+} from '../../db/repositories/garmentLifecycle';
+import { loadLaundryGarments } from '../../db/repositories/laundry';
+import { getSettings } from '../../db/repositories/settings';
+import { getActiveWardrobe } from '../../db/repositories/wardrobes';
+import type { LifecycleCommand } from '../../domain/lifecycle';
+import {
+  isAllSelected,
+  laundryShelves,
+  selectableByAll,
+  SHELVES,
+  type ShelfName,
+  type Shelves,
+} from './laundryShelves';
+
+export type Selection = Record<ShelfName, ReadonlySet<string>>;
+
+const NOTHING_SELECTED: Selection = {
+  dirty: new Set(),
+  drying: new Set(),
+  onDryingRack: new Set(),
+  ironing: new Set(),
+};
+
+// What each shelf's action does (SPEC §8.4).
+const SHELF_COMMANDS: Record<ShelfName, LifecycleCommand> = {
+  dirty: { type: 'washDone' },
+  drying: { type: 'markDry', source: 'laundry' },
+  onDryingRack: { type: 'putAway' },
+  ironing: { type: 'ironed' },
+};
+
+function load(wardrobeId: string): Shelves {
+  const now = new Date();
+  settleDrying(db, { now, newId: randomUUID });
+  return laundryShelves(loadLaundryGarments(db, wardrobeId), getSettings(db).dryingDelayHours);
+}
+
+/** Keeps only the selected pieces still on their shelf. */
+function prune(selection: Selection, shelves: Shelves): Selection {
+  const next = { ...selection };
+  for (const shelf of SHELVES) {
+    const ids = new Set(shelves.pieces[shelf].map((piece) => piece.id));
+    next[shelf] = new Set([...selection[shelf]].filter((id) => ids.has(id)));
+  }
+  return next;
+}
+
+/**
+ * The Laundry tab (SPEC §9.4, design spec 06): its shelves read from the
+ * database, a selection per shelf kept in memory, and each shelf's action.
+ */
+export function useLaundry() {
+  const wardrobe = useMemo(() => getActiveWardrobe(db), []);
+  const [shelves, setShelves] = useState(() => load(wardrobe.id));
+  const [selection, setSelection] = useState<Selection>(NOTHING_SELECTED);
+
+  const reload = useCallback(() => {
+    const fresh = load(wardrobe.id);
+    setShelves(fresh);
+    setSelection((current) => prune(current, fresh));
+  }, [wardrobe.id]);
+
+  // Pieces may have moved elsewhere (Today, the Wardrobe) or dried meanwhile.
+  useFocusEffect(reload);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reload();
+    });
+    return () => subscription.remove();
+  }, [reload]);
+  // A piece that dries while the Laundry is open moves on its own.
+  const dryAt = shelves.dryAt?.getTime() ?? null;
+  useEffect(() => {
+    if (dryAt === null) return;
+    const timer = setTimeout(reload, Math.max(0, dryAt - Date.now()) + 1000);
+    return () => clearTimeout(timer);
+  }, [dryAt, reload]);
+
+  const toggle = (shelf: ShelfName, id: string) =>
+    setSelection((current) => {
+      const ids = new Set(current[shelf]);
+      if (ids.has(id)) ids.delete(id);
+      else ids.add(id);
+      return { ...current, [shelf]: ids };
+    });
+
+  const toggleAll = (shelf: ShelfName) =>
+    setSelection((current) => ({
+      ...current,
+      [shelf]: isAllSelected(shelf, shelves.pieces[shelf], current[shelf])
+        ? new Set<string>()
+        : new Set(selectableByAll(shelf, shelves.pieces[shelf])),
+    }));
+
+  /** The shelf's action on its selection; « Déjà sec ? » takes the whole shelf when none. */
+  const act = (shelf: ShelfName) => {
+    const selected = [...selection[shelf]];
+    const ids =
+      selected.length === 0 && shelf === 'drying'
+        ? shelves.pieces.drying.map((piece) => piece.id)
+        : selected;
+    if (ids.length === 0) return;
+    const operations: LifecycleOperation[] = ids.map((garmentId) => ({
+      garmentId,
+      command: SHELF_COMMANDS[shelf],
+    }));
+    applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
+    setSelection((current) => ({ ...current, [shelf]: new Set<string>() }));
+    reload();
+  };
+
+  return { shelves, selection, timeZone: wardrobe.timeZone, toggle, toggleAll, act };
+}

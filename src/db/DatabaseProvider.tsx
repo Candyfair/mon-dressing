@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { ensureDefaults } from './bootstrap';
+import { settleDrying } from './repositories/garmentLifecycle';
 import { db } from './client';
 import migrations from './migrations/migrations';
 
@@ -29,6 +30,8 @@ export function DatabaseProvider({ children }: DatabaseProviderProps) {
           newId: randomUUID,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         });
+        // Pieces dry while the app was closed reach the drying rack first.
+        settleDrying(db, { now: new Date(), newId: randomUUID });
         if (isMounted) {
           setState({ status: 'ready' });
         }

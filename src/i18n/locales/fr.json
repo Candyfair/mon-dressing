@@ -256,6 +256,46 @@
       "piece": "{{piece}}, {{reason}} : {{usages}}"
     }
   },
+  "laundry": {
+    "title": "Buanderie",
+    "inProgress_one": "{{count}} pièce en cours",
+    "inProgress_other": "{{count}} pièces en cours",
+    "empty": "Tout est propre et rangé.",
+    "shelves": {
+      "dirty": "Au sale",
+      "drying": "À sécher",
+      "onDryingRack": "Sur l’étendoir",
+      "ironing": "À repasser"
+    },
+    "section_one": "{{title}}, {{count}} pièce",
+    "section_other": "{{title}}, {{count}} pièces",
+    "actions": {
+      "dirty": "Lessive faite",
+      "onDryingRack": "Linge rangé",
+      "ironing": "Repassé",
+      "withCount": "{{action}} · {{count}}",
+      "alreadyDry": "Déjà sec ?"
+    },
+    "all": "Tout",
+    "selectAll": "Tout sélectionner",
+    "rackReady_one": "{{count}} prête",
+    "rackReady_other": "{{count}} prêtes",
+    "rackToIron": "{{count}} à repasser",
+    "dryAt": {
+      "today": "Sec vers {{time}}",
+      "tomorrow": "Sec demain vers {{time}}",
+      "later": "Sec {{weekday}} vers {{time}}"
+    },
+    "weekdays": {
+      "1": "lundi",
+      "2": "mardi",
+      "3": "mercredi",
+      "4": "jeudi",
+      "5": "vendredi",
+      "6": "samedi",
+      "7": "dimanche"
+    }
+  },
   "add": {
     "title": "Ajout en rafale",
     "done": "Terminer",
