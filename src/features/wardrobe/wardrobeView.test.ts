@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   type Filter,
   NO_FILTER,
+  restingIndex,
   slotsOf,
   statusesOf,
   wardrobeView,
@@ -136,5 +137,17 @@ describe('statusesOf', () => {
       'onDryingRack',
       'toIron',
     ]);
+  });
+});
+
+describe('restingIndex', () => {
+  const shown = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  it('stays on its piece, or takes the place of one that left', () => {
+    expect(restingIndex(shown, undefined)).toBe(0);
+    expect(restingIndex(shown, { id: 'c', index: 0 })).toBe(2);
+    // Removed from the middle: the next piece; at the end: the one before.
+    expect(restingIndex(shown, { id: 'gone', index: 1 })).toBe(1);
+    expect(restingIndex(shown, { id: 'gone', index: 3 })).toBe(2);
+    expect(restingIndex([], { id: 'gone', index: 0 })).toBe(0);
   });
 });

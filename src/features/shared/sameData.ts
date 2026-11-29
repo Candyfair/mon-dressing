@@ -1,6 +1,7 @@
 /**
  * Whether two values read from the database hold the same data: primitives,
- * dates, arrays, sets and plain objects, compared all the way down.
+ * dates, arrays, sets and plain objects, compared all the way down. Any
+ * other object (a Map, say) counts as different.
  */
 export function sameData(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
@@ -20,6 +21,12 @@ export function sameData(a: unknown, b: unknown): boolean {
       a.length === b.length &&
       a.every((item, index) => sameData(item, b[index]))
     );
+  }
+  // Plain objects only: a Map or a class instance shows no keys, so two
+  // different ones would compare as the same.
+  const proto = Object.getPrototypeOf(a) as unknown;
+  if ((proto !== Object.prototype && proto !== null) || Object.getPrototypeOf(b) !== proto) {
+    return false;
   }
   const keys = Object.keys(a);
   return (

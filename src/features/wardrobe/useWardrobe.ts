@@ -12,7 +12,14 @@ import { getActiveWardrobe } from '../../db/repositories/wardrobes';
 import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domain/statusMenu';
 import type { RadialMenuContent } from '../../ui/radialMenuContext';
 import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/statusFan';
-import { type Category, type Filter, type Filters, NO_FILTER, wardrobeView } from './wardrobeView';
+import {
+  type Category,
+  type Filter,
+  type Filters,
+  NO_FILTER,
+  restingIndex,
+  wardrobeView,
+} from './wardrobeView';
 import { keepIfSame } from '../shared/sameData';
 import { useTabFocusEffect } from '../shared/tabFocus';
 
@@ -65,11 +72,7 @@ export function useWardrobe() {
   const view = wardrobeView(pieces, category, filters, settings);
   const shown = view.kind === 'pieces' ? view.pieces : [];
 
-  // The piece the carousel rests on; one that left (filtered out, say) gives
-  // its place to the next one.
-  const resting = current[category];
-  const found = resting ? shown.findIndex((piece) => piece.id === resting.id) : -1;
-  const index = found >= 0 ? found : Math.max(0, Math.min(resting?.index ?? 0, shown.length - 1));
+  const index = restingIndex(shown, current[category]);
   const setIndex = (next: number) => {
     const piece = shown[next];
     if (piece) setCurrent((all) => ({ ...all, [category]: { id: piece.id, index: next } }));
