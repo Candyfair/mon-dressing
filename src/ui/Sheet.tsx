@@ -6,16 +6,17 @@ import Animated, {
   SlideInDown,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Icon } from './Icon';
+import { motion } from './motion';
 import { useTheme } from './theme';
 import { radius, size, spacing } from './tokens';
 
-// Library default springs: durations and curves are set in the S6 prototype (SPEC §14.1).
+const OPEN = SlideInDown.duration(motion.sheet.open.duration).easing(motion.sheet.open.easing);
 const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 800;
 // A stretchable sheet opens at AJ1's height (top at 232 of 812 pt) and
@@ -96,13 +97,13 @@ export function Sheet({
         scheduleOnRN(onClose);
         return;
       }
-      offset.value = withSpring(0);
+      offset.value = withTiming(0, motion.sheet.settle);
       if (stretch) {
         const middle = (openHeight + fullHeight) / 2;
         const up =
           event.velocityY < -STRETCH_VELOCITY ||
           (event.velocityY <= STRETCH_VELOCITY && height.value > middle);
-        height.value = withSpring(up ? fullHeight : openHeight);
+        height.value = withTiming(up ? fullHeight : openHeight, motion.sheet.settle);
       }
     });
 
@@ -122,7 +123,7 @@ export function Sheet({
         />
       ) : null}
       <Animated.View
-        entering={SlideInDown}
+        entering={OPEN}
         accessibilityViewIsModal={onClose !== undefined}
         accessibilityLabel={accessibilityLabel}
         style={[
