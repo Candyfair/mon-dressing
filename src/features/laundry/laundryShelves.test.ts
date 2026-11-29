@@ -93,7 +93,7 @@ describe('putting away', () => {
   });
 
   it('takes every washing to the wardrobe through the cycle, ironing left to do', () => {
-    const { operations, leaving } = everythingAway(pieces);
+    const operations = everythingAway(pieces);
     expect(operations.map((op) => `${op.garmentId}:${op.command.type}`)).toEqual([
       'dirty:washDone',
       'dirty:markDry',
@@ -103,12 +103,6 @@ describe('putting away', () => {
       'ready:putAway',
       'rackIron:putAway',
     ]);
-    expect(leaving).toEqual({
-      dirty: ['dirty'],
-      drying: ['wet'],
-      onDryingRack: ['ready', 'rackIron'],
-      ironing: [],
-    });
   });
 
   it('has washing to put away until only ironing is left', () => {

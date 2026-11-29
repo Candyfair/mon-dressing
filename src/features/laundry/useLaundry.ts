@@ -71,6 +71,9 @@ export function useLaundry() {
   // Pieces put away, shown a moment longer while they leave with confetti.
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const leavingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // « Tout ranger ? » confirmed: a new key starts the confetti shower and the
+  // fade of what is left. Null until then, and with reduced motion.
+  const [celebration, setCelebration] = useState<number | null>(null);
   const reducedMotion = useReducedMotion();
 
   const reload = useCallback(() => {
@@ -155,17 +158,23 @@ export function useLaundry() {
     write(operations, putAwayBy(shelf, ids, shelves.pieces));
   };
 
-  /** « Tout est lavé et rangé »: the washing of every shelf to the wardrobe. */
+  /**
+   * « Tout est lavé et rangé »: the washing of every shelf to the wardrobe,
+   * at once under a shower of confetti (Candice, 29/11/2026).
+   */
   const putEverythingAway = () => {
     if (leaving !== null) return;
-    const { operations, leaving: gone } = everythingAway(shelves.pieces);
-    if (operations.length > 0) write(operations, gone);
+    const operations = everythingAway(shelves.pieces);
+    if (operations.length === 0) return;
+    write(operations, null);
+    if (!reducedMotion) setCelebration((current) => (current ?? 0) + 1);
   };
 
   return {
     shelves,
     selection,
     leaving,
+    celebration,
     timeZone: wardrobe.timeZone,
     toggle,
     toggleAll,

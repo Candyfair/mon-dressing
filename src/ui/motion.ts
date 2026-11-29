@@ -148,6 +148,12 @@ export const motion = {
     // dots, `validation.burst`), then the shelves close up. To tune on the
     // device.
     putAway: { fade: 300, reloadAfter: 650 },
+    // « Tout ranger ? »: confetti burst from the top of the screen and fall
+    // slowly over it, fading out at the end (Candice, 29/11/2026)...
+    shower: { duration: 3400, count: 90, fadeFrom: 0.75 },
+    // ...while the shelves go and what is left fades in. To tune on the
+    // device.
+    after: { out: 250, in: { delay: 150, duration: 600 } },
   },
   // The end of the evening sort, timed from the moment it is written, as the
   // AA2 mockup (design spec 04). Every part starts from an effect of the same
