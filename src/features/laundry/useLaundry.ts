@@ -1,7 +1,8 @@
 import { randomUUID } from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { db } from '../../db/client';
 import {
@@ -13,9 +14,13 @@ import { loadLaundryGarments } from '../../db/repositories/laundry';
 import { getSettings } from '../../db/repositories/settings';
 import { getActiveWardrobe } from '../../db/repositories/wardrobes';
 import type { LifecycleCommand } from '../../domain/lifecycle';
+import { motion } from '../../ui/motion';
 import {
+  everythingAway,
   isAllSelected,
+  type Leaving,
   laundryShelves,
+  putAwayBy,
   selectableByAll,
   SHELVES,
   type ShelfName,
@@ -63,12 +68,41 @@ export function useLaundry() {
   const wardrobe = useMemo(() => getActiveWardrobe(db), []);
   const [shelves, setShelves] = useState(() => load(wardrobe.id));
   const [selection, setSelection] = useState<Selection>(NOTHING_SELECTED);
+  // Pieces put away, shown a moment longer while they leave with confetti.
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const leavingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reducedMotion = useReducedMotion();
 
   const reload = useCallback(() => {
+    if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
+    leavingTimer.current = null;
+    setLeaving(null);
     const fresh = load(wardrobe.id);
     setShelves(fresh);
     setSelection((current) => prune(current, fresh));
   }, [wardrobe.id]);
+  useEffect(
+    () => () => {
+      if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
+    },
+    [],
+  );
+
+  /**
+   * Writes at once; pieces put away stay a moment on their shelf to leave
+   * with confetti, then the shelves reload. Reduced motion: at once.
+   */
+  const write = (operations: readonly LifecycleOperation[], gone: Leaving | null) => {
+    applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
+    setSelection(NOTHING_SELECTED);
+    if (gone === null || reducedMotion) {
+      reload();
+      return;
+    }
+    setLeaving(gone);
+    if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
+    leavingTimer.current = setTimeout(reload, motion.laundry.putAway.reloadAfter);
+  };
 
   // Pieces may have moved elsewhere (Today, the Wardrobe) or dried meanwhile.
   useFocusEffect(reload);
@@ -106,6 +140,8 @@ export function useLaundry() {
 
   /** The shelf's action on its selection; « Déjà sec ? » takes the whole shelf when none. */
   const act = (shelf: ShelfName) => {
+    // The shelves shown are already written while pieces leave.
+    if (leaving !== null) return;
     const selected = [...selection[shelf]];
     const ids =
       selected.length === 0 && shelf === 'drying'
@@ -116,10 +152,24 @@ export function useLaundry() {
       garmentId,
       command: SHELF_COMMANDS[shelf],
     }));
-    applyLifecycle(db, operations, { now: new Date(), newId: randomUUID });
-    setSelection(NOTHING_SELECTED);
-    reload();
+    write(operations, putAwayBy(shelf, ids, shelves.pieces));
   };
 
-  return { shelves, selection, timeZone: wardrobe.timeZone, toggle, toggleAll, act };
+  /** « Tout est lavé et rangé »: the washing of every shelf to the wardrobe. */
+  const putEverythingAway = () => {
+    if (leaving !== null) return;
+    const { operations, leaving: gone } = everythingAway(shelves.pieces);
+    if (operations.length > 0) write(operations, gone);
+  };
+
+  return {
+    shelves,
+    selection,
+    leaving,
+    timeZone: wardrobe.timeZone,
+    toggle,
+    toggleAll,
+    act,
+    putEverythingAway,
+  };
 }

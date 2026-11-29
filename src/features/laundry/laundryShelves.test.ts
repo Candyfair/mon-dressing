@@ -1,6 +1,14 @@
 import type { LaundryGarment } from '../../db/repositories/laundry';
 import type { Location } from '../../domain/types';
-import { dryTime, isAllSelected, laundryShelves, selectableByAll } from './laundryShelves';
+import {
+  dryTime,
+  everythingAway,
+  hasWashing,
+  isAllSelected,
+  laundryShelves,
+  putAwayBy,
+  selectableByAll,
+} from './laundryShelves';
 
 const SINCE = new Date('2026-11-29T08:00:00.000Z');
 
@@ -60,6 +68,53 @@ describe('« Tout »', () => {
     expect(isAllSelected('onDryingRack', rack, new Set(['ready']))).toBe(true);
     expect(isAllSelected('ironing', rack, new Set(['ready']))).toBe(false);
     expect(isAllSelected('onDryingRack', [rack[1]!], new Set())).toBe(false);
+  });
+});
+
+describe('putting away', () => {
+  const { pieces } = laundryShelves(
+    [
+      piece('dirty', 'dirty'),
+      piece('wet', 'drying'),
+      piece('ready', 'onDryingRack'),
+      piece('rackIron', 'onDryingRack', true),
+      piece('basketIron', 'stored', true),
+    ],
+    24,
+  );
+
+  it('sends confetti from the shelves a piece leaves for the wardrobe', () => {
+    expect(putAwayBy('onDryingRack', ['ready'], pieces)?.onDryingRack).toEqual(['ready']);
+    const ironed = putAwayBy('ironing', ['rackIron', 'basketIron'], pieces);
+    expect(ironed?.ironing).toEqual(['rackIron', 'basketIron']);
+    expect(ironed?.onDryingRack).toEqual(['rackIron']);
+    expect(putAwayBy('dirty', ['dirty'], pieces)).toBeNull();
+    expect(putAwayBy('drying', ['wet'], pieces)).toBeNull();
+  });
+
+  it('takes every washing to the wardrobe through the cycle, ironing left to do', () => {
+    const { operations, leaving } = everythingAway(pieces);
+    expect(operations.map((op) => `${op.garmentId}:${op.command.type}`)).toEqual([
+      'dirty:washDone',
+      'dirty:markDry',
+      'dirty:putAway',
+      'wet:markDry',
+      'wet:putAway',
+      'ready:putAway',
+      'rackIron:putAway',
+    ]);
+    expect(leaving).toEqual({
+      dirty: ['dirty'],
+      drying: ['wet'],
+      onDryingRack: ['ready', 'rackIron'],
+      ironing: [],
+    });
+  });
+
+  it('has washing to put away until only ironing is left', () => {
+    expect(hasWashing(pieces)).toBe(true);
+    const ironingOnly = laundryShelves([piece('basketIron', 'stored', true)], 24).pieces;
+    expect(hasWashing(ironingOnly)).toBe(false);
   });
 });
 

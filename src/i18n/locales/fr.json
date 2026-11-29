@@ -286,6 +286,11 @@
     "selectAll": "Tout sélectionner",
     "rackReady_one": "{{count}} prête",
     "rackReady_other": "{{count}} prêtes",
+    "everythingAway": {
+      "link": "Tout est lavé et rangé",
+      "ask": "Tout ranger ?",
+      "hint": "Range au Dressing tout ce qui est au sale, à sécher ou sur l’étendoir"
+    },
     "rackToIron": "{{count}} à repasser",
     "dryAt": {
       "today": {

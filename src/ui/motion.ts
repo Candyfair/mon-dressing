@@ -136,6 +136,19 @@ export const motion = {
     // `burst`), and the sort ends after a pause.
     afterValidation: 250,
   },
+  // A piece sent away by the day fan flies to its tab as at the end of the
+  // sort (`sortEnd.flight`); what its row shows next fades in once the piece
+  // has left its place, about halfway through the flight. To tune on the
+  // device.
+  dayFlight: {
+    next: { delay: 600, duration: 300 },
+  },
+  laundry: {
+    // A piece put away fades out in a burst of confetti (the validation's
+    // dots, `validation.burst`), then the shelves close up. To tune on the
+    // device.
+    putAway: { fade: 300, reloadAfter: 650 },
+  },
   // The end of the evening sort, timed from the moment it is written, as the
   // AA2 mockup (design spec 04). Every part starts from an effect of the same
   // render, so that they keep time together. To tune on the device.

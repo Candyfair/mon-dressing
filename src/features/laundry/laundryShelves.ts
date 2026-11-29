@@ -1,6 +1,8 @@
 // The Laundry's four shelves (SPEC §9.4, design spec 06). Pure: the garments
 // and `now` are injected.
+import type { LifecycleOperation } from '../../db/repositories/garmentLifecycle';
 import type { LaundryGarment } from '../../db/repositories/laundry';
+import type { LifecycleCommand } from '../../domain/lifecycle';
 import { daysBetween, isoWeekday, localDate, localTime } from '../../domain/time';
 
 export const SHELVES = ['dirty', 'drying', 'onDryingRack', 'ironing'] as const;
@@ -99,6 +101,76 @@ export function isAllSelected(
 ): boolean {
   const all = selectableByAll(shelf, pieces);
   return all.length > 0 && all.every((id) => selected.has(id));
+}
+
+/** Per shelf, the pieces that leave it with confetti. */
+export type Leaving = Record<ShelfName, readonly string[]>;
+
+const NOBODY: Leaving = { dirty: [], drying: [], onDryingRack: [], ironing: [] };
+
+/**
+ * The pieces a shelf's action puts away, which leave with confetti (Candice,
+ * 29/11/2026): « Linge rangé » empties its selection from the drying rack;
+ * « Repassé » from « À repasser », and from the drying rack for the pieces
+ * there. Null: the action puts nothing away.
+ */
+export function putAwayBy(
+  shelf: ShelfName,
+  ids: readonly string[],
+  pieces: Shelves['pieces'],
+): Leaving | null {
+  switch (shelf) {
+    case 'onDryingRack':
+      return { ...NOBODY, onDryingRack: ids };
+    case 'ironing': {
+      const onRack = new Set(pieces.onDryingRack.map((piece) => piece.id));
+      return { ...NOBODY, ironing: ids, onDryingRack: ids.filter((id) => onRack.has(id)) };
+    }
+    case 'dirty':
+    case 'drying':
+      return null;
+    default: {
+      const unreachable: never = shelf;
+      return unreachable;
+    }
+  }
+}
+
+// The way to the wardrobe from each shelf, through the cycle's own steps.
+const TO_THE_WARDROBE: Record<Exclude<ShelfName, 'ironing'>, readonly LifecycleCommand[]> = {
+  dirty: [{ type: 'washDone' }, { type: 'markDry', source: 'laundry' }, { type: 'putAway' }],
+  drying: [{ type: 'markDry', source: 'laundry' }, { type: 'putAway' }],
+  onDryingRack: [{ type: 'putAway' }],
+};
+
+/**
+ * « Tout est lavé et rangé » (Candice, 29/11/2026): every piece dirty,
+ * drying or on the drying rack goes to the wardrobe through the cycle's
+ * steps, so a piece to iron is still to iron, in the clean basket.
+ */
+export function everythingAway(pieces: Shelves['pieces']): {
+  operations: LifecycleOperation[];
+  leaving: Leaving;
+} {
+  const shelves = ['dirty', 'drying', 'onDryingRack'] as const;
+  return {
+    operations: shelves.flatMap((shelf) =>
+      pieces[shelf].flatMap((piece) =>
+        TO_THE_WARDROBE[shelf].map((command) => ({ garmentId: piece.id, command })),
+      ),
+    ),
+    leaving: {
+      ...NOBODY,
+      dirty: pieces.dirty.map((piece) => piece.id),
+      drying: pieces.drying.map((piece) => piece.id),
+      onDryingRack: pieces.onDryingRack.map((piece) => piece.id),
+    },
+  };
+}
+
+/** Whether « Tout est lavé et rangé » has anything to put away. */
+export function hasWashing(pieces: Shelves['pieces']): boolean {
+  return pieces.dirty.length + pieces.drying.length + pieces.onDryingRack.length > 0;
 }
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
