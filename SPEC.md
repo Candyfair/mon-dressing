@@ -299,7 +299,7 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 | Swipe | Choose another garment / browse — nothing else. **Every carousel loops**; a single compatible piece bounces back |
 | Tap | See it large / open it (Today: layer sheet; Wardrobe: garment sheet). **Exception: in Laundry, tap selects** |
 | Long press | Act on the garment: radial menu around the finger (press-drag-release). Evening sort: Aérer, Au sale, Ranger. Wardrobe, and Today during the day: Favori, Aérer, Au sale, Ranger, À sécher, Sur l'étendoir, À repasser |
-- Recommended option highlighted (mustard ring) — a hint, never a decision.
+- Recommended option highlighted (mustard ring) — a hint, never a decision. Evening sort only: the Wardrobe and Today's day fan give no advice and highlight the active status (« Sélectionné : … »).
 - Every gesture has an equivalent **accessibility action** (VoiceOver/TalkBack), e.g. "Pièce suivante" / "Pièce précédente" on each row.
 
 ### §9.2 Navigation
@@ -329,11 +329,11 @@ Screen-level rules, exact copy, accessible names and validated mockups live in `
 - « Tout est lavé et rangé » under the title (asked in place: « Tout ranger ? ») takes every piece dirty, drying or on the drying rack to the wardrobe through the cycle's steps; pieces to iron stay in À repasser. A piece put away from its shelf fades out in a small burst of confetti; « Tout ranger ? », or emptying the Laundry through its shelves' actions, throws a full-screen shower of confetti from the top while what is left fades in. The empty Laundry reads as the end of the evening sort, with the frog.
 
 ### §9.5 Wardrobe — `design/specs/05`, `08`
-- Header: "Dressing", "+" (burst add), category pills (Hauts, Bas, Robes, Pulls et manteaux, Chaussures), filters (Disponibles, Favoris, Sport), grid toggle. Header keeps room for a future wardrobe selector.
+- Header: "Dressing", "+" (burst add), category pills (Hauts, Bas, Robes, Pulls et manteaux, Chaussures), filters (Disponibles, Favoris, Sport — the pieces tagged « Sport » only; toggles that add up), grid toggle. Header keeps room for a future wardrobe selector.
 - **Shelf carousel** (default): centre piece 270 pt on a common floor line, neighbours 150 pt faded, **no 3D rotation**, loops. Under the piece: "Pièce forte" badge, wear count, active statuses, position ("12 / 38"); no name. Reduced motion: flat.
 - Optional grid view: two glass tiles per row, statuses as mini-badges.
 - Tap → **garment sheet**: auto-saved, type ("Changer de type"), wear count and availability, cutout / original photo, toggles, usages by group, "Supprimer la pièce" (centred confirmation popup, plum, never red). Laundry statuses are not changed from the sheet.
-- Long press → status menu (§9.1).
+- Long press → status menu (§9.1), without advice, as Today's day fan: the active status is highlighted and releasing on it removes it.
 - Empty states: empty category, filter without result (where the pieces are, "Voir tous les hauts", "Trier le linge").
 - The carousel is **one shared component**, reused in the Today layer sheet.
 
@@ -553,6 +553,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-29 | Ironing carousel to design before S8 (open); « Repassé » only clears the flag | No ironing carousel: « À repasser » is a shelf like the others; « Repassé » on a piece on the drying rack also puts it away | Candice's decision: an ironed piece is hung at once |
 | 2026-11-29 | Laundry selection per section; « Linge rangé » and « Repassé » in `secondary`; every piece to iron on À repasser | One section selected at a time; every shelf action filled `select`; a dirty or drying piece stays off À repasser until dry | Candice's review on the A06: shelf actions are the same kind of action, and a wet piece cannot be ironed |
 | 2026-11-29 | Laundry emptied shelf by shelf | « Tout est lavé et rangé » empties the washing at once, after asking in place; confetti on putting away | After a long absence, everything washed meanwhile (Candice) |
+| 2026-11-29 | Wardrobe fan: the advised option in the mustard ring (« Au sale, conseillé », design S3); filter « Sport » not defined | No advice, as Today's day fan: the active status is highlighted; « Sport » shows the pieces tagged « Sport » only | One grammar for the statuses fan outside the evening sort; the filter finds the sports kit (Candice, S8) |
 
 ---
 

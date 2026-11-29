@@ -15,12 +15,12 @@ StatusIcon, RadialMenu, GridTile, EmptyState, AddButton, TabBar. Voir `design-sy
 ### En-tête
 - Titre « Dressing » et bouton « + » prune (ajout en rafale).
 - Catégories en pastilles : Hauts, Bas, Robes, Pulls et manteaux, Chaussures, dans l’ordre où l’on s’habille (active crème, contour mousse en clair). « Pulls et manteaux » regroupe les couches intermédiaires et extérieures : « Couches » seul évoquait les couches pour bébé. Les maquettes montrent encore « Couches » en deuxième : cette spec prime (Candice, 21 nov.).
-- Filtres prune : Disponibles, Favoris, Sport ; bouton grille à droite.
+- Filtres prune : Disponibles, Favoris, Sport ; bouton grille à droite. Chaque filtre s’active seul et ils se cumulent. « Sport » montre les pièces marquées Sport seulement (Candice, 29 nov.).
 
 ### Carrousel « étagère » (S1)
 - Pièce centrale 270 pt sur une ligne de sol commune, voisines 150 pt estompées. Sous la pièce : badge « Pièce forte », « Porté 1 fois », statuts actifs seulement (44 pt), compteur « 12 / 38 ». Pas de nom de pièce.
 - Le carrousel boucle.
-- Toucher = ouvrir la fiche (`08-fiche-vetement.md`). Appui long = éventail des statuts (S2, S3) : Favori, Aérer sur le balcon, Au sale, Ranger, À sécher, Sur l’étendoir, À repasser ; option conseillée en anneau moutarde. Relâcher sur un statut actif le retire.
+- Toucher = ouvrir la fiche (`08-fiche-vetement.md`). Appui long = éventail des statuts (S2, S3) : Favori, Aérer sur le balcon, Au sale, Ranger, À sécher, Sur l’étendoir, À repasser. Pas de conseil, comme l’éventail d’Aujourd’hui : le statut actif est mis en avant (« Sélectionné : … »). Relâcher sur un statut actif le retire. La capture S3 (« Au sale, conseillé ») précède cette décision (Candice, 29 nov.).
 
 ### Grille (T2)
 - Deux tuiles en verre par ligne, statuts en mini-pastilles en haut à droite.
