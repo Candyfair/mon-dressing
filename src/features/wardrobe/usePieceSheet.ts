@@ -7,6 +7,7 @@ import { deleteGarment, type GarmentSheetData } from '../../db/repositories/garm
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import { type FocusTarget, moveAccessibilityFocus } from '../../ui/accessibilityFocus';
 import { deleteGarmentPhotos } from '../add/photos/photoStore';
+import { restingIndex } from './wardrobeView';
 
 /**
  * Which piece's sheet is open on the Wardrobe, and its deletion (design spec
@@ -54,15 +55,17 @@ export function usePieceSheet(reload: () => void, shown: readonly WardrobeGarmen
     confirmDelete: () => {
       if (!deleting) return;
       setDeleting(null);
-      // The piece that takes its place, as the carousel rests on it: the
-      // next one, or the one before for the last.
+      // The piece that takes its place, where the carousel will rest.
       const at = shown.findIndex((piece) => piece.id === deleting.id);
-      const next = at >= 0 ? (shown[at + 1] ?? shown[at - 1]) : undefined;
+      const left = shown.filter((piece) => piece.id !== deleting.id);
+      const next = at >= 0 ? left[restingIndex(left, { id: deleting.id, index: at })] : undefined;
       try {
         deleteGarment(db, deleting.id);
       } catch (error) {
         console.warn('Garment deletion failed', error);
         AccessibilityInfo.announceForAccessibility(t('wardrobe.delete.failed'));
+        // Still there: the focus goes back to it, as after « Garder ».
+        returnFocusTo.current = deleting.id;
         return;
       }
       try {

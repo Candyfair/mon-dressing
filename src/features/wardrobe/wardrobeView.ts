@@ -182,3 +182,16 @@ export function wardrobeView(
     })),
   };
 }
+
+/**
+ * The place the carousel rests on: the piece it rested on, or, once that one
+ * left (filtered out, deleted), the piece now at its place, the last one if
+ * the list got shorter.
+ */
+export function restingIndex(
+  shown: readonly Pick<WardrobeGarment, 'id'>[],
+  resting: { id: string; index: number } | undefined,
+): number {
+  const found = resting ? shown.findIndex((piece) => piece.id === resting.id) : -1;
+  return found >= 0 ? found : Math.max(0, Math.min(resting?.index ?? 0, shown.length - 1));
+}

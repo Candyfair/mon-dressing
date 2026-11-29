@@ -1,31 +1,14 @@
-import { type Href, router, Tabs, usePathname } from 'expo-router';
+import { router, Tabs, usePathname } from 'expo-router';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 
 import { focusTab } from '../../features/shared/tabFocus';
+import { activeTab, shownTab, TAB_HREF, type TappedTab } from '../../features/shared/tabRoutes';
 import { useDayWeather } from '../../features/today/useDayWeather';
 import { GlassStage } from '../../ui/GlassStage';
 import { motion } from '../../ui/motion';
 import { TabBar, type TabName } from '../../ui/TabBar';
 import { WeatherBackground } from '../../ui/WeatherBackground';
 import { ShowTabBadgesContext, type TabBadges } from '../../ui/tabBadges';
-
-const HREF = {
-  today: '/',
-  laundry: '/laundry',
-  wardrobe: '/wardrobe',
-} as const satisfies Record<TabName, Href>;
-
-function tabOf(pathname: string): TabName {
-  if (pathname.startsWith(HREF.laundry)) return 'laundry';
-  if (pathname.startsWith(HREF.wardrobe)) return 'wardrobe';
-  return 'today';
-}
-
-/** The tab whose screen is shown; null under another route (adding a garment). */
-function shownTab(pathname: string): TabName | null {
-  const tab = tabOf(pathname);
-  return pathname === HREF[tab] ? tab : null;
-}
 
 // The menu is drawn outside the navigator, over the GlassStage target, so
 // that it can blur the screens on Android.
@@ -82,14 +65,14 @@ function TabMenu({ ambience, badges }: Pick<ComponentProps<typeof TabBar>, 'ambi
   useEffect(() => focusTab(shownTab(pathname)), [pathname]);
   // The tab tapped, until its screen is shown: the bubble moves at once,
   // while the new screen renders (it waited for it before, Candice 29/11).
-  const [tapped, setTapped] = useState<{ tab: TabName; from: string } | null>(null);
+  const [tapped, setTapped] = useState<TappedTab | null>(null);
   // Forgotten once the route changes, so a later back to `from` shows its tab.
   if (tapped && tapped.from !== pathname) setTapped(null);
-  const active = tapped?.from === pathname ? tapped.tab : tabOf(pathname);
+  const active = activeTab(tapped, pathname);
   const select = (tab: TabName) => {
     setTapped({ tab, from: pathname });
     // The bubble starts on this frame, the screen on the next.
-    requestAnimationFrame(() => router.navigate(HREF[tab]));
+    requestAnimationFrame(() => router.navigate(TAB_HREF[tab]));
   };
   return <TabBar active={active} onSelect={select} ambience={ambience} badges={badges} />;
 }

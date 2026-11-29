@@ -15,6 +15,7 @@ describe('sameData', () => {
     expect(sameData(read(), { ...read(), selected: new Set(['b']) })).toBe(false);
     expect(sameData({ a: 1 }, { a: 1, b: undefined })).toBe(false);
     expect(sameData([1], { 0: 1 })).toBe(false);
+    expect(sameData(new Map([['a', 1]]), new Map([['a', 2]]))).toBe(false);
   });
 });
 
