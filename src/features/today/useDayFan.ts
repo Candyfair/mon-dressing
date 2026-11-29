@@ -4,7 +4,8 @@ import { AccessibilityInfo } from 'react-native';
 import { isActive, type StatusMenu, statusAction, statusMenu } from '../../domain/statusMenu';
 import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
 import type { SideTabName } from '../../ui/tabBadges';
-import { fanStatusOf, tabOfStatus } from './fanStatuses';
+import { offeredOption, statusAnnouncement, statusFanMenu } from '../wardrobe/statusFan';
+import { tabOfStatus } from './fanStatuses';
 import type { useToday } from './useToday';
 
 /** A status chosen in the day fan: whether the piece left the outfit, and for where. */
@@ -31,32 +32,7 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
   ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } | null => {
     const piece = pieces.get(id);
     const menu = menuOf(id);
-    if (!piece || menu === null) return null;
-    const actions = menu.options.map((option): RadialAction => {
-      const { labelKey, icon, status, fillWhenActive } = fanStatusOf(option);
-      const label = t(labelKey);
-      return {
-        id: option,
-        label,
-        icon,
-        status,
-        fillWhenActive,
-        active: isActive(piece, option),
-        ...(option === menu.selected
-          ? { accessibilityLabel: t('garmentActions.selectedAction', { action: label }) }
-          : {}),
-      };
-    });
-    if (menu.selected === null) return { actions };
-    return {
-      actions,
-      recommendation: {
-        actionId: menu.selected,
-        label: t('garmentActions.selected', {
-          action: t(fanStatusOf(menu.selected).labelKey).toLocaleLowerCase('fr'),
-        }),
-      },
-    };
+    return piece && menu !== null ? statusFanMenu(piece, menu, t) : null;
   };
 
   /**
@@ -67,22 +43,17 @@ export function useDayFan(today: ReturnType<typeof useToday>, enabled: boolean) 
     const piece = pieces.get(id);
     const menu = menuOf(id);
     // The id back to a status: none for an option the fan did not offer.
-    const option = menu?.options.find((offered) => offered === actionId);
+    const option = menu ? offeredOption(menu, actionId) : undefined;
     if (!piece || !menu || option === undefined) return null;
     const action = statusAction(piece, menu, option, 'today');
     if (action === null) return null;
     const result = today.applyStatus(id, action);
     if (result === null) {
-      AccessibilityInfo.announceForAccessibility(t('today.dayFan.failed'));
+      AccessibilityInfo.announceForAccessibility(t('statusFan.failed'));
       return null;
     }
-    const cleared = isActive(piece, option);
-    const status =
-      cleared && (option === 'favorite' || option === 'toIron')
-        ? t(`today.dayFan.cleared.${option}`)
-        : t(`today.dayFan.set.${cleared ? 'stored' : option}`);
     AccessibilityInfo.announceForAccessibility(
-      t('today.dayFan.moved', { piece: piece.label, status }),
+      statusAnnouncement(piece.label, option, isActive(piece, option), t),
     );
     return result.left ? { left: true, tab: tabOfStatus(option) } : { left: false };
   };

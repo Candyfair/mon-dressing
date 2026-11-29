@@ -21,6 +21,23 @@
     "selectedAction": "{{action}}, sélectionné",
     "alreadyDirty": "Déjà au sale"
   },
+  "statusFan": {
+    "moved": "{{piece}} : {{status}}",
+    "set": {
+      "favorite": "favori",
+      "airing": "sur le balcon",
+      "dirty": "au sale",
+      "stored": "dans le dressing",
+      "drying": "à sécher",
+      "onDryingRack": "sur l’étendoir",
+      "toIron": "à repasser"
+    },
+    "cleared": {
+      "favorite": "retiré des favoris",
+      "toIron": "plus à repasser"
+    },
+    "failed": "Le statut n’a pas pu être changé. Réessayez."
+  },
   "tabs": {
     "nav": "Navigation principale",
     "laundry": "Buanderie",
@@ -101,23 +118,6 @@
       "ask": "Valider quand même ?"
     },
     "askPill": "{{first}} · {{second}}",
-    "dayFan": {
-      "moved": "{{piece}} : {{status}}",
-      "set": {
-        "favorite": "favori",
-        "airing": "sur le balcon",
-        "dirty": "au sale",
-        "stored": "dans le dressing",
-        "drying": "à sécher",
-        "onDryingRack": "sur l’étendoir",
-        "toIron": "à repasser"
-      },
-      "cleared": {
-        "favorite": "retiré des favoris",
-        "toIron": "plus à repasser"
-      },
-      "failed": "Le statut n’a pas pu être changé. Réessayez."
-    },
     "sort": {
       "title": "Ranger la tenue du jour",
       "hint": "Appui long sur chaque pièce",

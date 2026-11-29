@@ -31,7 +31,7 @@ import {
 import type { SortDestination } from '../../domain/lifecycle';
 import { SLOTS } from '../../domain/types';
 import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
-import { fanStatusOf } from './fanStatuses';
+import { fanStatusOf } from '../wardrobe/statusFan';
 import type { useToday } from './useToday';
 
 // The sort time of the « Soir » development tool: from midnight.
