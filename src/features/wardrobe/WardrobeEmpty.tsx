@@ -6,8 +6,8 @@ import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../ui/StatusIcon';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, spacing } from '../../ui/tokens';
-import { SILHOUETTES } from '../today/EmptySlot';
-import { joinList } from '../today/joinList';
+import { SILHOUETTES } from '../shared/silhouettes';
+import { joinList } from '../shared/joinList';
 import type { Category, WardrobeView } from './wardrobeView';
 
 // U1 and U2 mockups.
@@ -18,9 +18,6 @@ const AWAY_GAP = 36;
 const PILL_HEIGHT = 52;
 const PILL_ICON = 20;
 
-// A one-piece has no silhouette on Today: a simple dress, to review.
-const DRESS = 'M38 8 L62 8 L64 30 L80 92 L20 92 L36 30 Z';
-
 function silhouetteOf(category: Category): string {
   switch (category) {
     case 'tops':
@@ -29,7 +26,7 @@ function silhouetteOf(category: Category): string {
     case 'bottoms':
       return SILHOUETTES.bottom.path;
     case 'dresses':
-      return DRESS;
+      return SILHOUETTES.dress.path;
     case 'shoes':
       return SILHOUETTES.shoes.path;
     default: {

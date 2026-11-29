@@ -7,13 +7,14 @@ import { useTheme } from './theme';
 /** A status a piece can carry (design-system StatusIcon). */
 export type StatusKind = 'favorite' | 'airing' | 'dirty' | 'drying' | 'onDryingRack' | 'toIron';
 
-interface Look {
+/** How a status is drawn: its icon, the theme colours it takes, a filled shape. */
+export interface StatusLook {
   icon: IconName;
   tint: RadialStatus;
   filled: boolean;
 }
 
-function lookOf(status: StatusKind): Look {
+export function statusLookOf(status: StatusKind): StatusLook {
   switch (status) {
     case 'favorite':
       return { icon: 'favorite', tint: 'Favori', filled: true };
@@ -65,7 +66,7 @@ export function StatusIcon({
   style,
 }: StatusIconProps) {
   const { colors } = useTheme();
-  const look = lookOf(status);
+  const look = statusLookOf(status);
   const ink = colors[`status${look.tint}`];
   const tint = (
     <View style={[styles.tint, { backgroundColor: colors[`status${look.tint}Bg`] }]}>

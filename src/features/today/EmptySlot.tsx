@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, spacing } from '../../ui/tokens';
+import { SILHOUETTES } from '../shared/silhouettes';
 import type { OutfitRow } from './outfitChoice';
 
 const PLUS = 40;
@@ -12,20 +13,6 @@ const PLUS_ICON = 20;
 const PLUS_STROKE = 2.2;
 // Wider than the shoes' frame: « Ajouter la pièce portée » holds on one line.
 const CAPTION_WIDTH = 220;
-
-// Silhouettes and "+" heights of the 03-aujourdhui-guide mockups (100 × 100),
-// also drawn by the Wardrobe's empty categories.
-export const SILHOUETTES: Record<OutfitRow, { path: string; plusAt: number }> = {
-  top: {
-    path: 'M36 12 Q50 20 64 12 L82 18 L94 38 L80 45 L74 36 L74 84 L26 84 L26 36 L20 45 L6 38 L18 18 Z',
-    plusAt: 0.5,
-  },
-  bottom: { path: 'M27 5 L73 5 L77 96 L56 96 L50 34 L44 96 L23 96 Z', plusAt: 0.505 },
-  shoes: {
-    path: 'M8 62 Q9 50 22 50 L34 55 Q55 60 80 63 Q92 65 92 74 L92 82 L8 82 Z',
-    plusAt: 0.64,
-  },
-};
 
 interface EmptySlotProps {
   row: OutfitRow;

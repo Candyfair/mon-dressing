@@ -19,7 +19,7 @@ import { motion } from '../../ui/motion';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size } from '../../ui/tokens';
 import { AskLabel, AskMeasure, MEASURE_ROOM, PILL_LABEL_LEFT, useConfirmAsk } from './ConfirmAsk';
-import { joinList } from './joinList';
+import { joinList } from '../shared/joinList';
 import type { RequiredPiece } from './outfitChoice';
 import { ValidationBurst } from '../../ui/ValidationBurst';
 

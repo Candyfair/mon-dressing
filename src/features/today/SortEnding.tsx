@@ -22,7 +22,7 @@ import frogRain from '../../../assets/mascot/frog-rain.png';
 import frogSnow from '../../../assets/mascot/frog-snow.png';
 import frogSunny from '../../../assets/mascot/frog-sunny.png';
 import frogWelcome from '../../../assets/mascot/frog-welcome.png';
-import { joinList } from './joinList';
+import { joinList } from '../shared/joinList';
 
 const FROGS: Record<Mascot | 'welcome', number> = {
   snow: frogSnow,

@@ -30,8 +30,8 @@ import {
 } from '../../domain/eveningSort';
 import type { SortDestination } from '../../domain/lifecycle';
 import { SLOTS } from '../../domain/types';
-import type { RadialAction, RadialRecommendation } from '../../ui/radialMenuContext';
-import { fanStatusOf } from '../wardrobe/statusFan';
+import type { RadialAction, RadialMenuContent } from '../../ui/radialMenuContext';
+import { fanStatusOf } from '../shared/statusFan';
 import type { useToday } from './useToday';
 
 // The sort time of the « Soir » development tool: from midnight.
@@ -189,9 +189,7 @@ export function useEveningSort(
   };
 
   /** The fan's actions and its highlight, as labels. */
-  const menuFor = (
-    id: string,
-  ): { actions: readonly RadialAction[]; recommendation?: RadialRecommendation } => {
+  const menuFor = (id: string): RadialMenuContent => {
     const menu = menuOf(id);
     if (menu === null) return { actions: [] };
     const { highlight } = menu;

@@ -25,6 +25,12 @@ export interface RadialRecommendation {
   label: string;
 }
 
+/** What a piece's radial menu offers: its actions and the one highlighted. */
+export interface RadialMenuContent {
+  actions: readonly RadialAction[];
+  recommendation?: RadialRecommendation;
+}
+
 export interface RadialMenuRequest {
   actions: readonly RadialAction[];
   recommendation?: RadialRecommendation;
