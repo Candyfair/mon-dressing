@@ -4,11 +4,16 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassStage } from '../../ui/GlassStage';
+import { Popup } from '../../ui/Popup';
 import { tabBarBottom } from '../../ui/TabBar';
 import { size } from '../../ui/tokens';
 import { WeatherBackground } from '../../ui/WeatherBackground';
+import { OutfitPiece } from '../today/OutfitPiece';
 import { useDayWeather } from '../today/useDayWeather';
+import { GarmentSheet } from './GarmentSheet';
+import { deletePrompt, sheetLook } from './pieceLabels';
 import { ShelfCarousel } from './ShelfCarousel';
+import { usePieceSheet } from './usePieceSheet';
 import { useWardrobe } from './useWardrobe';
 import { WardrobeEmpty } from './WardrobeEmpty';
 import { WardrobeGrid } from './WardrobeGrid';
@@ -17,7 +22,8 @@ import { WardrobeHeader } from './WardrobeHeader';
 /**
  * The Wardrobe tab (SPEC §9.5, design spec 05): browse the pieces by
  * category, narrowed by the filters, on the shelf carousel or as a grid. A
- * long press changes a piece's statuses.
+ * tap opens a piece's sheet (design spec 08), a long press changes its
+ * statuses.
  */
 export function WardrobeScreen() {
   const { t } = useTranslation();
@@ -25,6 +31,8 @@ export function WardrobeScreen() {
   const wardrobe = useWardrobe();
   const { weather } = useDayWeather();
   const { view, category } = wardrobe;
+  const pieceSheet = usePieceSheet(wardrobe.reload);
+  const current = view.kind === 'pieces' ? view.pieces[wardrobe.index] : undefined;
   // Nothing hides under the floating tab bar.
   const bottomInset = tabBarBottom(insets.bottom) + size.tabbarHeight;
 
@@ -55,6 +63,8 @@ export function WardrobeScreen() {
           labelOf={wardrobe.labelOf}
           menuFor={wardrobe.menuFor}
           onSelect={wardrobe.select}
+          onOpen={pieceSheet.open}
+          focusRef={pieceSheet.focusRef}
           bottomInset={bottomInset}
         />
       ) : (
@@ -68,6 +78,8 @@ export function WardrobeScreen() {
               labelOf={wardrobe.labelOf}
               menuFor={wardrobe.menuFor}
               onSelect={wardrobe.select}
+              onOpen={pieceSheet.open}
+              focusRef={current ? pieceSheet.focusRef(current) : undefined}
             />
           ) : (
             <WardrobeEmpty
@@ -80,6 +92,33 @@ export function WardrobeScreen() {
           )}
         </View>
       )}
+      {pieceSheet.openId ? (
+        <GarmentSheet
+          key={pieceSheet.openId}
+          garmentId={pieceSheet.openId}
+          wardrobeId={wardrobe.wardrobeId}
+          settings={wardrobe.settings}
+          onChange={wardrobe.reload}
+          onClose={pieceSheet.close}
+          onDelete={pieceSheet.askDelete}
+        />
+      ) : null}
+      {pieceSheet.deleting ? (
+        <Popup
+          {...deletePrompt(pieceSheet.deleting.subtype, t)}
+          illustration={
+            <OutfitPiece
+              piece={sheetLook(pieceSheet.deleting, t(`subtypes.${pieceSheet.deleting.subtype}`))}
+              frame={size.garmentPopup}
+              badges={false}
+            />
+          }
+          cancelLabel={t('wardrobe.delete.keep')}
+          confirmLabel={t('wardrobe.delete.confirm')}
+          onCancel={pieceSheet.keep}
+          onConfirm={pieceSheet.confirmDelete}
+        />
+      ) : null}
     </GlassStage>
   );
 }

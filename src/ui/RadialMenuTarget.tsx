@@ -1,9 +1,10 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type Ref, useState } from 'react';
 import { type AccessibilityActionEvent, type StyleProp, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import type { FocusTarget } from './accessibilityFocus';
 import { motion } from './motion';
 import { type RadialLayout, radialItemAt, radialLayout, type RadialPoint } from './radialLayout';
 import { type RadialAction, type RadialRecommendation, useRadialMenu } from './radialMenuContext';
@@ -23,6 +24,10 @@ interface RadialMenuTargetProps {
   enabled?: boolean;
   // How long the piece is held before the fan opens, in ms.
   longPress?: number;
+  // A tap, e.g. to open the piece's sheet (the Wardrobe grid).
+  onPress?: () => void;
+  // The accessible view, to give it the focus back (after a sheet).
+  ref?: Ref<FocusTarget>;
   children: ReactNode;
 }
 
@@ -49,6 +54,8 @@ export function RadialMenuTarget({
   style,
   enabled = true,
   longPress = motion.radial.longPress,
+  onPress,
+  ref,
 }: RadialMenuTargetProps) {
   const { bounds, hovered, finger, show, hide } = useRadialMenu();
   const [pieceSize, setPieceSize] = useState({ width: 0, height: 0 });
@@ -71,7 +78,7 @@ export function RadialMenuTarget({
     if (action) onSelect(action.id);
   };
 
-  const gesture = Gesture.Pan()
+  const hold = Gesture.Pan()
     .enabled(enabled)
     .activateAfterLongPress(longPress)
     .maxPointers(1)
@@ -102,18 +109,34 @@ export function RadialMenuTarget({
       scheduleOnRN(hide);
     });
 
+  // Released before the long press: a tap.
+  const tap = Gesture.Tap()
+    .enabled(onPress !== undefined)
+    .onEnd((_event, success) => {
+      if (success && onPress) scheduleOnRN(onPress);
+    });
+
+  const gesture = Gesture.Exclusive(hold, tap);
+
   return (
     <GestureDetector gesture={gesture}>
       <View
+        ref={ref}
         collapsable={false}
         {...(accessibilityLabel === undefined
           ? {}
           : {
               accessible: true,
+              accessibilityRole: onPress ? 'button' : undefined,
               accessibilityLabel,
-              accessibilityActions: radialAccessibilityActions(actions),
-              onAccessibilityAction: (event: AccessibilityActionEvent) =>
-                onSelect(event.nativeEvent.actionName),
+              accessibilityActions: [
+                ...(onPress ? [{ name: 'activate' }] : []),
+                ...radialAccessibilityActions(actions),
+              ],
+              onAccessibilityAction: (event: AccessibilityActionEvent) => {
+                if (event.nativeEvent.actionName === 'activate') onPress?.();
+                else onSelect(event.nativeEvent.actionName);
+              },
             })}
         onLayout={(event) => {
           const { width, height } = event.nativeEvent.layout;

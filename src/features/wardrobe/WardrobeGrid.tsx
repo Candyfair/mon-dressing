@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import type { Ref } from 'react';
+
 import type { WardrobeGarment } from '../../db/repositories/wardrobe';
+import type { FocusTarget } from '../../ui/accessibilityFocus';
 import { Glass } from '../../ui/Glass';
 import { motion } from '../../ui/motion';
 import type { RadialMenuContent } from '../../ui/radialMenuContext';
@@ -27,6 +30,10 @@ interface WardrobeGridProps {
   labelOf: (piece: WardrobeGarment) => string;
   menuFor: (piece: WardrobeGarment) => RadialMenuContent;
   onSelect: (piece: WardrobeGarment, actionId: string) => void;
+  // A tap opens the piece's sheet.
+  onOpen: (piece: WardrobeGarment) => void;
+  // Each tile's accessible view, to give it the focus back.
+  focusRef?: (piece: WardrobeGarment) => Ref<FocusTarget>;
   // Room under the last row, above the tab bar.
   bottomInset: number;
 }
@@ -34,13 +41,15 @@ interface WardrobeGridProps {
 /**
  * The Wardrobe as a grid (design spec 05, T2): two glass tiles per row, the
  * piece without name or count, its statuses as mini badges in the top right
- * corner. A long press opens the statuses fan, as on the carousel.
+ * corner. A tap opens the piece's sheet, a long press the statuses fan.
  */
 export function WardrobeGrid({
   pieces,
   labelOf,
   menuFor,
   onSelect,
+  onOpen,
+  focusRef,
   bottomInset,
 }: WardrobeGridProps) {
   const { t } = useTranslation();
@@ -62,6 +71,8 @@ export function WardrobeGrid({
             recommendation={menu.recommendation}
             onSelect={(actionId) => onSelect(piece, actionId)}
             longPress={motion.radial.longPressBrowse}
+            onPress={() => onOpen(piece)}
+            ref={focusRef?.(piece)}
             accessibilityLabel={tileLabel(piece, label, t)}
           >
             <Glass

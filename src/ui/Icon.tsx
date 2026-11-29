@@ -248,6 +248,8 @@ const ICONS = {
     ],
   },
   arrowRight: { strokeWidth: 2, shapes: [<Path key="p" d="M5 12h14M13 6l6 6-6 6" />] },
+  // « Supprimer la pièce » (AJ1).
+  trash: { strokeWidth: 1.9, shapes: [<Path key="p" d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" />] },
   grid: {
     strokeWidth: 1.8,
     shapes: [

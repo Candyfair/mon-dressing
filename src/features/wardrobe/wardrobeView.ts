@@ -116,7 +116,10 @@ export function statusesOf(piece: WardrobeGarment): StatusKind[] {
 export type Away = 'dirty' | 'drying' | 'onDryingRack' | 'toIron';
 const AWAY_ORDER: readonly Away[] = ['dirty', 'drying', 'onDryingRack', 'toIron'];
 
-function awayOf(piece: WardrobeGarment, settings: ViewSettings): Away | null {
+export function awayOf(
+  piece: Pick<WardrobeGarment, 'location' | 'toIron'>,
+  settings: ViewSettings,
+): Away | null {
   if (isAvailable(piece, settings)) return null;
   switch (piece.location) {
     case 'dirty':

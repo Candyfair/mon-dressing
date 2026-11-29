@@ -1,7 +1,8 @@
-import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { type FocusTarget, moveAccessibilityFocus } from './accessibilityFocus';
 import { Button } from './Button';
 import { useTheme } from './theme';
 import { fontFamilies, radius, spacing } from './tokens';
@@ -34,15 +35,19 @@ export function Popup({
   onConfirm,
 }: PopupProps) {
   const { colors, shadows } = useTheme();
-  const cancel = useRef<ComponentRef<typeof View>>(null);
+  const cancel = useRef<FocusTarget>(null);
 
-  useEffect(() => {
-    const node = cancel.current ? findNodeHandle(cancel.current) : null;
-    if (typeof node === 'number') AccessibilityInfo.setAccessibilityFocus(node);
-  }, []);
+  useEffect(() => moveAccessibilityFocus(cancel.current), []);
 
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onCancel}
+    >
       <Animated.View
         entering={FadeIn}
         style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
@@ -92,7 +97,7 @@ export function Popup({
           </View>
         </Animated.View>
       </View>
-    </View>
+    </Modal>
   );
 }
 

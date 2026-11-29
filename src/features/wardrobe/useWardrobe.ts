@@ -110,6 +110,9 @@ export function useWardrobe() {
   };
 
   return {
+    wardrobeId: wardrobe.id,
+    settings,
+    reload,
     view,
     category,
     setCategory,
