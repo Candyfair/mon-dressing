@@ -71,6 +71,8 @@ export function useLaundry() {
   // Pieces put away, shown a moment longer while they leave with confetti.
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const leavingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // « Tout ranger ? »'s writing, waiting for the shower's first frame.
+  const writingFrame = useRef<number | null>(null);
   // A new number starts the confetti shower and the fade of what is left:
   // « Tout ranger ? » confirmed, or the Laundry emptied by its actions
   // (Candice, 29/11/2026). Null until then, and with reduced motion.
@@ -96,6 +98,7 @@ export function useLaundry() {
   useEffect(
     () => () => {
       if (leavingTimer.current !== null) clearTimeout(leavingTimer.current);
+      if (writingFrame.current !== null) cancelAnimationFrame(writingFrame.current);
     },
     [],
   );
@@ -185,7 +188,8 @@ export function useLaundry() {
     // moment on a modest phone, waits for its first frame. Written or not
     // (shelves out of date), the reload then shows what is left.
     if (!reducedMotion) celebrate();
-    requestAnimationFrame(() => {
+    writingFrame.current = requestAnimationFrame(() => {
+      writingFrame.current = null;
       write(operations);
       reload();
     });

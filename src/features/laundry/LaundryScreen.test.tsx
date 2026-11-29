@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import '../../i18n';
 import { applyLifecycle } from '../../db/repositories/garmentLifecycle';
 import { type LaundryGarment, loadLaundryGarments } from '../../db/repositories/laundry';
 import type { Location } from '../../domain/types';
+import { motion } from '../../ui/motion';
 import { LaundryScreen } from './LaundryScreen';
 
 jest.mock(
@@ -18,10 +20,14 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
-jest.mock('../../ui/WeatherBackground', () => ({ WeatherBackground: () => null }));
-jest.mock('../today/useDayWeather', () => ({
-  useDayWeather: () => ({ weather: { ambience: 'sun' } }),
-}));
+// The shower's play number, read from the screen.
+jest.mock('./ConfettiShower', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    ConfettiShower: ({ play }: { play: number | null }) =>
+      play === null ? null : <Text testID="shower">{play}</Text>,
+  };
+});
 jest.mock('../../db/client', () => ({ db: {} }));
 jest.mock('../../db/repositories/garmentLifecycle', () => ({
   applyLifecycle: jest.fn(() => ({ ok: true })),
@@ -146,5 +152,52 @@ describe('LaundryScreen', () => {
     jest.mocked(loadLaundryGarments).mockReturnValue([]);
     await render(<LaundryScreen />);
     expect(screen.getByText('Tout est propre et rangé.')).toBeOnTheScreen();
+  });
+
+  describe('the shower when the shelves empty the Laundry', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest
+        .mocked(loadLaundryGarments)
+        .mockReturnValue([piece('Robe portefeuille', 'onDryingRack')]);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const putTheDressAway = async () => {
+      await render(<LaundryScreen />);
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'Robe portefeuille' }));
+      jest.mocked(loadLaundryGarments).mockReturnValue([]);
+      await fireEvent.press(screen.getByRole('button', { name: 'Linge rangé · 1' }));
+    };
+
+    it('plays once the last piece has left', async () => {
+      await putTheDressAway();
+      expect(screen.queryByTestId('shower')).toBeNull();
+      await act(() => jest.advanceTimersByTime(motion.laundry.putAway.reloadAfter));
+      expect(screen.getByTestId('shower')).toHaveTextContent('1');
+      expect(screen.getByText('Tout est propre et rangé.')).toBeOnTheScreen();
+    });
+
+    it('still plays when another reload cuts the fade short', async () => {
+      const listen = jest.spyOn(AppState, 'addEventListener');
+      await putTheDressAway();
+      const onChange = listen.mock.calls.at(-1)?.[1] as (state: AppStateStatus) => void;
+      await act(() => onChange('active'));
+      expect(screen.getByTestId('shower')).toHaveTextContent('1');
+      await act(() => jest.advanceTimersByTime(motion.laundry.putAway.reloadAfter));
+      expect(screen.getByTestId('shower')).toHaveTextContent('1');
+    });
+
+    it('does not play when nothing was written: the shelves were out of date', async () => {
+      jest.mocked(applyLifecycle).mockReturnValueOnce({
+        ok: false,
+        reason: 'notAllowed',
+        operation: { garmentId: 'Robe portefeuille', command: { type: 'putAway' } },
+      });
+      await putTheDressAway();
+      await act(() => jest.advanceTimersByTime(motion.laundry.putAway.reloadAfter));
+      expect(screen.getByText('Tout est propre et rangé.')).toBeOnTheScreen();
+      expect(screen.queryByTestId('shower')).toBeNull();
+    });
   });
 });
