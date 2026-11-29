@@ -5,6 +5,7 @@ import { useDayWeather } from '../../features/today/useDayWeather';
 import { GlassStage } from '../../ui/GlassStage';
 import { motion } from '../../ui/motion';
 import { TabBar, type TabName } from '../../ui/TabBar';
+import { WeatherBackground } from '../../ui/WeatherBackground';
 import { ShowTabBadgesContext, type TabBadges } from '../../ui/tabBadges';
 
 const HREF = {
@@ -37,21 +38,27 @@ export default function TabsLayout() {
     <ShowTabBadgesContext value={showBadges}>
       <GlassStage
         behind={
-          <Tabs
-            tabBar={noTabBar}
-            screenOptions={{
-              headerShown: false,
-              animation: 'fade',
-              transitionSpec: {
-                animation: 'timing',
-                config: { duration: motion.tabs.screenFade },
-              },
-            }}
-          >
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="laundry" />
-            <Tabs.Screen name="wardrobe" />
-          </Tabs>
+          <>
+            {/* Under the screens as they cross-fade: the day's background
+                rather than the navigator's white (Candice, 29/11/2026). */}
+            <WeatherBackground ambience={weather.ambience} />
+            <Tabs
+              tabBar={noTabBar}
+              screenOptions={{
+                headerShown: false,
+                sceneStyle: { backgroundColor: 'transparent' },
+                animation: 'fade',
+                transitionSpec: {
+                  animation: 'timing',
+                  config: { duration: motion.tabs.screenFade },
+                },
+              }}
+            >
+              <Tabs.Screen name="index" />
+              <Tabs.Screen name="laundry" />
+              <Tabs.Screen name="wardrobe" />
+            </Tabs>
+          </>
         }
       >
         <TabBar
