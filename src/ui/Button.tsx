@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import type { ComponentRef, Ref } from 'react';
+import { Pressable, StyleSheet, Text, type View } from 'react-native';
 
 import { type Theme, useTheme } from './theme';
 import { fontFamilies, radius, size } from './tokens';
 
 // Variants used so far (design-system/components/Button). Text styles from
 // design-system/components/bundle.css (.md-button, .md-link).
-export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'link';
+export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'link' | 'destructive';
 
 interface ButtonProps {
   label: string;
@@ -14,8 +15,12 @@ interface ButtonProps {
   disabled?: boolean;
   /** Stretches to the parent width (bottom of a sheet). */
   fullWidth?: boolean;
+  /** The lower height of a popup's two buttons (size-button-dialog). */
+  dialog?: boolean;
   /** Fixed theme for a screen that ignores the system one (the always-dark camera). */
   theme?: Theme;
+  /** To move the accessibility focus onto it (a popup's safe way out). */
+  ref?: Ref<ComponentRef<typeof View>>;
 }
 
 export function Button({
@@ -24,7 +29,9 @@ export function Button({
   variant = 'primary',
   disabled = false,
   fullWidth = false,
+  dialog = false,
   theme,
+  ref,
 }: ButtonProps) {
   const systemTheme = useTheme();
   const { colors } = theme ?? systemTheme;
@@ -46,6 +53,9 @@ export function Button({
         };
       case 'link':
         return { container: styles.link, text: colors.controlInk };
+      // Plum, never red, and only after a confirmation popup.
+      case 'destructive':
+        return { container: { backgroundColor: colors.destructive }, text: colors.cream };
       default: {
         const unreachable: never = variant;
         throw new Error(`Unknown button variant ${String(unreachable)}`);
@@ -55,6 +65,7 @@ export function Button({
 
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -62,6 +73,7 @@ export function Button({
       style={({ pressed }) => [
         variant === 'link' ? null : styles.pill,
         fullWidth && styles.fullWidth,
+        dialog && styles.dialog,
         look.container,
         pressed && styles.pressed,
       ]}
@@ -88,6 +100,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fullWidth: { alignSelf: 'stretch' },
+  dialog: { minHeight: size.sizeButtonDialog },
   secondary: { minHeight: size.sizeTap, paddingHorizontal: 18, borderWidth: 1 },
   link: { minHeight: size.sizeTap, paddingHorizontal: 4, justifyContent: 'center' },
   pressed: { opacity: 0.8 },
