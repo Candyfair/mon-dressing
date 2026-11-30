@@ -55,7 +55,7 @@ Décisions de Candice du 28/11/2026 (`SPEC.md` §7 étape 6, §9.3). Une pièce 
 - Feuille des couches : la tuile « Voir les 2 autres vestes » est un arrêt du carrousel de la feuille seulement, hors des points de position ; la couche affichée derrière garde sa pièce. La toucher montre la liste dans la même feuille.
 - Couche demandée par la météo : avec seulement des pièces écartées, la tuile à sa place dans la colonne de gauche ; si toutes ses pièces sont indisponibles, « Tous vos hauts sont à laver ? » (couche intermédiaire) ou « Toutes vos vestes sont à laver ? » (couche extérieure) et le lien « Vérifier », comme pour les lignes.
 - Le bouton d’ajout ouvre directement la feuille quand la couche n’a que des pièces écartées ; refermer sans choisir n’ajoute rien.
-- Pas de tuile sur une tenue validée ni pendant le tri du soir. Pas de lien vers la fiche tant que le Dressing n’existe pas.
+- Pas de tuile sur une tenue validée ni pendant le tri du soir. Pas de lien vers la fiche : elle se modifie seulement depuis le Dressing (décision de Candice du 30/11/2026, pour garder la feuille légère et le toucher qui choisit).
 - Lecteur d’écran : la ligne sur la tuile se lit « Haut : Voir les 3 autres hauts », l’activation ouvre la feuille ; chaque pièce de la feuille se lit « Chemise en lin, pas pour cette météo : Chaud ». *Visuel, textes et noms accessibles validés par Candice le 28/11/2026.*
 
 ### Choix de la tenue
