@@ -646,6 +646,7 @@
     },
     "openEngine": "Moteur",
     "openGestures": "Gestes",
+    "wardrobeBikeFilter": "Filtre Vélo au Dressing",
     "engine": {
       "title": "Moteur de suggestion",
       "back": "Retour",
