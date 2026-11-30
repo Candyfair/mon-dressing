@@ -3,13 +3,17 @@ import { useCallback, useState } from 'react';
 
 import { db } from '../../db/client';
 import { getWeeklyProgram, setWeekdayActivity } from '../../db/repositories/program';
-import { type EditableSettings, getSettings, updateSettings } from '../../db/repositories/settings';
+import {
+  type EditableSettings,
+  getSettings,
+  type TimeSetting,
+  updateSettings,
+} from '../../db/repositories/settings';
 import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wardrobes';
 import type { IsoWeekday, LocalTime } from '../../domain/time';
 import type { Activity } from '../../domain/types';
 import type { City } from '../weather/geocoding';
 import { bumpSettingsRevision } from '../shared/settingsRevision';
-import type { TimeSetting } from './TimeSheet';
 
 function load() {
   return {

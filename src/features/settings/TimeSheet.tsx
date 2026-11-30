@@ -2,18 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { EditableSettings } from '../../db/repositories/settings';
 import type { LocalTime } from '../../domain/time';
 import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, spacing } from '../../ui/tokens';
 import { Wheel } from '../../ui/Wheel';
 import { HOURS, minuteIndex, MINUTES, parseClockTime, toLocalTime } from './clockTime';
-
-export type TimeSetting = keyof Pick<
-  EditableSettings,
-  'outfitReadyTime' | 'officeDepartureTime' | 'officeReturnTime' | 'eveningSortTime'
->;
 
 const HOUR_LABELS = HOURS.map(String);
 const MINUTE_LABELS = MINUTES.map((minute) => String(minute).padStart(2, '0'));

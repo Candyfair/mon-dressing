@@ -23,7 +23,11 @@ export function toLocalTime({ hour, minute }: ClockTime): LocalTime {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-/** The wheel item of a minute, the nearest step for one set elsewhere. */
+/**
+ * The wheel item of a minute, the nearest step for one set elsewhere. The
+ * hour is not carried (07:58 shows 07:00): every stored time comes from the
+ * wheels, on 5-minute steps.
+ */
 export function minuteIndex(minute: number): number {
   return Math.round(minute / MINUTE_STEP) % MINUTES.length;
 }

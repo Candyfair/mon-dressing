@@ -26,12 +26,10 @@ interface SettingsRowProps {
   hint?: string;
   icon?: IconName;
   control: SettingsControl;
-  // A label the value alone would not explain to a screen reader.
-  accessibilityHint?: string;
 }
 
 /** A settings row: the whole row is the touch target, at least 52 pt high. */
-export function SettingsRow({ label, hint, icon, control, accessibilityHint }: SettingsRowProps) {
+export function SettingsRow({ label, hint, icon, control }: SettingsRowProps) {
   const { colors } = useTheme();
   const body = (
     <>
@@ -50,7 +48,7 @@ export function SettingsRow({ label, hint, icon, control, accessibilityHint }: S
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={control.value !== undefined ? `${label}, ${control.value}` : label}
-          accessibilityHint={accessibilityHint}
+          accessibilityHint={hint}
           onPress={control.onPress}
           style={styles.row}
         >

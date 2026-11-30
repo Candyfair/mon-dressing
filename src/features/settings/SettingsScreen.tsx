@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
+import type { TimeSetting } from '../../db/repositories/settings';
 import { ROTATION_PACES } from '../../domain/types';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { SettingsGroup } from '../../ui/SettingsGroup';
@@ -13,7 +14,7 @@ import { COMMUTE_ICONS } from '../shared/commuteIcons';
 import { formatClockTime } from './clockTime';
 import { DryingSheet } from './DryingSheet';
 import { SettingsPage } from './SettingsPage';
-import { type TimeSetting, TimeSheet } from './TimeSheet';
+import { TimeSheet } from './TimeSheet';
 import { useSettingsData } from './useSettingsData';
 import { weekSummary } from './weekSummary';
 
