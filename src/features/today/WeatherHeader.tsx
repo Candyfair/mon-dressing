@@ -83,10 +83,19 @@ interface WeatherHeaderProps {
   // Null while the forecast is unknown.
   temperatures: HeaderTemperatures | null;
   lines: WeatherLines | null;
+  // The program chip: today's compact choice (SPEC §5.3).
+  onProgramPress: () => void;
 }
 
 /** Today's header: date, program, settings, temperatures, weather lines, rule. */
-export function WeatherHeader({ width, date, context, temperatures, lines }: WeatherHeaderProps) {
+export function WeatherHeader({
+  width,
+  date,
+  context,
+  temperatures,
+  lines,
+  onProgramPress,
+}: WeatherHeaderProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const current = temperatures ? formatDegrees(temperatures.current) : '';
@@ -179,12 +188,11 @@ export function WeatherHeader({ width, date, context, temperatures, lines }: Wea
         >
           {date}
         </Text>
-        {/* Choosing the day's program comes with the settings (S9). */}
         <ProgramChip
           context={context}
           label={program}
           labelScale={topScale}
-          onPress={() => undefined}
+          onPress={onProgramPress}
         />
         <IconButton
           icon="settings"
