@@ -1,13 +1,8 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  SlideInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -16,7 +11,6 @@ import { motion } from './motion';
 import { useTheme } from './theme';
 import { radius, size, spacing } from './tokens';
 
-const OPEN = SlideInDown.duration(motion.sheet.open.duration).easing(motion.sheet.open.easing);
 const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 800;
 // A stretchable sheet opens at AJ1's height (top at 232 of 812 pt) and
@@ -63,8 +57,15 @@ export function Sheet({
   const { t } = useTranslation();
   const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
-  const offset = useSharedValue(0);
   const { height: windowHeight } = useWindowDimensions();
+  // Starts below the screen and rises by a translation: the sheet stays
+  // anchored to the bottom while it rises. A layout animation aimed at a
+  // place measured too early in a modal, passed it, then dropped back to the
+  // bottom (Candice, 30/11).
+  const offset = useSharedValue(windowHeight);
+  useEffect(() => {
+    offset.set(withTiming(0, motion.sheet.open));
+  }, [offset]);
   const openHeight = windowHeight * STRETCH_OPEN;
   const fullHeight = windowHeight * STRETCH_FULL;
   const height = useSharedValue(openHeight);
@@ -82,12 +83,12 @@ export function Sheet({
     })
     .onUpdate((event) => {
       if (!stretch) {
-        offset.value = Math.max(0, event.translationY);
+        offset.set(Math.max(0, event.translationY));
         return;
       }
       const wanted = startHeight.value - event.translationY;
       height.value = Math.min(fullHeight, Math.max(openHeight, wanted));
-      offset.value = Math.max(0, openHeight - wanted);
+      offset.set(Math.max(0, openHeight - wanted));
     })
     .onEnd((event) => {
       if (
@@ -97,7 +98,7 @@ export function Sheet({
         scheduleOnRN(onClose);
         return;
       }
-      offset.value = withTiming(0, motion.sheet.settle);
+      offset.set(withTiming(0, motion.sheet.settle));
       if (stretch) {
         const middle = (openHeight + fullHeight) / 2;
         const up =
@@ -123,7 +124,6 @@ export function Sheet({
         />
       ) : null}
       <Animated.View
-        entering={OPEN}
         accessibilityViewIsModal={onClose !== undefined}
         accessibilityLabel={accessibilityLabel}
         style={[
