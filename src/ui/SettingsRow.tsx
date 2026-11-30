@@ -13,7 +13,9 @@ const MIN_HEIGHT = 52;
 // The one control on the right of a row (design-system SettingsGroup).
 export type SettingsControl =
   // Value + chevron: opens a screen or a selector.
-  | { kind: 'link'; value?: string; onPress: () => void }
+  // Disabled: shown faded, does not open (« Ports avant lavage » without
+  // airing).
+  | { kind: 'link'; value?: string; onPress: () => void; disabled?: boolean }
   | { kind: 'switch'; on: boolean; onChange: (on: boolean) => void }
   // A value shown with nothing to open (the version).
   | { kind: 'value'; value: string }
@@ -49,14 +51,14 @@ export function SettingsRow({ label, hint, icon, control }: SettingsRowProps) {
           accessibilityRole="button"
           accessibilityLabel={control.value !== undefined ? `${label}, ${control.value}` : label}
           accessibilityHint={hint}
+          accessibilityState={{ disabled: control.disabled === true }}
+          disabled={control.disabled}
           onPress={control.onPress}
-          style={styles.row}
+          style={[styles.row, control.disabled && styles.disabled]}
         >
           {body}
           {control.value !== undefined ? (
-            <Text style={[styles.value, { color: colors.inkSecondary }]} numberOfLines={1}>
-              {control.value}
-            </Text>
+            <Text style={[styles.value, { color: colors.inkSecondary }]}>{control.value}</Text>
           ) : null}
           <Icon name="chevronRight" size={CHEVRON} color={colors.inkSecondary} />
         </Pressable>
@@ -107,7 +109,8 @@ const styles = StyleSheet.create({
   },
   // A wide control goes under the label rather than squeezing it.
   wrap: { flexWrap: 'wrap', rowGap: spacing.space8 },
-  labels: { flex: 1, minWidth: 140 },
+  disabled: { opacity: 0.4 },
+  labels: { flex: 1, minWidth: 120 },
   label: { fontFamily: fontFamilies.text, fontWeight: '500', fontSize: 15, lineHeight: 19.5 },
   hint: {
     marginTop: spacing.space2,
@@ -115,5 +118,13 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 16.25,
   },
-  value: { flexShrink: 1, fontFamily: fontFamilies.text, fontSize: 14 },
+  // A long value wraps on two lines rather than being cut (« Bureau 3 j ·
+  // Télé 2 j » on the A06, Candice 30/11).
+  value: {
+    flexShrink: 1,
+    maxWidth: '55%',
+    textAlign: 'right',
+    fontFamily: fontFamilies.text,
+    fontSize: 14,
+  },
 });

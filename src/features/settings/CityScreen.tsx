@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
+import { fontFamilies, spacing } from '../../ui/tokens';
+
 import { useTheme } from '../../ui/theme';
 import { CitySearch } from '../shared/CitySearch';
 import type { City } from '../weather/geocoding';
-import { introStyle } from './introStyle';
 import { SettingsPage } from './SettingsPage';
 import { useSettingsData } from './useSettingsData';
 
@@ -21,7 +22,7 @@ export function CityScreen() {
   return (
     <SettingsPage title={t('settings.city.label')} backLabel={t('settings.backToSettings')}>
       {wardrobe.cityName !== null ? (
-        <Text style={[styles.intro, { color: colors.inkSecondary }]}>
+        <Text style={[styles.current, { color: colors.ink }]}>
           {t('settings.city.current', { name: wardrobe.cityName })}
         </Text>
       ) : null}
@@ -30,4 +31,15 @@ export function CityScreen() {
   );
 }
 
-const styles = StyleSheet.create({ intro: introStyle });
+// As the labels of the settings rows (Candice, 30/11), further from the title.
+const styles = StyleSheet.create({
+  current: {
+    marginTop: spacing.space24,
+    marginBottom: spacing.space16,
+    marginHorizontal: 4,
+    fontFamily: fontFamilies.text,
+    fontWeight: '500',
+    fontSize: 15,
+    lineHeight: 19.5,
+  },
+});
