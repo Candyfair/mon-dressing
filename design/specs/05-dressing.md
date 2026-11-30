@@ -29,7 +29,7 @@ StatusIcon, RadialMenu, GridTile, EmptyState, AddButton, TabBar. Voir `design-sy
 
 ### États vides
 - Aucune pièce dans la catégorie (U1) : silhouette en pointillés, « Aucun haut pour l’instant », « Photographiez-les à la suite : quelques secondes par pièce. », bouton « Ajouter des hauts ».
-- Filtre sans résultat (U2) : où sont les pièces (« 5 au sale », « 2 à repasser »), « Aucun haut disponible », phrase qui s’adapte aux statuts, « Voir tous les hauts » et « Trier le linge ».
+- Filtre sans résultat (U2) : où sont les pièces (« 5 au sale », « 2 à repasser »), « Aucun haut disponible », phrase qui s’adapte aux statuts, « Voir tous les hauts » (bouton contour : le vert plein est réservé à l’ajout, Candice 30/11) et « Trier le linge ».
 
 ### Statuts (icônes validées)
 cœur (favori, fond moutarde clair), vent (balcon), machine à laver (au sale), vêtement à une goutte (à sécher), corde à linge (étendoir), fer à pointe (à repasser), armoire (ranger), boucle (porté).
