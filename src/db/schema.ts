@@ -189,6 +189,8 @@ export const settings = sqliteTable('settings', {
   dryingDelayHours: integer().notNull().default(24),
   // "Rotation des tenues" (SPEC §7 step 4).
   rotationPace: text().$type<RotationPace>().notNull().default('long'),
+  // Shows the « Vélo » filter on the Wardrobe.
+  wardrobeBikeFilter: integer({ mode: 'boolean' }).notNull().default(false),
   morningNotification: integer({ mode: 'boolean' }).notNull().default(false),
   eveningSortNotification: integer({ mode: 'boolean' }).notNull().default(false),
   laundryDryNotification: integer({ mode: 'boolean' }).notNull().default(false),
