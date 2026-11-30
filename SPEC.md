@@ -558,6 +558,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-30 | « Corriger la fiche » link from Today's other pieces, once the Wardrobe exists | No link: a piece's sheet is edited only from the Wardrobe | A tap in the other pieces already chooses the piece, and a link would weigh the sheet down (Candice) |
 | 2026-11-30 | Wardrobe header: « + » next to the title; filters Disponibles, Favoris, Sport | « + » bottom right where Today's « Valider » sits, Settings button by the title; a « Vélo » filter (icon only, pieces tagged `commute.bike`) shown when the new setting « Filtre Vélo au Dressing » is on | The add button within thumb reach, the same header as Today, and cycling pieces at hand for those who ride (Candice) |
 | 2026-11-30 | « Rotation des tenues » setting (§9.8): placement and copy not designed | Own group « Tenues » between Horaires and Buanderie; segmented « Lente » (long, default) / « Rapide » (short); help line « Le temps avant qu'une pièce repasse en premier dans les suggestions. » | Room for future outfit settings (Tier 2 variants); a two-word choice reads faster than durations (Candice, S9) |
+| 2026-11-30 | Glass blurred on both platforms, the Galaxy A06 keeps up (S6) | Settings screens: tint without blur on Android | Blurred cards over a scrolling list made Settings slow to open and to answer on the A06 (Candice, S9) |
 
 ---
 

@@ -25,6 +25,17 @@ SettingsGroup (lignes, interrupteurs, compteurs), Popup, Sheet, Button. Voir `de
   - Plus de pièces de démo et au moins une pièce de l’utilisatrice : le groupe « Dressing de démo » disparaît.
 - À propos : Frog-à-porter et moi, Offrez-moi un thé, Écrire à la développeuse, Politique de confidentialité, Données météo, Version.
 
+### Décisions du 30/11/2026 (Candice, S9)
+- Bouton retour des Réglages : « Retour » (les Réglages s’ouvrent aussi depuis le Dressing et le tri du soir).
+- Groupe « Buanderie » (la maquette dit « Linge »).
+- Semaine type : le résumé compte les jours de travail (« Bureau 3 j · Télé 2 j ») ; toute la semaine en Détente : « Détente 7 j ». Une valeur trop longue passe sur deux lignes au lieu d’être coupée.
+- Horaires : une feuille avec deux roues qui bouclent (heures, minutes de 5 en 5). Temps de séchage : un compteur de 6 en 6 h, de 6 à 72 h.
+- « Ports avant lavage » est grisé et ne s’ouvre pas tant qu’« Aération » est éteinte : la limite ne change que l’icône conseillée entre aérer et laver.
+- Ports avant lavage : tous les types qui vont au lavage ; ligne de source « Valeurs de départ inspirées des repères de l’ADEME. »
+- Ville : « Météo de {ville}. » au-dessus de la recherche, dans la police des libellés de lignes, plus loin du titre.
+- Chaque compteur est lu comme un seul réglable (glisser vers le haut ou le bas).
+- Android : les cartes des Réglages sont teintées sans flou (écran lent à s’ouvrir et peu réactif sur l’A06).
+
 ### Ports avant lavage (AN3)
 - Compteur par type (T-shirt, Débardeur, Chemise, Robe, Pull, Jean, Pantalon, Manteau), valeurs de départ d’après l’ADEME (à confirmer), « Revenir aux valeurs de départ ».
 
@@ -84,7 +95,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AN2 — Réglages — bas (défilement) (clair)
@@ -118,7 +129,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AN3 — Réglages — ports avant lavage (clair)
@@ -193,7 +204,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AN5 — Réglages — Frog-à-porter et moi (clair)
@@ -302,7 +313,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AO2 — Réglages sombres — bas (sombre)
@@ -336,7 +347,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AO3 — Réglages sombres — ports avant lavage (sombre)
@@ -411,7 +422,7 @@ Textes visibles (dans l’ordre de lecture) :
 
 Noms accessibles :
 
-- button — Retour à Aujourd’hui
+- button — Retour
 
 
 ### AO5 — Réglages sombres — Frog-à-porter et moi (sombre)
