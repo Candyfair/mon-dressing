@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import { ensureDefaults } from '../bootstrap';
 import { createTestDb } from '../testing/createTestDb';
-import { getSettings, setAiringEnabled, setWardrobeBikeFilter } from './settings';
+import { getSettings, setAiringEnabled, setWardrobeBikeFilter, updateSettings } from './settings';
 
 describe('setAiringEnabled', () => {
   it('records the answer to « Aérer plutôt que laver ? », not asked until then', () => {
@@ -30,5 +30,20 @@ describe('setWardrobeBikeFilter', () => {
     expect(getSettings(db).wardrobeBikeFilter).toBe(true);
     setWardrobeBikeFilter(db, false);
     expect(getSettings(db).wardrobeBikeFilter).toBe(false);
+  });
+});
+
+describe('updateSettings', () => {
+  it('saves the settings given and keeps the others', () => {
+    const { db } = createTestDb();
+    ensureDefaults(db, { now: new Date(), newId: randomUUID, timeZone: 'Europe/Paris' });
+
+    updateSettings(db, { rotationPace: 'short', outfitReadyTime: '06:45' });
+    expect(getSettings(db)).toMatchObject({
+      rotationPace: 'short',
+      outfitReadyTime: '06:45',
+      eveningSortTime: '20:00',
+      dryingDelayHours: 24,
+    });
   });
 });
