@@ -1,4 +1,4 @@
-import { Children, Fragment, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Glass } from './Glass';
@@ -27,7 +27,7 @@ export function SettingsGroup({ title, children }: SettingsGroupProps) {
       ) : null}
       <Glass style={[styles.card, { borderColor: colors.glassEdge }]}>
         {rows.map((row, index) => (
-          <Fragment key={index}>
+          <Fragment key={isValidElement(row) && row.key !== null ? row.key : index}>
             {index > 0 ? (
               <View style={[styles.divider, { backgroundColor: colors.divider }]} />
             ) : null}

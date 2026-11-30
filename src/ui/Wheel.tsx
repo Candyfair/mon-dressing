@@ -44,18 +44,24 @@ export function Wheel({ labels, index, onIndexChange, accessibilityLabel }: Whee
   const position = useSharedValue(index);
   const start = useSharedValue(index);
 
-  // Follow a value set from outside, unless the wheel already shows it.
+  // Where the wheel is going (unwrapped): its own animation runs on to it.
+  const goal = useSharedValue(index);
+
+  // Follow a value set from outside only: the one the wheel reported itself
+  // is already its goal, and re-seating it would cut a flick short.
   useEffect(() => {
-    if (loopIndex(Math.round(position.get()), count) !== index) {
+    if (loopIndex(goal.get(), count) !== index) {
       cancelAnimation(position);
       position.set(index);
+      goal.set(index);
     }
-  }, [index, count, position]);
+  }, [index, count, position, goal]);
 
   const settle = (target: number) => onIndexChange(loopIndex(target, count));
   const pan = Gesture.Pan()
     .onStart(() => {
       cancelAnimation(position);
+      goal.set(Math.round(position.get()));
       start.set(position.get());
     })
     .onUpdate((event) => {
@@ -64,6 +70,7 @@ export function Wheel({ labels, index, onIndexChange, accessibilityLabel }: Whee
     .onEnd((event) => {
       const target = wheelTarget(start.get(), event.translationY, event.velocityY, ITEM);
       const travel = Math.abs(target - position.get());
+      goal.set(target);
       position.set(
         reducedMotion
           ? target
@@ -77,6 +84,7 @@ export function Wheel({ labels, index, onIndexChange, accessibilityLabel }: Whee
 
   const move = (step: 1 | -1) => {
     const target = Math.round(position.get()) + step;
+    goal.set(target);
     position.set(reducedMotion ? target : withTiming(target, motion.sheet.settle));
     settle(target);
   };

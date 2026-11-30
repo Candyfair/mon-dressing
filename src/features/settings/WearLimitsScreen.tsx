@@ -1,10 +1,7 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { db } from '../../db/client';
-import { getWearLimits, resetWearLimits, setWearLimit } from '../../db/repositories/wearLimits';
-import { SUBTYPES, type SubtypeKey } from '../../domain/catalogue/subtypes';
+import { SUBTYPES } from '../../domain/catalogue/subtypes';
 import { SettingsGroup } from '../../ui/SettingsGroup';
 import { SettingsRow } from '../../ui/SettingsRow';
 import { Stepper } from '../../ui/Stepper';
@@ -12,6 +9,7 @@ import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { introStyle } from './introStyle';
 import { SettingsPage } from './SettingsPage';
+import { useWearLimits } from './useWearLimits';
 
 const MAX_WEARS = 60;
 // Every type that goes to the laundry, in the catalogue's order (shoes have none).
@@ -21,15 +19,7 @@ const LIMITED = SUBTYPES.flatMap((subtype) => ('defaultMaxWears' in subtype ? [s
 export function WearLimitsScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [limits, setLimits] = useState(() => getWearLimits(db));
-  const change = (subtype: SubtypeKey, maxWears: number) => {
-    setWearLimit(db, subtype, maxWears);
-    setLimits(getWearLimits(db));
-  };
-  const reset = () => {
-    resetWearLimits(db);
-    setLimits(getWearLimits(db));
-  };
+  const { limits, change, reset } = useWearLimits();
   return (
     <SettingsPage title={t('settings.wearLimits.label')} backLabel={t('settings.backToSettings')}>
       <Text style={[styles.intro, { color: colors.inkSecondary }]}>

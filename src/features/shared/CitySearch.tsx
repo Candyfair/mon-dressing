@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { type City, searchCities } from '../../weather/geocoding';
-import { Glass } from '../../../ui/Glass';
-import { Icon } from '../../../ui/Icon';
-import { useTheme } from '../../../ui/theme';
-import { fontFamilies, radius, spacing } from '../../../ui/tokens';
+import { type City, searchCities } from '../weather/geocoding';
+import { Glass } from '../../ui/Glass';
+import { Icon } from '../../ui/Icon';
+import { useTheme } from '../../ui/theme';
+import { fontFamilies, radius, spacing } from '../../ui/tokens';
 
 // Wait for a pause in the typing before asking the geocoding service.
 const DEBOUNCE_MS = 300;

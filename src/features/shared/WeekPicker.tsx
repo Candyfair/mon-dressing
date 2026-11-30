@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { WeeklyProgram } from '../../../db/repositories/program';
-import type { IsoWeekday } from '../../../domain/time';
-import type { Activity } from '../../../domain/types';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { useTheme } from '../../../ui/theme';
-import { fontFamilies } from '../../../ui/tokens';
+import type { WeeklyProgram } from '../../db/repositories/program';
+import type { IsoWeekday } from '../../domain/time';
+import type { Activity } from '../../domain/types';
+import { SegmentedControl } from '../../ui/SegmentedControl';
+import { useTheme } from '../../ui/theme';
+import { fontFamilies } from '../../ui/tokens';
 
 const WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 // Sport is a usage, not a day of the week template (AL3).

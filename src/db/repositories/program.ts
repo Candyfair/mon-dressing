@@ -33,13 +33,17 @@ export function dayProgram(db: SyncDatabase, date: LocalDate): DayProgram {
   };
 }
 
+function isIsoWeekday(value: number): value is IsoWeekday {
+  return Number.isInteger(value) && value >= 1 && value <= 7;
+}
+
 export type WeeklyProgram = Record<IsoWeekday, Activity | null>;
 
 /** The activity of each weekday; null for a day not set yet (before onboarding). */
 export function getWeeklyProgram(db: SyncDatabase): WeeklyProgram {
   const program: WeeklyProgram = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null };
   for (const { weekday, activity } of db.select().from(weeklyProgram).all()) {
-    program[weekday as IsoWeekday] = activity;
+    if (isIsoWeekday(weekday)) program[weekday] = activity;
   }
   return program;
 }

@@ -37,13 +37,15 @@ export function useDayWeather() {
   const [now] = useState(() => new Date());
   // Read again after a change in the settings (city, week, times).
   const revision = useSettingsRevision();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- revision is the trigger
-  const settings = useMemo(() => getSettings(db), [revision]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- revision is the trigger
-  const wardrobe = useMemo(() => getActiveWardrobe(db), [revision]);
+  const { settings, wardrobe } = useMemo(
+    // `revision` is only the trigger: each one gives new objects, so what
+    // depends on them (the program in `context`) is read again too.
+    () => ({ settings: getSettings(db), wardrobe: getActiveWardrobe(db) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [revision],
+  );
   const date = localDate(now, wardrobe.timeZone);
 
-  // `settings` changes with every revision: the program is read again too.
   const context = useMemo(() => dayContext(date, settings), [date, settings]);
 
   const coordinates =

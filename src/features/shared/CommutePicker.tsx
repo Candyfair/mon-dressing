@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { COMMUTE_MODES, type CommuteMode } from '../../../domain/types';
-import { Glass } from '../../../ui/Glass';
-import { Icon } from '../../../ui/Icon';
-import { useTheme } from '../../../ui/theme';
-import { fontFamilies, spacing } from '../../../ui/tokens';
-import { COMMUTE_ICONS } from '../../shared/commuteIcons';
+import { COMMUTE_MODES, type CommuteMode } from '../../domain/types';
+import { Glass } from '../../ui/Glass';
+import { Icon } from '../../ui/Icon';
+import { useTheme } from '../../ui/theme';
+import { fontFamilies, spacing } from '../../ui/tokens';
+import { COMMUTE_ICONS } from './commuteIcons';
 
 const TILE_HEIGHT = 96;
 const TILE_RADIUS = 20;

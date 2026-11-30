@@ -46,4 +46,10 @@ describe('updateSettings', () => {
       dryingDelayHours: 24,
     });
   });
+
+  it('does nothing with an empty patch', () => {
+    const { db } = createTestDb();
+    ensureDefaults(db, { now: new Date(), newId: randomUUID, timeZone: 'Europe/Paris' });
+    expect(() => updateSettings(db, {})).not.toThrow();
+  });
 });

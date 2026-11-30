@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import type { CommuteMode } from '../../domain/types';
 import { useTheme } from '../../ui/theme';
-import { CommutePicker } from '../onboarding/steps/CommutePicker';
+import { CommutePicker } from '../shared/CommutePicker';
 import { introStyle } from './introStyle';
 import { SettingsPage } from './SettingsPage';
 import { useSettingsData } from './useSettingsData';
