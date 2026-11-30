@@ -1,0 +1,53 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+
+import { db } from '../../db/client';
+import { getWeeklyProgram, setWeekdayActivity } from '../../db/repositories/program';
+import { type EditableSettings, getSettings, updateSettings } from '../../db/repositories/settings';
+import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wardrobes';
+import type { IsoWeekday } from '../../domain/time';
+import type { Activity } from '../../domain/types';
+import type { City } from '../weather/geocoding';
+import { bumpSettingsRevision } from '../shared/settingsRevision';
+
+function load() {
+  return {
+    settings: getSettings(db),
+    program: getWeeklyProgram(db),
+    wardrobe: getActiveWardrobe(db),
+  };
+}
+
+/**
+ * The settings, the weekly program and the city, read from the database
+ * when the screen comes back on top; every change is saved at once.
+ */
+export function useSettingsData() {
+  const [data, setData] = useState(load);
+  useFocusEffect(useCallback(() => setData(load()), []));
+
+  const saved = () => {
+    bumpSettingsRevision();
+    setData(load());
+  };
+
+  return {
+    ...data,
+    update: (patch: Partial<EditableSettings>) => {
+      updateSettings(db, patch);
+      saved();
+    },
+    setWeekday: (weekday: IsoWeekday, activity: Activity) => {
+      setWeekdayActivity(db, weekday, activity);
+      saved();
+    },
+    setCity: (city: City) => {
+      setWardrobeLocation(db, data.wardrobe.id, {
+        cityName: city.name,
+        latitude: city.latitude,
+        longitude: city.longitude,
+      });
+      saved();
+    },
+  };
+}

@@ -73,8 +73,7 @@ export function WardrobeScreen() {
                   wardrobe.setLayout(wardrobe.layout === 'carousel' ? 'grid' : 'carousel'),
               }
         }
-        // The settings come in S9, as Today's.
-        onSettings={() => undefined}
+        onSettings={() => router.push('/settings')}
       />
       {view.kind === 'pieces' && wardrobe.layout === 'grid' ? (
         <WardrobeGrid

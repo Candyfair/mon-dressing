@@ -17,7 +17,8 @@ interface SegmentedControlProps<K extends string> {
   /** Name of the group, read before its choices. */
   accessibilityLabel: string;
   segments: readonly Segment<K>[];
-  selected: K;
+  // Null: nothing chosen yet (a day of the week before onboarding).
+  selected: K | null;
   onSelect: (key: K) => void;
 }
 

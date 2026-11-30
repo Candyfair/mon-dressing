@@ -266,6 +266,71 @@ const ICONS = {
       <Path key="p" d="M3 7v10M21 7v10" />,
     ],
   },
+  // Settings (10-reglages mockups).
+  chevronLeft: { strokeWidth: 2, shapes: [<Path key="p" d="M15 5l-7 7 7 7" />] },
+  chevronRight: { strokeWidth: 2, shapes: [<Path key="p" d="M9 6l6 6-6 6" />] },
+  minus: { strokeWidth: 2.2, shapes: [<Path key="p" d="M6 12h12" />] },
+  calendar: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Rect key="r" x={3.5} y={5} width={17} height={15} rx={2.5} />,
+      <Path key="p" d="M3.5 10h17M8 3v4M16 3v4" />,
+    ],
+  },
+  lunch: {
+    strokeWidth: 1.8,
+    shapes: [<Path key="p" d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-1.7 0-3 2-3 5s1.3 4 3 4v9" />],
+  },
+  place: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path key="p" d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />,
+      <Circle key="c" cx={12} cy={9.5} r={2.5} />,
+    ],
+  },
+  leave: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path key="a" d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />,
+      <Path key="b" d="M14 8l4 4-4 4M18 12H8" />,
+    ],
+  },
+  comeBack: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path key="a" d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />,
+      <Path key="b" d="M10 8l4 4-4 4M14 12H4" />,
+    ],
+  },
+  moon: {
+    strokeWidth: 1.8,
+    shapes: [<Path key="p" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />],
+  },
+  bell: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path key="a" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />,
+      <Path key="b" d="M10 20.5a2 2 0 0 0 4 0" />,
+    ],
+  },
+  info: {
+    strokeWidth: 1.8,
+    shapes: [<Circle key="c" cx={12} cy={12} r={8.5} />, <Path key="p" d="M12 11v5M12 8h.01" />],
+  },
+  search: {
+    strokeWidth: 1.8,
+    shapes: [<Circle key="c" cx={11} cy={11} r={6.5} />, <Path key="p" d="M20 20l-4.2-4.2" />],
+  },
+  // Not in the mockups (the « Tenues » group, Candice 30/11/2026): provisional.
+  outfit: {
+    strokeWidth: 1.8,
+    shapes: [
+      <Path
+        key="p"
+        d="M8.5 3L4 5.5l1.6 3 1.9-1V20h9V7.5l1.9 1 1.6-3L15.5 3c-.8 1-2 1.5-3.5 1.5S9.3 4 8.5 3z"
+      />,
+    ],
+  },
 } as const;
 
 export type IconName = keyof typeof ICONS;
