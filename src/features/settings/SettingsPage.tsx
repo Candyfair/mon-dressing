@@ -60,6 +60,9 @@ const styles = StyleSheet.create({
     gap: 12,
     minHeight: size.sizeTap,
     paddingHorizontal: spacing.space16,
+    // The list scrolls under a gap, not right under the back button
+    // (Candice, 30/11).
+    paddingBottom: spacing.space14,
   },
   title: {
     flex: 1,

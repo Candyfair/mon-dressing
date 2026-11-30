@@ -28,7 +28,8 @@ SettingsGroup (lignes, interrupteurs, compteurs), Popup, Sheet, Button. Voir `de
 ### Décisions du 30/11/2026 (Candice, S9)
 - Bouton retour des Réglages : « Retour » (les Réglages s’ouvrent aussi depuis le Dressing et le tri du soir).
 - Groupe « Buanderie » (la maquette dit « Linge »).
-- Semaine type : le résumé compte les jours de travail (« Bureau 3 j · Télé 2 j ») ; toute la semaine en Détente : « Détente 7 j ». Une valeur trop longue passe sur deux lignes au lieu d’être coupée.
+- Semaine type : le résumé compte les jours de travail (« Bureau 3 j · Télétravail 2 j », en entier) ; toute la semaine en Détente : « Détente 7 j ». Chaque activité reste d’un bloc : sur un petit écran, « Télétravail 2 j » passe entière à la ligne.
+- Un espace sépare l’en-tête de la liste qui défile dessous.
 - Horaires : une feuille avec deux roues qui bouclent (heures, minutes de 5 en 5). Temps de séchage : un compteur de 6 en 6 h, de 6 à 72 h.
 - « Ports avant lavage » est grisé et ne s’ouvre pas tant qu’« Aération » est éteinte : la limite ne change que l’icône conseillée entre aérer et laver.
 - Ports avant lavage : tous les types qui vont au lavage ; ligne de source « Valeurs de départ inspirées des repères de l’ADEME. »
