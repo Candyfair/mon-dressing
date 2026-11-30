@@ -15,6 +15,7 @@ SettingsGroup (lignes, interrupteurs, compteurs), Popup, Sheet, Button. Voir `de
 ### Groupes (AN1, AN2)
 - Ma semaine : Semaine type, Trajet du bureau, « Filtre Vélo au Dressing » (« Montre au Dressing les pièces pour le vélo. », éteint par défaut, Candice 30 nov.), « Je sors le midi » (« La météo entre 11 h et 15 h compte dans la tenue. »), Ville.
 - Horaires : Tenue prête à (7 h 00), Départ pour le bureau (8 h 30), Retour du bureau (18 h 30), Tri du soir à partir de (20 h 00). Les heures de départ et de retour fixent la météo qui compte dans la tenue les jours de bureau (`01-aujourdhui.md`).
+- Tenues (entre Horaires et Buanderie, Candice 30 nov.) : « Rotation des tenues », choix segmenté « Lente » (par défaut) / « Rapide », aide « Le temps avant qu’une pièce repasse en premier dans les suggestions. » Groupe de boutons radio nommé par le libellé de la ligne.
 - Buanderie : « L’étendoir sert de rangement », Temps de séchage (24 h), Aération, Ports avant lavage.
 - Notifications : Tenue du matin, Rappel du tri du soir, Linge sec.
 - Dressing de démo :
