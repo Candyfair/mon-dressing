@@ -72,10 +72,8 @@ export function useWardrobe() {
   const { pieces, settings } = data;
   // A filter no longer offered (« Vélo » switched off) is switched off too.
   const shownFilters = filtersFor(settings);
-  const hidden = [...filters].filter((filter) => !shownFilters.includes(filter));
-  if (hidden.length > 0) {
-    setFilters(new Set([...filters].filter((filter) => shownFilters.includes(filter))));
-  }
+  const kept = new Set([...filters].filter((filter) => shownFilters.includes(filter)));
+  if (kept.size !== filters.size) setFilters(kept);
   const view = wardrobeView(pieces, category, filters, settings);
   const shown = view.kind === 'pieces' ? view.pieces : [];
 
