@@ -292,6 +292,8 @@ describe('WardrobeScreen', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Disponibles' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Afficher en grille' })).not.toBeOnTheScreen();
+    // Its own add button only, not the floating one.
+    expect(screen.queryByRole('button', { name: 'Ajouter des vêtements' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Ajouter des chaussures' }));
     expect(router.push).toHaveBeenCalledWith('/add');
   });

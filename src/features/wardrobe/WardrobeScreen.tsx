@@ -111,22 +111,25 @@ export function WardrobeScreen() {
           )}
         </View>
       )}
-      {/* Bottom right, where Today's « Valider » sits (Candice, 29/11). */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('wardrobe.add')}
-        onPress={() => router.push('/add')}
-        style={[
-          styles.add,
-          {
-            bottom: addBottom,
-            backgroundColor: colors.addAction,
-            boxShadow: shadows.shadowAdd,
-          },
-        ]}
-      >
-        <Icon name="plus" size={ADD_ICON} color={colors.cream} strokeWidth={ADD_STROKE} />
-      </Pressable>
+      {/* Bottom right, where Today's « Valider » sits (Candice, 29/11). Not on
+          an empty category: it has its own add button (Candice, 30/11). */}
+      {view.kind !== 'empty' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('wardrobe.add')}
+          onPress={() => router.push('/add')}
+          style={[
+            styles.add,
+            {
+              bottom: addBottom,
+              backgroundColor: colors.addAction,
+              boxShadow: shadows.shadowAdd,
+            },
+          ]}
+        >
+          <Icon name="plus" size={ADD_ICON} color={colors.cream} strokeWidth={ADD_STROKE} />
+        </Pressable>
+      ) : null}
       {pieceSheet.openId ? (
         <GarmentSheet
           key={pieceSheet.openId}
