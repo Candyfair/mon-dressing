@@ -227,4 +227,22 @@ describe('migrations', () => {
       rotationPace: 'long',
     });
   });
+
+  it('0003 hides the « Vélo » filter on an existing settings row', () => {
+    const sqlite = databaseAt0000();
+    for (const name of [
+      '0001_rotation_pace',
+      '0002_merge_evening_occasion',
+      '0003_wardrobe_bike_filter',
+    ]) {
+      const migration = readFileSync(path.join(__dirname, 'migrations', `${name}.sql`), 'utf8');
+      for (const statement of migration.split('--> statement-breakpoint')) {
+        sqlite.exec(statement);
+      }
+    }
+
+    expect(sqlite.prepare('select wardrobeBikeFilter from settings').get()).toEqual({
+      wardrobeBikeFilter: 0,
+    });
+  });
 });

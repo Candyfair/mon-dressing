@@ -162,6 +162,7 @@ Created with the main wardrobe on first launch by `ensureDefaults` (`src/db/boot
 | `dryingRackCountsAsStorage` | boolean | "L'étendoir sert de rangement", default true |
 | `dryingDelayHours` | integer | Default 24 |
 | `rotationPace` | text `RotationPace` | "Rotation des tenues": `long` (recency cap 14 days, favourite +3 days) or `short` (10 days, +2 days). Default `long` (migration `0001`) |
+| `wardrobeBikeFilter` | boolean | "Filtre Vélo au Dressing": shows the « Vélo » filter (pieces with the usage `commute.bike`). Default false (migration `0003`) |
 | `morningNotification`, `eveningSortNotification`, `laundryDryNotification` | boolean | Default false (opt-in) |
 | `useGeolocation` | boolean | |
 | `language` | text | `fr` / `en` |

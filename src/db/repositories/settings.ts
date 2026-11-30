@@ -29,3 +29,8 @@ export function getSettings(db: SyncDatabase): Settings {
 export function setAiringEnabled(db: SyncDatabase, enabled: boolean): void {
   db.update(settings).set({ airingEnabled: enabled }).where(eq(settings.id, SETTINGS_ID)).run();
 }
+
+/** « Filtre Vélo au Dressing »: shows the « Vélo » filter on the Wardrobe. */
+export function setWardrobeBikeFilter(db: SyncDatabase, on: boolean): void {
+  db.update(settings).set({ wardrobeBikeFilter: on }).where(eq(settings.id, SETTINGS_ID)).run();
+}

@@ -50,6 +50,7 @@ describe('ensureDefaults', () => {
         dryingRackCountsAsStorage: true,
         dryingDelayHours: 24,
         rotationPace: 'long',
+        wardrobeBikeFilter: false,
         morningNotification: false,
         eveningSortNotification: false,
         laundryDryNotification: false,
