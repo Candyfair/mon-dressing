@@ -355,7 +355,7 @@ Full-screen camera, always dark ("Posez la pièce à plat, bien éclairée", sta
 - Ma semaine: Semaine type, Trajet du bureau, Je sors le midi, Ville.
 - Horaires: Tenue prête à (07:00), Départ pour le bureau (08:30), Retour du bureau (18:30), Tri du soir à partir de (20:00).
 - Buanderie: L'étendoir sert de rangement, Temps de séchage (24 h), Aération, Ports avant lavage (per type, §8.2).
-- Rotation des tenues: long (default) or short (§7 step 4). **Not in `design/specs/10` yet**: placement and copy to design before S9.
+- Tenues: « Rotation des tenues », segmented choice « Lente » (long, default) / « Rapide » (short) (§7 step 4), help line « Le temps avant qu'une pièce repasse en premier dans les suggestions. »
 - Notifications (opt-in): Tenue du matin, Rappel du tri du soir, Linge sec.
 - Dressing de démo (§9.7).
 - À propos: Frog-à-porter et moi, Offrez-moi un thé (Tier 2, §13.6), Écrire à la développeuse, Politique de confidentialité, Données météo (Open-Meteo attribution), Version.
@@ -478,7 +478,6 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 ### §14.1 Open items — do not assume, ask before implementing
 | Item | Resolved when |
 |---|---|
-| "Rotation des tenues" setting (§9.8): not designed | Before S9 |
 | Demo wardrobe content | S10 |
 | "Missing photo" state on cards (Android restore without photos, §11.4) | Before S11 |
 | "Frog-à-porter et moi" text, photo, contact e-mail | Before S12 |
@@ -558,6 +557,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-29 | Garment sheet: type change and deletion not specified | « Changer de type » offers every type, the slot follows (a piece in the laundry or to iron cannot become shoes); « Supprimer » deletes the piece, its history and its photos for good, past outfits keep the slot without it | A misclassified piece must be fixable; no archive to manage (Candice, S8) |
 | 2026-11-30 | « Corriger la fiche » link from Today's other pieces, once the Wardrobe exists | No link: a piece's sheet is edited only from the Wardrobe | A tap in the other pieces already chooses the piece, and a link would weigh the sheet down (Candice) |
 | 2026-11-30 | Wardrobe header: « + » next to the title; filters Disponibles, Favoris, Sport | « + » bottom right where Today's « Valider » sits, Settings button by the title; a « Vélo » filter (icon only, pieces tagged `commute.bike`) shown when the new setting « Filtre Vélo au Dressing » is on | The add button within thumb reach, the same header as Today, and cycling pieces at hand for those who ride (Candice) |
+| 2026-11-30 | « Rotation des tenues » setting (§9.8): placement and copy not designed | Own group « Tenues » between Horaires and Buanderie; segmented « Lente » (long, default) / « Rapide » (short); help line « Le temps avant qu'une pièce repasse en premier dans les suggestions. » | Room for future outfit settings (Tier 2 variants); a two-word choice reads faster than durations (Candice, S9) |
 
 ---
 
