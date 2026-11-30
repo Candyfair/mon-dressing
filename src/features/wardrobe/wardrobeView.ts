@@ -42,6 +42,15 @@ export function slotsOf(category: Category): readonly Slot[] {
 /** « Vélo » shows only with its setting on (Candice, 30/11). */
 export const FILTERS = ['available', 'favorites', 'sport', 'bike'] as const;
 export type Filter = (typeof FILTERS)[number];
+/** The filters the header offers: « Vélo » with its setting only. */
+export function filtersFor({
+  wardrobeBikeFilter,
+}: {
+  wardrobeBikeFilter: boolean;
+}): readonly Filter[] {
+  return wardrobeBikeFilter ? FILTERS : FILTERS.filter((filter) => filter !== 'bike');
+}
+
 /** The filters on; each is a toggle, and they add up. */
 export type Filters = ReadonlySet<Filter>;
 export const NO_FILTER: Filters = new Set();

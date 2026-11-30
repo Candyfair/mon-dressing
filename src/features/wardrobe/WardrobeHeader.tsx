@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass } from '../../ui/Glass';
-import { Icon } from '../../ui/Icon';
+import { Icon, type IconName } from '../../ui/Icon';
 import { IconButton } from '../../ui/IconButton';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
@@ -14,8 +14,9 @@ import { type Category, CATEGORIES, type Filter, type Filters } from './wardrobe
 // Sizes from the 05-dressing mockups.
 const FILTER_HEIGHT = 32;
 const FILTER_CHECK = 14;
-// « Vélo » is its icon alone (Candice, 29/11).
+// Filters shown by their icon alone: « Vélo » (Candice, 29/11).
 const FILTER_ICON = 17;
+const ICON_ONLY: Partial<Record<Filter, IconName>> = { bike: 'bike' };
 const FILTER_SLOP = { top: 6, bottom: 6 };
 
 interface WardrobeHeaderProps {
@@ -115,6 +116,7 @@ export function WardrobeHeader({
               {filters.shown.map((filter) => {
                 const on = filters.on.has(filter);
                 const label = t(`wardrobe.filters.${filter}`);
+                const icon = ICON_ONLY[filter];
                 return (
                   <Pressable
                     key={filter}
@@ -130,9 +132,9 @@ export function WardrobeHeader({
                       on && { backgroundColor: colors.secondaryTint },
                     ]}
                   >
-                    {filter === 'bike' ? (
-                      // No check mark: the icon alone shows it is on.
-                      <Icon name="bike" size={FILTER_ICON} color={colors.secondary} />
+                    {icon !== undefined ? (
+                      // No check mark: the tint alone shows it is on.
+                      <Icon name={icon} size={FILTER_ICON} color={colors.secondary} />
                     ) : (
                       <>
                         {on ? (

@@ -15,8 +15,8 @@ import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/stat
 import {
   type Category,
   type Filter,
-  FILTERS,
   type Filters,
+  filtersFor,
   NO_FILTER,
   restingIndex,
   wardrobeView,
@@ -70,14 +70,13 @@ export function useWardrobe() {
   }, [reload]);
 
   const { pieces, settings } = data;
-  // « Vélo » shows with its setting only; switched off, it filters no more.
-  const shownFilters = settings.wardrobeBikeFilter
-    ? FILTERS
-    : FILTERS.filter((filter) => filter !== 'bike');
-  const filtersOn: Filters = settings.wardrobeBikeFilter
-    ? filters
-    : new Set([...filters].filter((filter) => filter !== 'bike'));
-  const view = wardrobeView(pieces, category, filtersOn, settings);
+  // A filter no longer offered (« Vélo » switched off) is switched off too.
+  const shownFilters = filtersFor(settings);
+  const hidden = [...filters].filter((filter) => !shownFilters.includes(filter));
+  if (hidden.length > 0) {
+    setFilters(new Set([...filters].filter((filter) => shownFilters.includes(filter))));
+  }
+  const view = wardrobeView(pieces, category, filters, settings);
   const shown = view.kind === 'pieces' ? view.pieces : [];
 
   const index = restingIndex(shown, current[category]);
@@ -132,7 +131,7 @@ export function useWardrobe() {
     category,
     setCategory,
     shownFilters,
-    filters: filtersOn,
+    filters,
     toggleFilter,
     clearFilters: () => setFilters(NO_FILTER),
     layout,
