@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 let revision = 0;
 const listeners = new Set<() => void>();
 
-/** Called after writing a setting the day's context or weather depends on. */
+/** Called after any settings write (Settings screens, onboarding). */
 export function bumpSettingsRevision(): void {
   revision += 1;
   listeners.forEach((listener) => listener());

@@ -46,6 +46,12 @@ export type EditableSettings = Pick<
   | 'useGeolocation'
 >;
 
+// The four « Horaires » rows.
+export type TimeSetting = keyof Pick<
+  EditableSettings,
+  'outfitReadyTime' | 'officeDepartureTime' | 'officeReturnTime' | 'eveningSortTime'
+>;
+
 /** Saves the settings given, leaving the others as they are. */
 export function updateSettings(db: SyncDatabase, patch: Partial<EditableSettings>): void {
   // Drizzle refuses an update with nothing to set.

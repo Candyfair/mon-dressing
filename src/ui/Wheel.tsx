@@ -80,6 +80,14 @@ export function Wheel({ labels, index, onIndexChange, accessibilityLabel }: Whee
             }),
       );
       scheduleOnRN(settle, target);
+    })
+    .onFinalize((_event, success) => {
+      // A cancelled drag rests on the nearest item, not between two.
+      if (success) return;
+      const target = Math.round(position.get());
+      goal.set(target);
+      position.set(reducedMotion ? target : withTiming(target, motion.sheet.settle));
+      scheduleOnRN(settle, target);
     });
 
   const move = (step: 1 | -1) => {
