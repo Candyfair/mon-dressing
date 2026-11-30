@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import type { DayOverrideInput } from '../../domain/engine';
-import { isoWeekday, type LocalDate } from '../../domain/time';
+import { type IsoWeekday, isoWeekday, type LocalDate } from '../../domain/time';
 import type { Activity } from '../../domain/types';
 import { dayOverrides, weeklyProgram } from '../schema';
 import type { SyncDatabase } from '../types';
@@ -31,4 +31,27 @@ export function dayProgram(db: SyncDatabase, date: LocalDate): DayProgram {
         }
       : null,
   };
+}
+
+export type WeeklyProgram = Record<IsoWeekday, Activity | null>;
+
+/** The activity of each weekday; null for a day not set yet (before onboarding). */
+export function getWeeklyProgram(db: SyncDatabase): WeeklyProgram {
+  const program: WeeklyProgram = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null, 7: null };
+  for (const { weekday, activity } of db.select().from(weeklyProgram).all()) {
+    program[weekday as IsoWeekday] = activity;
+  }
+  return program;
+}
+
+/** « Semaine type »: the activity a weekday opens on (SPEC §5.2). */
+export function setWeekdayActivity(
+  db: SyncDatabase,
+  weekday: IsoWeekday,
+  activity: Activity,
+): void {
+  db.insert(weeklyProgram)
+    .values({ weekday, activity })
+    .onConflictDoUpdate({ target: weeklyProgram.weekday, set: { activity } })
+    .run();
 }

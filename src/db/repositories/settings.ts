@@ -25,12 +25,38 @@ export function getSettings(db: SyncDatabase): Settings {
   return row;
 }
 
+// What the Settings screen changes. The other columns belong to the app
+// (active wardrobe, onboarding and hint bookkeeping).
+export type EditableSettings = Pick<
+  Settings,
+  | 'commuteModes'
+  | 'lunchOutingEnabled'
+  | 'officeDepartureTime'
+  | 'officeReturnTime'
+  | 'outfitReadyTime'
+  | 'eveningSortTime'
+  | 'rotationPace'
+  | 'airingEnabled'
+  | 'dryingRackCountsAsStorage'
+  | 'dryingDelayHours'
+  | 'wardrobeBikeFilter'
+  | 'morningNotification'
+  | 'eveningSortNotification'
+  | 'laundryDryNotification'
+  | 'useGeolocation'
+>;
+
+/** Saves the settings given, leaving the others as they are. */
+export function updateSettings(db: SyncDatabase, patch: Partial<EditableSettings>): void {
+  db.update(settings).set(patch).where(eq(settings.id, SETTINGS_ID)).run();
+}
+
 /** The answer to « Aérer plutôt que laver ? » (SPEC §8.3), or the Settings switch. */
 export function setAiringEnabled(db: SyncDatabase, enabled: boolean): void {
-  db.update(settings).set({ airingEnabled: enabled }).where(eq(settings.id, SETTINGS_ID)).run();
+  updateSettings(db, { airingEnabled: enabled });
 }
 
 /** « Filtre Vélo au Dressing »: shows the « Vélo » filter on the Wardrobe. */
 export function setWardrobeBikeFilter(db: SyncDatabase, on: boolean): void {
-  db.update(settings).set({ wardrobeBikeFilter: on }).where(eq(settings.id, SETTINGS_ID)).run();
+  updateSettings(db, { wardrobeBikeFilter: on });
 }

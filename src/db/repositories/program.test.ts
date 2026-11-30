@@ -3,7 +3,7 @@
  */
 import { dayOverrides, weeklyProgram } from '../schema';
 import { createTestDb } from '../testing/createTestDb';
-import { dayProgram } from './program';
+import { dayProgram, getWeeklyProgram, setWeekdayActivity } from './program';
 
 // 2026-11-17 is a Tuesday (ISO weekday 2).
 const TUESDAY = '2026-11-17';
@@ -30,5 +30,26 @@ describe('dayProgram', () => {
       override: { activity: null, commuteModes: ['bike'], occasion: 'festive' },
     });
     expect(dayProgram(db, '2026-11-18').override).toBeNull();
+  });
+});
+
+describe('weekly program', () => {
+  it('is empty before onboarding, then keeps one activity per weekday', () => {
+    const { db } = createTestDb();
+    expect(getWeeklyProgram(db)).toEqual({
+      1: null,
+      2: null,
+      3: null,
+      4: null,
+      5: null,
+      6: null,
+      7: null,
+    });
+
+    setWeekdayActivity(db, 1, 'office');
+    setWeekdayActivity(db, 2, 'office');
+    setWeekdayActivity(db, 2, 'remote');
+    expect(getWeeklyProgram(db)).toMatchObject({ 1: 'office', 2: 'remote', 3: null });
+    expect(dayProgram(db, TUESDAY).weekdayActivity).toBe('remote');
   });
 });
