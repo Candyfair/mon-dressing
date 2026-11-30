@@ -10,8 +10,8 @@ import { SettingsGroup } from '../../ui/SettingsGroup';
 import { SettingsRow } from '../../ui/SettingsRow';
 import { spacing } from '../../ui/tokens';
 import { COMMUTE_ICONS } from '../shared/commuteIcons';
+import { formatClockTime } from './clockTime';
 import { DryingSheet } from './DryingSheet';
-import { formatClockTime } from './formatClockTime';
 import { SettingsPage } from './SettingsPage';
 import { type TimeSetting, TimeSheet } from './TimeSheet';
 import { useSettingsData } from './useSettingsData';
@@ -33,7 +33,7 @@ type OpenSheet = { kind: 'time'; setting: TimeSetting } | { kind: 'drying' } | n
  */
 export function SettingsScreen() {
   const { t } = useTranslation();
-  const { settings, program, wardrobe, update } = useSettingsData();
+  const { settings, program, wardrobe, update, setTime } = useSettingsData();
   const [sheet, setSheet] = useState<OpenSheet>(null);
 
   const week = weekSummary(program)
@@ -51,7 +51,7 @@ export function SettingsScreen() {
           <TimeSheet
             label={t(`settings.times.${sheet.setting}`)}
             value={settings[sheet.setting]}
-            onChange={(time) => update({ [sheet.setting]: time })}
+            onChange={(time) => setTime(sheet.setting, time)}
             onClose={() => setSheet(null)}
           />
         ) : sheet?.kind === 'drying' ? (

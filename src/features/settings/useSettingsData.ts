@@ -5,10 +5,11 @@ import { db } from '../../db/client';
 import { getWeeklyProgram, setWeekdayActivity } from '../../db/repositories/program';
 import { type EditableSettings, getSettings, updateSettings } from '../../db/repositories/settings';
 import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wardrobes';
-import type { IsoWeekday } from '../../domain/time';
+import type { IsoWeekday, LocalTime } from '../../domain/time';
 import type { Activity } from '../../domain/types';
 import type { City } from '../weather/geocoding';
 import { bumpSettingsRevision } from '../shared/settingsRevision';
+import type { TimeSetting } from './TimeSheet';
 
 function load() {
   return {
@@ -34,6 +35,13 @@ export function useSettingsData() {
   return {
     ...data,
     update: (patch: Partial<EditableSettings>) => {
+      updateSettings(db, patch);
+      saved();
+    },
+    setTime: (setting: TimeSetting, time: LocalTime) => {
+      // Assigned by key: TypeScript checks `time` against every time column.
+      const patch: Partial<EditableSettings> = {};
+      patch[setting] = time;
       updateSettings(db, patch);
       saved();
     },

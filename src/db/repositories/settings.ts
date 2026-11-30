@@ -48,6 +48,8 @@ export type EditableSettings = Pick<
 
 /** Saves the settings given, leaving the others as they are. */
 export function updateSettings(db: SyncDatabase, patch: Partial<EditableSettings>): void {
+  // Drizzle refuses an update with nothing to set.
+  if (Object.keys(patch).length === 0) return;
   db.update(settings).set(patch).where(eq(settings.id, SETTINGS_ID)).run();
 }
 

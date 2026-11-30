@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '../../ui/theme';
-import { CitySearch } from '../onboarding/steps/CitySearch';
+import { CitySearch } from '../shared/CitySearch';
 import type { City } from '../weather/geocoding';
 import { introStyle } from './introStyle';
 import { SettingsPage } from './SettingsPage';

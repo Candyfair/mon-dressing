@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '../../ui/theme';
-import { WeekPicker } from '../onboarding/steps/WeekPicker';
+import { WeekPicker } from '../shared/WeekPicker';
 import { SettingsPage } from './SettingsPage';
 import { introStyle } from './introStyle';
 import { useSettingsData } from './useSettingsData';

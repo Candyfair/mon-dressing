@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+
 import type { LocalTime } from '../../domain/time';
 
 // The settings times move by 5 minutes (the wheels' minutes).
@@ -24,4 +26,10 @@ export function toLocalTime({ hour, minute }: ClockTime): LocalTime {
 /** The wheel item of a minute, the nearest step for one set elsewhere. */
 export function minuteIndex(minute: number): number {
   return Math.round(minute / MINUTE_STEP) % MINUTES.length;
+}
+
+/** « 7 h 00 », « 18 h 30 »: the settings always show the minutes (AN1). */
+export function formatClockTime(time: LocalTime, t: TFunction): string {
+  const { hour, minute } = parseClockTime(time);
+  return t('settings.clock', { hour, minute: String(minute).padStart(2, '0') });
 }
