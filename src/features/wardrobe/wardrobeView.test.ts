@@ -2,6 +2,7 @@ import type { WardrobeGarment } from '../../db/repositories/wardrobe';
 import {
   type Category,
   CATEGORIES,
+  filtersFor,
   type Filter,
   NO_FILTER,
   restingIndex,
@@ -154,5 +155,17 @@ describe('restingIndex', () => {
     expect(restingIndex(shown, { id: 'gone', index: 1 })).toBe(1);
     expect(restingIndex(shown, { id: 'gone', index: 3 })).toBe(2);
     expect(restingIndex([], { id: 'gone', index: 0 })).toBe(0);
+  });
+});
+
+describe('filtersFor', () => {
+  it('offers « Vélo » with its setting only', () => {
+    expect(filtersFor({ wardrobeBikeFilter: false })).toEqual(['available', 'favorites', 'sport']);
+    expect(filtersFor({ wardrobeBikeFilter: true })).toEqual([
+      'available',
+      'favorites',
+      'sport',
+      'bike',
+    ]);
   });
 });
