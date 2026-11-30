@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { StatusIcon } from '../../ui/StatusIcon';
 import { useTheme } from '../../ui/theme';
@@ -59,15 +60,12 @@ export function WardrobeEmpty({
 }: WardrobeEmptyProps) {
   const { t } = useTranslation();
   const { colors, shadows } = useTheme();
-  const pill = (label: string, onPress: () => void, plus = false) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.pill, { backgroundColor: colors.addAction, boxShadow: shadows.shadowAdd }]}
-    >
-      {plus ? <Icon name="plus" size={PILL_ICON} color={colors.cream} strokeWidth={2.2} /> : null}
-      <Text style={[styles.pillText, { color: colors.cream }]}>{label}</Text>
-    </Pressable>
+  // The filled green is kept for adding pieces: lifting the filters is an
+  // outline button (Candice, 30/11).
+  const seeAll = (
+    <View style={styles.seeAll}>
+      <Button variant="outline" label={t(`wardrobe.empty.${category}.seeAll`)} onPress={onSeeAll} />
+    </View>
   );
   const title = (text: string) => (
     <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
@@ -100,7 +98,19 @@ export function WardrobeEmpty({
           <Text style={[styles.text, { color: colors.inkSecondary }]}>
             {t('wardrobe.emptyHint')}
           </Text>
-          {pill(t(`wardrobe.empty.${category}.add`), onAdd, true)}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onAdd}
+            style={[
+              styles.pill,
+              { backgroundColor: colors.addAction, boxShadow: shadows.shadowAdd },
+            ]}
+          >
+            <Icon name="plus" size={PILL_ICON} color={colors.cream} strokeWidth={2.2} />
+            <Text style={[styles.pillText, { color: colors.cream }]}>
+              {t(`wardrobe.empty.${category}.add`)}
+            </Text>
+          </Pressable>
         </View>
       );
     case 'away': {
@@ -128,7 +138,7 @@ export function WardrobeEmpty({
               list: joinList(words, t('wardrobe.or')),
             })}
           </Text>
-          {pill(t(`wardrobe.empty.${category}.seeAll`), onSeeAll)}
+          {seeAll}
           <Pressable accessibilityRole="link" onPress={onSortLaundry} style={styles.link}>
             <Text style={[styles.linkText, { color: colors.controlInk }]}>
               {t('wardrobe.sortLaundry')}
@@ -142,7 +152,7 @@ export function WardrobeEmpty({
       return (
         <View style={styles.state}>
           {title(t(`wardrobe.empty.${category}.noMatch`))}
-          {pill(t(`wardrobe.empty.${category}.seeAll`), onSeeAll)}
+          {seeAll}
         </View>
       );
     default: {
@@ -181,6 +191,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.space8,
   },
+  seeAll: { marginTop: 26 },
   pillText: { fontFamily: fontFamilies.text, fontSize: 15, fontWeight: '600' },
   away: { flexDirection: 'row', gap: AWAY_GAP },
   awayItem: { alignItems: 'center', gap: spacing.space8 },
