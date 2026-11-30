@@ -1,6 +1,7 @@
 import { router, Tabs, usePathname } from 'expo-router';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 
+import { publishDayAmbience } from '../../features/shared/dayAmbience';
 import { focusTab } from '../../features/shared/tabFocus';
 import { activeTab, shownTab, TAB_HREF, type TappedTab } from '../../features/shared/tabRoutes';
 import { useDayWeather } from '../../features/today/useDayWeather';
@@ -28,6 +29,8 @@ const screenOptions = {
 export default function TabsLayout() {
   // The menu takes the day's weather tint in the dark theme.
   const { weather } = useDayWeather();
+  // The Settings, over the tabs, draw the same background.
+  useEffect(() => publishDayAmbience(weather.ambience), [weather.ambience]);
   // The « +N » badges of the evening sort's end, shown from Today.
   const [badges, setBadges] = useState<TabBadges>({ key: 0, badges: {} });
   const showBadges = useCallback(
