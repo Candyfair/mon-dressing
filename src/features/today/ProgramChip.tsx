@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { CommuteMode, DayContext } from '../../domain/types';
 import { Glass } from '../../ui/Glass';
-import { Icon, type IconName } from '../../ui/Icon';
+import { Icon } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
 import { size, typography } from '../../ui/tokens';
 import { HEADER_TOP_MAX_MULTIPLIER } from './headerFit';
+import { COMMUTE_ICONS } from '../shared/commuteIcons';
 import { joinList } from '../shared/joinList';
 
 const ICON = 20;
@@ -14,16 +15,6 @@ const PADDING = 12;
 const BORDER = 1;
 const GAP = 7;
 const DIVIDER = 1;
-
-// One icon per commute mode (Candice, 2026-11-21).
-const COMMUTE_ICONS: Record<CommuteMode, IconName> = {
-  walking: 'walking',
-  bike: 'bike',
-  scooter: 'scooter',
-  publicTransport: 'publicTransport',
-  car: 'car',
-  motorbike: 'motorbike',
-};
 
 // The chip shows the first mode of the day; all of them are read out.
 function commuteMode(context: DayContext): CommuteMode | undefined {
