@@ -112,7 +112,15 @@ export function WardrobeHeader({
       {filters !== null || layout !== null ? (
         <View style={styles.filterLine}>
           {filters !== null ? (
-            <View accessibilityLabel={t('wardrobe.filtersLabel')} style={styles.filters}>
+            // One line with the grid button (Candice, 30/11): it scrolls
+            // rather than wraps when the text is large.
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              accessibilityLabel={t('wardrobe.filtersLabel')}
+              style={styles.filtersScroll}
+              contentContainerStyle={styles.filters}
+            >
               {filters.shown.map((filter) => {
                 const on = filters.on.has(filter);
                 const label = t(`wardrobe.filters.${filter}`);
@@ -128,6 +136,7 @@ export function WardrobeHeader({
                     hitSlop={FILTER_SLOP}
                     style={[
                       styles.filter,
+                      icon !== undefined && styles.filterIcon,
                       { borderColor: colors.secondaryEdge },
                       on && { backgroundColor: colors.secondaryTint },
                     ]}
@@ -154,7 +163,7 @@ export function WardrobeHeader({
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           ) : null}
           {layout !== null ? (
             <View style={styles.layout}>
@@ -208,7 +217,9 @@ const styles = StyleSheet.create({
     minHeight: size.sizeTap,
     paddingHorizontal: spacing.space16,
   },
-  filters: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.space8 },
+  filtersScroll: { flex: 1 },
+  // Room above and below for the filters' touch area.
+  filters: { gap: spacing.space8, paddingVertical: 6, paddingRight: spacing.space8 },
   filter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -218,6 +229,8 @@ const styles = StyleSheet.create({
     borderRadius: FILTER_HEIGHT / 2,
     borderWidth: 1,
   },
+  // Round: as wide as high, the icon in the middle.
+  filterIcon: { width: FILTER_HEIGHT, paddingHorizontal: 0, justifyContent: 'center' },
   filterText: { fontFamily: fontFamilies.text, fontSize: 12.5, fontWeight: '500' },
   filterTextOn: { fontWeight: '600' },
   layout: { marginLeft: 'auto' },
