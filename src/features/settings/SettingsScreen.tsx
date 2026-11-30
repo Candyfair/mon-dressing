@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { SettingsGroup } from '../../ui/SettingsGroup';
 import { SettingsRow } from '../../ui/SettingsRow';
 import { spacing } from '../../ui/tokens';
 import { COMMUTE_ICONS } from '../shared/commuteIcons';
+import { flushSettingsChanges } from '../shared/settingsRevision';
 import { formatClockTime } from './clockTime';
 import { DryingSheet } from './DryingSheet';
 import { SettingsPage } from './SettingsPage';
@@ -36,6 +37,8 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const { settings, program, wardrobe, update, setTime } = useSettingsData();
   const [sheet, setSheet] = useState<OpenSheet>(null);
+  // Leaving the Settings (their first screen closes): Today follows the changes.
+  useEffect(() => flushSettingsChanges, []);
 
   const week = weekSummary(program)
     .map(({ activity, days }) => t(`settings.week.short.${activity}`, { days }))

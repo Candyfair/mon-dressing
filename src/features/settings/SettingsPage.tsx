@@ -8,7 +8,7 @@ import { IconButton } from '../../ui/IconButton';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { WeatherBackground } from '../../ui/WeatherBackground';
-import { useDayWeather } from '../today/useDayWeather';
+import { useDayAmbience } from '../shared/dayAmbience';
 
 const TITLE_TOP = 6;
 // On Android the blurred cards over a scrolling list made the screen slow to
@@ -29,9 +29,9 @@ interface SettingsPageProps {
 export function SettingsPage({ title, backLabel, children, overlay }: SettingsPageProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { weather } = useDayWeather();
+  const ambience = useDayAmbience();
   return (
-    <GlassStage mode={GLASS_MODE} behind={<WeatherBackground ambience={weather.ambience} />}>
+    <GlassStage mode={GLASS_MODE} behind={<WeatherBackground ambience={ambience} />}>
       <View style={[styles.header, { paddingTop: insets.top + TITLE_TOP }]}>
         <IconButton
           icon="chevronLeft"

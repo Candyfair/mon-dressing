@@ -13,7 +13,8 @@ import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wa
 import type { IsoWeekday, LocalTime } from '../../domain/time';
 import type { Activity } from '../../domain/types';
 import type { City } from '../weather/geocoding';
-import { bumpSettingsRevision } from '../shared/settingsRevision';
+import { keepIfSame } from '../shared/sameData';
+import { markSettingsChanged } from '../shared/settingsRevision';
 
 function load() {
   return {
@@ -29,10 +30,12 @@ function load() {
  */
 export function useSettingsData() {
   const [data, setData] = useState(load);
-  useFocusEffect(useCallback(() => setData(load()), []));
+  // Back from a sub-screen: read again, without a new render when nothing
+  // changed (the first focus, right after mounting).
+  useFocusEffect(useCallback(() => setData((current) => keepIfSame(current, load())), []));
 
   const saved = () => {
-    bumpSettingsRevision();
+    markSettingsChanged();
     setData(load());
   };
 
