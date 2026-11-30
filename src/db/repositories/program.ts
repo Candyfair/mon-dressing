@@ -33,6 +33,32 @@ export function dayProgram(db: SyncDatabase, date: LocalDate): DayProgram {
   };
 }
 
+/**
+ * Changes today's program only (SPEC §5.3): each field given replaces the
+ * week's; one left out keeps what was set before, or the week's.
+ */
+export function setDayOverride(
+  db: SyncDatabase,
+  date: LocalDate,
+  patch: Partial<DayOverrideInput>,
+): void {
+  if (Object.keys(patch).length === 0) return;
+  const { commuteModes, ...rest } = patch;
+  const set =
+    commuteModes === undefined
+      ? rest
+      : { ...rest, commuteModes: commuteModes && [...commuteModes] };
+  db.insert(dayOverrides)
+    .values({ date, ...set })
+    .onConflictDoUpdate({ target: dayOverrides.date, set })
+    .run();
+}
+
+/** « Revenir à la semaine type »: the date follows the weekly program again. */
+export function clearDayOverride(db: SyncDatabase, date: LocalDate): void {
+  db.delete(dayOverrides).where(eq(dayOverrides.date, date)).run();
+}
+
 function isIsoWeekday(value: number): value is IsoWeekday {
   return Number.isInteger(value) && value >= 1 && value <= 7;
 }

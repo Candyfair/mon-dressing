@@ -3,7 +3,13 @@
  */
 import { dayOverrides, weeklyProgram } from '../schema';
 import { createTestDb } from '../testing/createTestDb';
-import { dayProgram, getWeeklyProgram, setWeekdayActivity } from './program';
+import {
+  clearDayOverride,
+  dayProgram,
+  getWeeklyProgram,
+  setDayOverride,
+  setWeekdayActivity,
+} from './program';
 
 // 2026-11-17 is a Tuesday (ISO weekday 2).
 const TUESDAY = '2026-11-17';
@@ -51,5 +57,29 @@ describe('weekly program', () => {
     setWeekdayActivity(db, 2, 'remote');
     expect(getWeeklyProgram(db)).toMatchObject({ 1: 'office', 2: 'remote', 3: null });
     expect(dayProgram(db, TUESDAY).weekdayActivity).toBe('remote');
+  });
+});
+
+describe('day override', () => {
+  it('keeps each field changed for the date only, then goes back to the week', () => {
+    const { db } = createTestDb();
+    setDayOverride(db, TUESDAY, { activity: 'remote' });
+    setDayOverride(db, TUESDAY, { commuteModes: ['bike'] });
+    setDayOverride(db, TUESDAY, { occasion: 'festive' });
+    expect(dayProgram(db, TUESDAY).override).toEqual({
+      activity: 'remote',
+      commuteModes: ['bike'],
+      occasion: 'festive',
+    });
+    expect(dayProgram(db, '2026-11-18').override).toBeNull();
+
+    clearDayOverride(db, TUESDAY);
+    expect(dayProgram(db, TUESDAY).override).toBeNull();
+  });
+
+  it('writes nothing for an empty change', () => {
+    const { db } = createTestDb();
+    setDayOverride(db, TUESDAY, {});
+    expect(dayProgram(db, TUESDAY).override).toBeNull();
   });
 });
