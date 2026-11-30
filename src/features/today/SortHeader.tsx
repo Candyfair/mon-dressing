@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View } from 'react-native';
@@ -127,7 +128,7 @@ export function SortHeader(props: SortHeaderProps) {
         <IconButton
           icon="settings"
           accessibilityLabel={t('today.settings')}
-          onPress={() => undefined}
+          onPress={() => router.push('/settings')}
         />
       </View>
       <CardFaces

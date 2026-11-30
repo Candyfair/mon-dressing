@@ -189,6 +189,9 @@ export function SettingsScreen() {
             control={{
               kind: 'link',
               value: t('settings.wearLimits.value'),
+              // The limit only changes the evening sort's advice between
+              // airing and the laundry (Candice, 30/11).
+              disabled: settings.airingEnabled !== true,
               onPress: () => router.push('/settings/wear-limits'),
             }}
           />

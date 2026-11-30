@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GlassStage } from '../../ui/GlassStage';
@@ -11,6 +11,10 @@ import { WeatherBackground } from '../../ui/WeatherBackground';
 import { useDayWeather } from '../today/useDayWeather';
 
 const TITLE_TOP = 6;
+// On Android the blurred cards over a scrolling list made the screen slow to
+// open and to answer on the Galaxy A06 (Candice, 30/11): the same tint, more
+// opaque, without the blur. iOS keeps the blur.
+const GLASS_MODE = Platform.OS === 'android' ? 'tint' : 'blur';
 
 interface SettingsPageProps {
   title: string;
@@ -27,7 +31,7 @@ export function SettingsPage({ title, backLabel, children, overlay }: SettingsPa
   const insets = useSafeAreaInsets();
   const { weather } = useDayWeather();
   return (
-    <GlassStage behind={<WeatherBackground ambience={weather.ambience} />}>
+    <GlassStage mode={GLASS_MODE} behind={<WeatherBackground ambience={weather.ambience} />}>
       <View style={[styles.header, { paddingTop: insets.top + TITLE_TOP }]}>
         <IconButton
           icon="chevronLeft"
@@ -54,6 +58,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    minHeight: size.sizeTap,
     paddingHorizontal: spacing.space16,
   },
   title: {
@@ -62,10 +67,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.display,
     fontWeight: '600',
     fontSize: 30,
-    lineHeight: 34,
     letterSpacing: -0.6,
-    minHeight: size.sizeTap,
-    textAlignVertical: 'center',
   },
   content: { paddingHorizontal: spacing.space16 },
 });
