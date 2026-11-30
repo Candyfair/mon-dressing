@@ -1,0 +1,27 @@
+import type { LocalTime } from '../../domain/time';
+
+// The settings times move by 5 minutes (the wheels' minutes).
+export const MINUTE_STEP = 5;
+export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+export const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, step) => step * MINUTE_STEP);
+
+export interface ClockTime {
+  hour: number;
+  minute: number;
+}
+
+/** « 08:30 » → { hour: 8, minute: 30 }. */
+export function parseClockTime(time: LocalTime): ClockTime {
+  const [hour = '0', minute = '0'] = time.split(':');
+  return { hour: Number(hour), minute: Number(minute) };
+}
+
+/** { hour: 8, minute: 30 } → « 08:30 », as the settings store it. */
+export function toLocalTime({ hour, minute }: ClockTime): LocalTime {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+/** The wheel item of a minute, the nearest step for one set elsewhere. */
+export function minuteIndex(minute: number): number {
+  return Math.round(minute / MINUTE_STEP) % MINUTES.length;
+}

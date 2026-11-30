@@ -733,5 +733,102 @@
       },
       "cleanAll": "Tout au propre"
     }
+  },
+  "settings": {
+    "title": "Réglages",
+    "back": "Retour à Aujourd’hui",
+    "backToSettings": "Retour aux réglages",
+    "less": "Moins",
+    "more": "Plus",
+    "clock": "{{hour}} h {{minute}}",
+    "weekdays": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    },
+    "groups": {
+      "week": "Ma semaine",
+      "times": "Horaires",
+      "outfits": "Tenues",
+      "laundry": "Buanderie",
+      "about": "À propos"
+    },
+    "week": {
+      "label": "Semaine type",
+      "short": {
+        "office": "Bureau {{days}} j",
+        "remote": "Télé {{days}} j",
+        "relax": "Détente {{days}} j",
+        "sport": "Sport {{days}} j"
+      }
+    },
+    "commute": {
+      "label": "Trajet du bureau"
+    },
+    "bikeFilter": {
+      "label": "Filtre Vélo au Dressing",
+      "hint": "Montre au Dressing les pièces pour le vélo."
+    },
+    "lunch": {
+      "label": "Je sors le midi",
+      "hint": "La météo entre 11 h et 15 h compte dans la tenue."
+    },
+    "city": {
+      "label": "Ville",
+      "placeholder": "Rechercher une ville",
+      "list": "Villes",
+      "none": "Aucune ville trouvée.",
+      "offline": "Recherche impossible sans connexion.",
+      "current": "Météo de {{name}}."
+    },
+    "times": {
+      "outfitReadyTime": "Tenue prête à",
+      "officeDepartureTime": "Départ pour le bureau",
+      "officeReturnTime": "Retour du bureau",
+      "eveningSortTime": "Tri du soir à partir de"
+    },
+    "timeSheet": {
+      "hours": "Heures",
+      "minutes": "Minutes",
+      "separator": "h"
+    },
+    "rotation": {
+      "label": "Rotation des tenues",
+      "hint": "Le temps avant qu’une pièce repasse en premier dans les suggestions.",
+      "long": "Lente",
+      "short": "Rapide"
+    },
+    "dryingRack": {
+      "label": "L’étendoir sert de rangement",
+      "hint": "Les pièces sèches restent disponibles."
+    },
+    "drying": {
+      "label": "Temps de séchage",
+      "value": "{{hours}} h"
+    },
+    "airing": {
+      "label": "Aération",
+      "hint": "Proposer d’aérer plutôt que laver."
+    },
+    "wearLimits": {
+      "label": "Ports avant lavage",
+      "value": "Repères",
+      "intro": "Au-delà, l’icône conseillée du tri du soir passe de « aérer » à « au sale ». Vous restez libre de votre choix.",
+      "source": "Valeurs de départ inspirées des repères de l’ADEME.",
+      "reset": "Revenir aux valeurs de départ"
+    },
+    "version": "Version"
+  },
+  "onboarding": {
+    "week": {
+      "intro": "Elle sert à choisir la bonne tenue chaque jour. Un jour différent ? On le change le matin même."
+    },
+    "commute": {
+      "intro": "Plusieurs choix possibles. Il apparaîtra à côté de votre programme, chaque matin."
+    }
   }
 }

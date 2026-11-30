@@ -9,6 +9,7 @@ import { planWeather, resolveDayContext } from '../../domain/engine';
 import { localDate, type LocalDate } from '../../domain/time';
 import type { DayContext } from '../../domain/types';
 import { headerTemperatures } from '../../domain/weather';
+import { useSettingsRevision } from '../shared/settingsRevision';
 import { useForecast } from '../weather/useForecast';
 
 /** A day's activity, commutes and occasion, from the program. */
@@ -25,7 +26,8 @@ export function dayContext(date: LocalDate, settings: Settings): DayContext {
 }
 
 /**
- * Today's date, program and weather, read once when Today opens: shared by
+ * Today's date, program and weather, read when Today opens and after a
+ * settings change: shared by
  * the Today screen and the tab bar (its tint in the dark theme). The
  * forecast is cached by TanStack Query, so both read the same fetch.
  */
@@ -33,10 +35,15 @@ export function useDayWeather() {
   // Fixed for the session: a new day at midnight is handled with the
   // evening sort (S7).
   const [now] = useState(() => new Date());
-  const settings = useMemo(() => getSettings(db), []);
-  const wardrobe = useMemo(() => getActiveWardrobe(db), []);
+  // Read again after a change in the settings (city, week, times).
+  const revision = useSettingsRevision();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- revision is the trigger
+  const settings = useMemo(() => getSettings(db), [revision]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- revision is the trigger
+  const wardrobe = useMemo(() => getActiveWardrobe(db), [revision]);
   const date = localDate(now, wardrobe.timeZone);
 
+  // `settings` changes with every revision: the program is read again too.
   const context = useMemo(() => dayContext(date, settings), [date, settings]);
 
   const coordinates =

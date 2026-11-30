@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -188,7 +189,7 @@ export function WeatherHeader({ width, date, context, temperatures, lines }: Wea
         <IconButton
           icon="settings"
           accessibilityLabel={t('today.settings')}
-          onPress={() => undefined}
+          onPress={() => router.push('/settings')}
         />
       </View>
       <View style={styles.weatherRow}>
