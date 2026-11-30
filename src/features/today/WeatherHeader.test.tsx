@@ -30,6 +30,7 @@ function header(lines = LINES, temperatures = TEMPERATURES, width = 288) {
       context={CONTEXT}
       temperatures={temperatures}
       lines={lines}
+      onProgramPress={jest.fn()}
     />
   );
 }

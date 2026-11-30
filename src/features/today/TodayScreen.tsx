@@ -27,6 +27,7 @@ import { AiringInvite } from './AiringInvite';
 import { AskButton } from './AskButton';
 import { IMPACT_TOTAL } from './sortButtonMotion';
 import { ConfirmOutfitButton } from './ConfirmOutfitButton';
+import { DayProgramSheet } from './DayProgramSheet';
 import { StillNeeded } from './StillNeeded';
 import { formatShortDate } from './formatHeader';
 import { joinList } from '../shared/joinList';
@@ -91,6 +92,8 @@ export function TodayScreen() {
   const today = useToday();
   // Development only: the « Soir » tool starts the sort whatever the time.
   const [devEvening, setDevEvening] = useState(false);
+  // The program chip's choice, open over Today.
+  const [choosingProgram, setChoosingProgram] = useState(false);
   const evening = useEveningSort(today, __DEV__ && devEvening);
   const sorting = evening.phase === 'sort';
   const sorted = evening.phase === 'sorted';
@@ -356,6 +359,7 @@ export function TodayScreen() {
             context={today.context}
             temperatures={today.temperatures}
             lines={today.weather.lines}
+            onProgramPress={() => setChoosingProgram(true)}
           />
         )}
       </View>
@@ -555,6 +559,13 @@ export function TodayScreen() {
       </View>
       {evening.asksAiring && ending === null ? (
         <AiringInvite onAnswer={evening.answerAiring} onClose={evening.putOffAiring} />
+      ) : null}
+      {choosingProgram ? (
+        <DayProgramSheet
+          date={today.date}
+          context={today.context}
+          onClose={() => setChoosingProgram(false)}
+        />
       ) : null}
     </GlassStage>
   );

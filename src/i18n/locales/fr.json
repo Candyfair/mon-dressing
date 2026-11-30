@@ -51,7 +51,9 @@
     "program": {
       "name": "Programme du jour : {{activity}}",
       "nameWithCommute": "Programme du jour : {{activity}}, {{commute}}",
-      "hint": "Changer le programme"
+      "hint": "Changer le programme",
+      "title": "Programme du jour",
+      "backToWeek": "Revenir à la semaine type"
     },
     "weekdays": {
       "1": "Lun",
