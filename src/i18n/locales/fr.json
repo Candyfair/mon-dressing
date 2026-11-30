@@ -760,10 +760,10 @@
     "week": {
       "label": "Semaine type",
       "short": {
-        "office": "Bureau {{days}} j",
-        "remote": "Télé {{days}} j",
-        "relax": "Détente {{days}} j",
-        "sport": "Sport {{days}} j"
+        "office": "Bureau {{days}} j",
+        "remote": "Télétravail {{days}} j",
+        "relax": "Détente {{days}} j",
+        "sport": "Sport {{days}} j"
       }
     },
     "commute": {
