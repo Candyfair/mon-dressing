@@ -557,6 +557,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-29 | Wardrobe pill « Pulls et manteaux » for both layers; the fan opens after 100 ms everywhere | « Pulls et gilets » (`midLayer`) and « Vestes et manteaux » (`outerLayer`); on the Wardrobe the fan opens after 400 ms | One pill mixed too many pieces; a slow swipe of the carousel or scroll of the grid opened the fan (Candice's review on the A06) |
 | 2026-11-29 | Garment sheet: type change and deletion not specified | « Changer de type » offers every type, the slot follows (a piece in the laundry or to iron cannot become shoes); « Supprimer » deletes the piece, its history and its photos for good, past outfits keep the slot without it | A misclassified piece must be fixable; no archive to manage (Candice, S8) |
 | 2026-11-30 | « Corriger la fiche » link from Today's other pieces, once the Wardrobe exists | No link: a piece's sheet is edited only from the Wardrobe | A tap in the other pieces already chooses the piece, and a link would weigh the sheet down (Candice) |
+| 2026-11-30 | Wardrobe header: « + » next to the title; filters Disponibles, Favoris, Sport | « + » bottom right where Today's « Valider » sits, Settings button by the title; a « Vélo » filter (icon only, pieces tagged `commute.bike`) shown when the new setting « Filtre Vélo au Dressing » is on | The add button within thumb reach, the same header as Today, and cycling pieces at hand for those who ride (Candice) |
 
 ---
 
