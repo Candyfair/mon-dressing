@@ -13,9 +13,11 @@ StatusIcon, RadialMenu, GridTile, EmptyState, AddButton, TabBar. Voir `design-sy
 ## Règles et comportements
 
 ### En-tête
-- Titre « Dressing » et bouton « + » prune (ajout en rafale).
+- Titre « Dressing » et bouton Réglages à droite (« Réglages »), à la même place que sur Aujourd’hui (Candice, 29 nov.).
+- Bouton « + » prune (ajout en rafale, « Ajouter des vêtements ») en bas à droite, rond de 56 pt, à 40 pt du bord comme « Valider » sur Aujourd’hui et 16 pt au-dessus de la barre d’onglets ; la grille et le carrousel lui laissent la place (Candice, 29 nov.). Les maquettes le montrent encore à côté du titre : cette spec prime, et les arbres d’accessibilité ci-dessous gagnent le bouton « Réglages ».
 - Catégories en pastilles : Hauts, Bas, Robes, Pulls et gilets, Vestes et manteaux, Chaussures, dans l’ordre où l’on s’habille (active crème, contour mousse en clair). « Pulls et gilets » montre les couches intermédiaires, « Vestes et manteaux » les couches extérieures : « Couches » seul évoquait les couches pour bébé (Candice, 21 nov.), et une seule pastille pour les deux mélangeait trop de pièces (Candice, 29 nov.). Les maquettes montrent encore « Couches » en deuxième : cette spec prime.
 - Filtres prune : Disponibles, Favoris, Sport ; bouton grille à droite. Chaque filtre s’active seul et ils se cumulent. « Sport » montre les pièces marquées Sport seulement (Candice, 29 nov.).
+- Filtre « Vélo » après « Sport », pictogramme vélo seul (nom accessible « Vélo »), affiché seulement quand le réglage « Filtre Vélo au Dressing » est allumé (`10-reglages.md`). Il montre les pièces marquées Vélo (usage Trajet du bureau), comme « Sport » (Candice, 29-30 nov.).
 
 ### Carrousel « étagère » (S1)
 - Pièce centrale 270 pt sur une ligne de sol commune, voisines 150 pt estompées. Sous la pièce : badge « Pièce forte », « Porté 1 fois », statuts actifs seulement (44 pt), compteur « 12 / 38 ». Pas de nom de pièce.
