@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { db } from '../../db/client';
 import { getWeeklyProgram, setWeekdayActivity } from '../../db/repositories/program';
@@ -14,7 +13,7 @@ import type { IsoWeekday, LocalTime } from '../../domain/time';
 import type { Activity } from '../../domain/types';
 import type { City } from '../weather/geocoding';
 import { keepIfSame } from '../shared/sameData';
-import { markSettingsChanged } from '../shared/settingsRevision';
+import { markSettingsChanged, onSettingsWrite } from '../shared/settingsRevision';
 
 function load() {
   return {
@@ -25,19 +24,18 @@ function load() {
 }
 
 /**
- * The settings, the weekly program and the city, read from the database
- * when the screen comes back on top; every change is saved at once.
+ * The settings, the weekly program and the city, read from the database;
+ * every change is saved at once and every open Settings screen follows.
  */
 export function useSettingsData() {
   const [data, setData] = useState(load);
-  // Back from a sub-screen: read again, without a new render when nothing
-  // changed (the first focus, right after mounting).
-  useFocusEffect(useCallback(() => setData((current) => keepIfSame(current, load())), []));
+  // A write in another Settings screen (a sub-screen): read again, without
+  // a new render when nothing changed. Not Expo Router's useFocusEffect: it
+  // rendered the whole screen twice more after mounting (A06 measure, 30/11).
+  useEffect(() => onSettingsWrite(() => setData((current) => keepIfSame(current, load()))), []);
 
-  const saved = () => {
-    markSettingsChanged();
-    setData(load());
-  };
+  // Every mounted Settings screen reads again, this one included.
+  const saved = () => markSettingsChanged();
 
   return {
     ...data,

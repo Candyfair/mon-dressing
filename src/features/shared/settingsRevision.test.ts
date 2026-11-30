@@ -4,6 +4,7 @@ import {
   bumpSettingsRevision,
   flushSettingsChanges,
   markSettingsChanged,
+  onSettingsWrite,
   useSettingsRevision,
 } from './settingsRevision';
 
@@ -31,5 +32,18 @@ describe('settings revision', () => {
     const start = result.current;
     await act(() => bumpSettingsRevision());
     expect(result.current).toBe(start + 1);
+  });
+});
+
+describe('onSettingsWrite', () => {
+  it('tells the open Settings screens of each write, until unsubscribed', () => {
+    const heard = jest.fn();
+    const stop = onSettingsWrite(heard);
+    markSettingsChanged();
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    markSettingsChanged();
+    expect(heard).toHaveBeenCalledTimes(1);
+    flushSettingsChanges();
   });
 });

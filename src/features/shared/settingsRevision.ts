@@ -11,6 +11,8 @@ import { useSyncExternalStore } from 'react';
 let revision = 0;
 let pending = false;
 const listeners = new Set<() => void>();
+// The Settings screens themselves, told of every write made in any of them.
+const writeListeners = new Set<() => void>();
 
 function bump(): void {
   revision += 1;
@@ -20,6 +22,19 @@ function bump(): void {
 /** A settings write: read again once the Settings close. */
 export function markSettingsChanged(): void {
   pending = true;
+  writeListeners.forEach((listener) => listener());
+}
+
+/**
+ * Hears every settings write, so an open Settings screen reads the
+ * database again when another one (a sub-screen) changed it. Returns the
+ * unsubscribe function.
+ */
+export function onSettingsWrite(listener: () => void): () => void {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
 }
 
 /** Called when the Settings close: the readers follow, once. */
