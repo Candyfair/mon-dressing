@@ -9,38 +9,43 @@ import { IconButton } from '../../ui/IconButton';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import type { WardrobeLayout } from './useWardrobe';
-import { type Category, CATEGORIES, type Filter, FILTERS, type Filters } from './wardrobeView';
+import { type Category, CATEGORIES, type Filter, type Filters } from './wardrobeView';
 
 // Sizes from the 05-dressing mockups.
-const ADD_ICON = 22;
-const ADD_STROKE = 2.2;
 const FILTER_HEIGHT = 32;
 const FILTER_CHECK = 14;
+// « Vélo » is its icon alone (Candice, 29/11).
+const FILTER_ICON = 17;
 const FILTER_SLOP = { top: 6, bottom: 6 };
 
 interface WardrobeHeaderProps {
   category: Category;
   onCategory: (category: Category) => void;
   // Null: no filters nor layout toggle (an empty category, U1).
-  filters: { on: Filters; onToggle: (filter: Filter) => void } | null;
+  filters: {
+    shown: readonly Filter[];
+    on: Filters;
+    onToggle: (filter: Filter) => void;
+  } | null;
   layout: { current: WardrobeLayout; onToggle: () => void } | null;
-  onAdd: () => void;
+  onSettings: () => void;
 }
 
 /**
- * The Wardrobe's header (design spec 05): « Dressing » and the add button,
- * the category pills in the order one dresses, then the filters and the grid
- * button. Leaves room on the title line for a future wardrobe selector.
+ * The Wardrobe's header (design spec 05): « Dressing » and the settings
+ * button, as on Today, the category pills in the order one dresses, then the
+ * filters and the grid button. Leaves room on the title line for a future
+ * wardrobe selector.
  */
 export function WardrobeHeader({
   category,
   onCategory,
   filters,
   layout,
-  onAdd,
+  onSettings,
 }: WardrobeHeaderProps) {
   const { t } = useTranslation();
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { marginTop: insets.top + spacing.space6 }]}>
@@ -54,14 +59,11 @@ export function WardrobeHeader({
         >
           {t('wardrobe.title')}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('wardrobe.add')}
-          onPress={onAdd}
-          style={[styles.add, { backgroundColor: colors.addAction, boxShadow: shadows.shadowAdd }]}
-        >
-          <Icon name="plus" size={ADD_ICON} color={colors.cream} strokeWidth={ADD_STROKE} />
-        </Pressable>
+        <IconButton
+          icon="settings"
+          accessibilityLabel={t('wardrobe.settings')}
+          onPress={onSettings}
+        />
       </View>
       <ScrollView
         horizontal
@@ -110,12 +112,14 @@ export function WardrobeHeader({
         <View style={styles.filterLine}>
           {filters !== null ? (
             <View accessibilityLabel={t('wardrobe.filtersLabel')} style={styles.filters}>
-              {FILTERS.map((filter) => {
+              {filters.shown.map((filter) => {
                 const on = filters.on.has(filter);
+                const label = t(`wardrobe.filters.${filter}`);
                 return (
                   <Pressable
                     key={filter}
                     accessibilityRole="button"
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: on }}
                     onPress={() => filters.onToggle(filter)}
                     // 32 pt high: the touch reaches 44 pt.
@@ -126,16 +130,25 @@ export function WardrobeHeader({
                       on && { backgroundColor: colors.secondaryTint },
                     ]}
                   >
-                    {on ? <Icon name="check" size={FILTER_CHECK} color={colors.secondary} /> : null}
-                    <Text
-                      style={[
-                        styles.filterText,
-                        { color: colors.secondary },
-                        on && styles.filterTextOn,
-                      ]}
-                    >
-                      {t(`wardrobe.filters.${filter}`)}
-                    </Text>
+                    {filter === 'bike' ? (
+                      // No check mark: the icon alone shows it is on.
+                      <Icon name="bike" size={FILTER_ICON} color={colors.secondary} />
+                    ) : (
+                      <>
+                        {on ? (
+                          <Icon name="check" size={FILTER_CHECK} color={colors.secondary} />
+                        ) : null}
+                        <Text
+                          style={[
+                            styles.filterText,
+                            { color: colors.secondary },
+                            on && styles.filterTextOn,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </>
+                    )}
                   </Pressable>
                 );
               })}
@@ -176,13 +189,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 34,
     letterSpacing: -0.68,
-  },
-  add: {
-    width: size.sizeTap,
-    height: size.sizeTap,
-    borderRadius: size.sizeTap / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   pills: { gap: spacing.space8, paddingHorizontal: spacing.space16 },
   pill: {

@@ -4,6 +4,7 @@
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { shownPhoto } from '../../domain/catalogue/photo';
+import type { Usage } from '../../domain/types';
 
 import { type Garment, garments, garmentUsages } from '../schema';
 import type { SyncDatabase } from '../types';
@@ -24,6 +25,8 @@ export type WardrobeGarment = Pick<
   photoPath: string;
   // Tagged « Sport » (the « Sport » filter: tagged pieces only, Candice 29/11).
   sport: boolean;
+  // Tagged « Vélo » (the « Vélo » filter, the same way, Candice 30/11).
+  bike: boolean;
 };
 
 /**
@@ -38,22 +41,23 @@ export function loadWardrobeGarments(db: SyncDatabase, wardrobeId: string): Ward
     .orderBy(garments.createdAt, garments.id)
     .all();
   if (rows.length === 0) return [];
-  const sporty = new Set(
-    db
-      .select({ garmentId: garmentUsages.garmentId })
-      .from(garmentUsages)
-      .where(
-        and(
-          inArray(
-            garmentUsages.garmentId,
-            rows.map((row) => row.id),
-          ),
-          eq(garmentUsages.usage, 'activity.sport'),
+  const tagged = db
+    .select({ garmentId: garmentUsages.garmentId, usage: garmentUsages.usage })
+    .from(garmentUsages)
+    .where(
+      and(
+        inArray(
+          garmentUsages.garmentId,
+          rows.map((row) => row.id),
         ),
-      )
-      .all()
-      .map((row) => row.garmentId),
-  );
+        inArray(garmentUsages.usage, ['activity.sport', 'commute.bike']),
+      ),
+    )
+    .all();
+  const taggedWith = (usage: Usage) =>
+    new Set(tagged.filter((row) => row.usage === usage).map((row) => row.garmentId));
+  const sporty = taggedWith('activity.sport');
+  const forBike = taggedWith('commute.bike');
   return rows.map(
     ({
       id,
@@ -80,6 +84,7 @@ export function loadWardrobeGarments(db: SyncDatabase, wardrobeId: string): Ward
       toIron,
       photoPath: shownPhoto({ photoCutoutPath, photoOriginalPath, useCutout }),
       sport: sporty.has(id),
+      bike: forBike.has(id),
     }),
   );
 }

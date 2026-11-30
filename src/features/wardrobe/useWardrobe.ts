@@ -15,6 +15,7 @@ import { offeredOption, statusAnnouncement, statusFanMenu } from '../shared/stat
 import {
   type Category,
   type Filter,
+  FILTERS,
   type Filters,
   NO_FILTER,
   restingIndex,
@@ -28,10 +29,10 @@ export type WardrobeLayout = 'carousel' | 'grid';
 function load(wardrobeId: string) {
   // A piece dried meanwhile shows on the drying rack, as in the Laundry.
   settleDrying(db, { now: new Date(), newId: randomUUID });
-  const { airingEnabled, dryingRackCountsAsStorage } = getSettings(db);
+  const { airingEnabled, dryingRackCountsAsStorage, wardrobeBikeFilter } = getSettings(db);
   return {
     pieces: loadWardrobeGarments(db, wardrobeId),
-    settings: { airingEnabled, dryingRackCountsAsStorage },
+    settings: { airingEnabled, dryingRackCountsAsStorage, wardrobeBikeFilter },
   };
 }
 
@@ -69,7 +70,14 @@ export function useWardrobe() {
   }, [reload]);
 
   const { pieces, settings } = data;
-  const view = wardrobeView(pieces, category, filters, settings);
+  // « Vélo » shows with its setting only; switched off, it filters no more.
+  const shownFilters = settings.wardrobeBikeFilter
+    ? FILTERS
+    : FILTERS.filter((filter) => filter !== 'bike');
+  const filtersOn: Filters = settings.wardrobeBikeFilter
+    ? filters
+    : new Set([...filters].filter((filter) => filter !== 'bike'));
+  const view = wardrobeView(pieces, category, filtersOn, settings);
   const shown = view.kind === 'pieces' ? view.pieces : [];
 
   const index = restingIndex(shown, current[category]);
@@ -123,7 +131,8 @@ export function useWardrobe() {
     view,
     category,
     setCategory,
-    filters,
+    shownFilters,
+    filters: filtersOn,
     toggleFilter,
     clearFilters: () => setFilters(NO_FILTER),
     layout,
