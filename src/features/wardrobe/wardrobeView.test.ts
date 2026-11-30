@@ -23,6 +23,7 @@ function piece(id: string, overrides: Partial<WardrobeGarment> = {}): WardrobeGa
     toIron: false,
     photoPath: `photos/${id}.png`,
     sport: false,
+    bike: false,
     ...overrides,
   };
 }
@@ -45,11 +46,11 @@ describe('categories', () => {
 
 describe('wardrobeView', () => {
   const pieces = [
-    piece('tee'),
+    piece('tee', { bike: true }),
     piece('jacket', { slot: 'outerLayer' }),
     piece('jumper', { slot: 'midLayer', isFavorite: true }),
     piece('dirtyTee', { location: 'dirty', isFavorite: true, sport: true }),
-    piece('ironTee', { toIron: true, sport: true }),
+    piece('ironTee', { toIron: true, sport: true, bike: true }),
   ];
 
   it('shows the pieces of a category in the order they came', () => {
@@ -69,6 +70,10 @@ describe('wardrobeView', () => {
       'ironTee',
     ]);
     expect(ids(wardrobeView(pieces, 'tops', on('available'), RACK_STORES))).toEqual(['tee']);
+    expect(ids(wardrobeView(pieces, 'tops', on('bike'), RACK_STORES))).toEqual(['tee', 'ironTee']);
+    expect(ids(wardrobeView(pieces, 'tops', on('bike', 'sport'), RACK_STORES))).toEqual([
+      'ironTee',
+    ]);
     expect(
       ids(wardrobeView(pieces, 'midLayers', on('available', 'favorites'), RACK_STORES)),
     ).toEqual(['jumper']);

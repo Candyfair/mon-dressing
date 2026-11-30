@@ -16,7 +16,9 @@ import {
 } from '../../db/repositories/garmentSheet';
 import { cutoutQueue } from '../add/cutout';
 import { deleteGarmentPhotos } from '../add/photos/photoStore';
+import { getSettings } from '../../db/repositories/settings';
 import { loadWardrobeGarments, type WardrobeGarment } from '../../db/repositories/wardrobe';
+import type { Settings } from '../../db/schema';
 import { moveAccessibilityFocus } from '../../ui/accessibilityFocus';
 import { RadialMenuProvider } from '../../ui/RadialMenuProvider';
 import { animationControls } from '../../test/animationMocks';
@@ -74,9 +76,7 @@ jest.mock('../add/photos/photoStore', () => ({
   deleteGarmentPhotos: jest.fn(),
 }));
 jest.mock('../../db/repositories/wardrobe', () => ({ loadWardrobeGarments: jest.fn() }));
-jest.mock('../../db/repositories/settings', () => ({
-  getSettings: () => ({ airingEnabled: true, dryingRackCountsAsStorage: true }),
-}));
+jest.mock('../../db/repositories/settings', () => ({ getSettings: jest.fn() }));
 jest.mock('../../db/repositories/wardrobes', () => ({
   getActiveWardrobe: () => ({ id: 'w', timeZone: 'Europe/Paris' }),
 }));
@@ -94,9 +94,14 @@ function piece(name: string, overrides: Partial<WardrobeGarment> = {}): Wardrobe
     toIron: false,
     photoPath: `photos/${name}.png`,
     sport: false,
+    bike: false,
     ...overrides,
   };
 }
+
+// The Wardrobe reads these settings only: the rest of the row stays out.
+const settingsWith = (overrides: Pick<Settings, 'wardrobeBikeFilter'>) =>
+  ({ airingEnabled: true, dryingRackCountsAsStorage: true, ...overrides }) as Settings;
 
 // The radial menu is hosted above every screen (root layout).
 const renderScreen = () =>
@@ -138,6 +143,7 @@ const openSheet = async () => {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getGarmentSheet).mockReturnValue(sheetOf());
+  jest.mocked(getSettings).mockReturnValue(settingsWith({ wardrobeBikeFilter: false }));
   jest.mocked(loadWardrobeGarments).mockReturnValue([
     piece('T-shirt rayé', {
       statementPiece: true,
@@ -196,6 +202,29 @@ describe('WardrobeScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Disponibles' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Favoris' }));
     expect(screen.getByLabelText('Hauts, pièce 1 sur 3')).toBeOnTheScreen();
+  });
+
+  it('shows « Vélo » with its setting only, then narrows to the pieces for cycling', async () => {
+    jest
+      .mocked(loadWardrobeGarments)
+      .mockReturnValue([piece('T-shirt rayé', { bike: true }), piece('Chemise blanche')]);
+    await renderScreen();
+    expect(screen.queryByRole('button', { name: 'Vélo' })).toBeNull();
+
+    jest.mocked(getSettings).mockReturnValue(settingsWith({ wardrobeBikeFilter: true }));
+    await screen.unmount();
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Vélo' }));
+    expect(screen.getByRole('button', { name: 'Vélo' })).toBeSelected();
+    expect(screen.getByLabelText('Hauts, pièce 1 sur 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText(`T-shirt rayé${CAROUSEL_HINT}`)).toBeOnTheScreen();
+  });
+
+  it('offers the settings and the add button', async () => {
+    await renderScreen();
+    expect(screen.getByRole('button', { name: 'Réglages' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajouter des vêtements' }));
+    expect(router.push).toHaveBeenCalledWith('/add');
   });
 
   it('shows the pieces as a grid, and back as a carousel', async () => {

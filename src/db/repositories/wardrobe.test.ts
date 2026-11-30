@@ -42,6 +42,8 @@ describe('loadWardrobeGarments', () => {
     db.insert(garmentUsages)
       .values([
         { garmentId: 'second', usage: 'activity.sport' },
+        { garmentId: 'second', usage: 'commute.bike' },
+        { garmentId: 'third', usage: 'commute.bike' },
         { garmentId: 'first', usage: 'activity.office' },
       ])
       .run();
@@ -50,6 +52,7 @@ describe('loadWardrobeGarments', () => {
     expect(pieces.map((piece) => piece.id)).toEqual(['first', 'second', 'third']);
     expect(pieces.map((piece) => piece.location)).toEqual(['stored', 'dirty', 'airing']);
     expect(pieces.map((piece) => piece.sport)).toEqual([false, true, false]);
+    expect(pieces.map((piece) => piece.bike)).toEqual([false, true, true]);
     expect(pieces.map((piece) => piece.photoPath)).toEqual([
       'photos/first/original.jpg',
       'photos/second/original.jpg',
