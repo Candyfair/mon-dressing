@@ -36,6 +36,8 @@ export const motion = {
     open: { duration: 280, easing: Easing.out(Easing.cubic) },
     // After a drag: back to its height, or to the other height.
     settle: { duration: 220, easing: Easing.out(Easing.cubic) },
+    // Closing: down below the screen, speeding up as it leaves.
+    close: { duration: 240, easing: Easing.in(Easing.cubic) },
   },
   radial: {
     // How long a piece is held before the fan opens.
