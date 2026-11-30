@@ -2,7 +2,12 @@ import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -75,13 +80,28 @@ export function Sheet({
       ? Math.max(spacing.space24, insets.bottom + ANDROID_NAV_GAP)
       : Math.max(insets.bottom, spacing.space24);
 
+  // Slides down below the screen, then tells the parent: closing by the
+  // button, the scrim or a swipe looks the same (Candice, 30/11).
+  const closing = useSharedValue(false);
+  const close = () => {
+    if (!onClose || closing.value) return;
+    closing.value = true;
+    offset.set(
+      withTiming(windowHeight, motion.sheet.close, (finished) => {
+        if (finished) scheduleOnRN(onClose);
+      }),
+    );
+  };
+
   // Up stretches a stretchable sheet; down lowers it, then closes it.
   const swipe = Gesture.Pan()
     .enabled(onClose !== undefined)
     .onBegin(() => {
+      if (closing.value) return;
       startHeight.value = height.value;
     })
     .onUpdate((event) => {
+      if (closing.value) return;
       if (!stretch) {
         offset.set(Math.max(0, event.translationY));
         return;
@@ -91,11 +111,12 @@ export function Sheet({
       offset.set(Math.max(0, openHeight - wanted));
     })
     .onEnd((event) => {
+      if (closing.value) return;
       if (
         onClose &&
         (offset.value > CLOSE_DISTANCE || (offset.value > 0 && event.velocityY > CLOSE_VELOCITY))
       ) {
-        scheduleOnRN(onClose);
+        scheduleOnRN(close);
         return;
       }
       offset.set(withTiming(0, motion.sheet.settle));
@@ -112,16 +133,22 @@ export function Sheet({
     transform: [{ translateY: offset.value }],
     ...(stretch ? { height: height.value } : {}),
   }));
+  // The scrim fades in and out with the sheet.
+  const scrimFade = useAnimatedStyle(() => ({
+    opacity: interpolate(offset.value, [0, windowHeight], [1, 0]),
+  }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {onClose ? (
-        <Pressable
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
-          onPress={onClose}
-          accessible={false}
-          importantForAccessibility="no"
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, scrimFade]}>
+          <Pressable
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+            onPress={close}
+            accessible={false}
+            importantForAccessibility="no"
+          />
+        </Animated.View>
       ) : null}
       <Animated.View
         accessibilityViewIsModal={onClose !== undefined}
@@ -145,7 +172,7 @@ export function Sheet({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={closeLabel ?? t('common.close')}
-                onPress={onClose}
+                onPress={close}
                 hitSlop={(size.sizeTap - size.sizeClose) / 2}
                 style={[styles.close, { backgroundColor: colors.controlFill }]}
               >

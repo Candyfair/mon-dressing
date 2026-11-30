@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 
@@ -19,6 +19,7 @@ import { deleteGarmentPhotos } from '../add/photos/photoStore';
 import { loadWardrobeGarments, type WardrobeGarment } from '../../db/repositories/wardrobe';
 import { moveAccessibilityFocus } from '../../ui/accessibilityFocus';
 import { RadialMenuProvider } from '../../ui/RadialMenuProvider';
+import { animationControls } from '../../test/animationMocks';
 import { WardrobeScreen } from './WardrobeScreen';
 
 jest.mock(
@@ -332,6 +333,8 @@ describe('WardrobeScreen', () => {
     expect(screen.getByRole('button', { name: 'Bureau' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Fermer la fiche' }));
+    // Gone once it has slid down.
+    await act(async () => animationControls.finishTimings());
     expect(screen.queryByText('Enregistré automatiquement')).not.toBeOnTheScreen();
   });
 
