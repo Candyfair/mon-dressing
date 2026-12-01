@@ -1,7 +1,8 @@
 import type { Ref } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FocusTarget } from './accessibilityFocus';
+import { Icon, type IconName } from './Icon';
 
 import { type Theme, useTheme } from './theme';
 import { fontFamilies, radius, size } from './tokens';
@@ -23,6 +24,8 @@ interface ButtonProps {
   theme?: Theme;
   /** To move the accessibility focus onto it (a popup's safe way out). */
   ref?: Ref<FocusTarget>;
+  /** Before the label (« Commencer l’ajout en rafale »). */
+  icon?: IconName;
 }
 
 export function Button({
@@ -34,6 +37,7 @@ export function Button({
   dialog = false,
   theme,
   ref,
+  icon,
 }: ButtonProps) {
   const systemTheme = useTheme();
   const { colors } = theme ?? systemTheme;
@@ -65,6 +69,19 @@ export function Button({
     }
   })();
 
+  const text = (
+    <Text
+      style={[
+        variant === 'link' ? styles.linkText : styles.text,
+        variant === 'secondary' && styles.secondaryText,
+        icon && styles.shrink,
+        { color: look.text },
+      ]}
+    >
+      {label}
+    </Text>
+  );
+
   return (
     <Pressable
       ref={ref}
@@ -80,15 +97,14 @@ export function Button({
         pressed && styles.pressed,
       ]}
     >
-      <Text
-        style={[
-          variant === 'link' ? styles.linkText : styles.text,
-          variant === 'secondary' && styles.secondaryText,
-          { color: look.text },
-        ]}
-      >
-        {label}
-      </Text>
+      {icon ? (
+        <View style={styles.withIcon}>
+          <Icon name={icon} size={20} color={look.text} />
+          {text}
+        </View>
+      ) : (
+        text
+      )}
     </Pressable>
   );
 }
@@ -106,6 +122,8 @@ const styles = StyleSheet.create({
   secondary: { minHeight: size.sizeTap, paddingHorizontal: 18, borderWidth: 1 },
   link: { minHeight: size.sizeTap, paddingHorizontal: 4, justifyContent: 'center' },
   pressed: { opacity: 0.8 },
+  withIcon: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  shrink: { flexShrink: 1 },
   // Wraps on two lines at 200 % text size rather than truncating (Button README).
   text: {
     fontFamily: fontFamilies.text,
