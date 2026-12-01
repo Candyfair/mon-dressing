@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import '../../i18n';
-import { clearDayOverride, dayProgram, setDayOverride } from '../../db/repositories/program';
+import { clearDayOverride, setDayOverride } from '../../db/repositories/program';
 import type { DayContext } from '../../domain/types';
 import { bumpSettingsRevision } from '../shared/settingsRevision';
 import { DayProgramSheet } from './DayProgramSheet';
@@ -20,7 +20,6 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('../../db/client', () => ({ db: {} }));
 jest.mock('../../db/repositories/program', () => ({
-  dayProgram: jest.fn(),
   setDayOverride: jest.fn(),
   clearDayOverride: jest.fn(),
 }));
@@ -33,12 +32,10 @@ const OFFICE: DayContext = {
   occasion: 'everyday',
 };
 
-function renderSheet(override: boolean) {
-  jest.mocked(dayProgram).mockReturnValue({
-    weekdayActivity: 'office',
-    override: override ? { activity: null, commuteModes: null, occasion: 'festive' } : null,
-  });
-  return render(<DayProgramSheet date={DATE} context={OFFICE} onClose={jest.fn()} />);
+function renderSheet(changed: boolean) {
+  return render(
+    <DayProgramSheet date={DATE} context={OFFICE} changed={changed} onClose={jest.fn()} />,
+  );
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -64,7 +61,6 @@ describe('DayProgramSheet', () => {
       occasion: 'festive',
     });
     expect(bumpSettingsRevision).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button', { name: 'Revenir à la semaine type' })).toBeTruthy();
   });
 
   it('toggles a commute, keeping the modes in their order', async () => {
@@ -90,6 +86,5 @@ describe('DayProgramSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Revenir à la semaine type' }));
     expect(clearDayOverride).toHaveBeenCalledWith(expect.anything(), DATE);
     expect(bumpSettingsRevision).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Revenir à la semaine type' })).toBeNull();
   });
 });

@@ -42,12 +42,13 @@ export function setDayOverride(
   date: LocalDate,
   patch: Partial<DayOverrideInput>,
 ): void {
-  if (Object.keys(patch).length === 0) return;
-  const { commuteModes, ...rest } = patch;
-  const set =
-    commuteModes === undefined
-      ? rest
-      : { ...rest, commuteModes: commuteModes && [...commuteModes] };
+  // A field given as undefined is left out, like a missing one.
+  const set = Object.fromEntries(
+    Object.entries(patch)
+      .filter(([, value]) => value !== undefined)
+      .map(([key, value]) => [key, Array.isArray(value) ? [...value] : value]),
+  ) as Partial<typeof dayOverrides.$inferInsert>;
+  if (Object.keys(set).length === 0) return;
   db.insert(dayOverrides)
     .values({ date, ...set })
     .onConflictDoUpdate({ target: dayOverrides.date, set })

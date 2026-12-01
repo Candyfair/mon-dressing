@@ -77,9 +77,10 @@ describe('day override', () => {
     expect(dayProgram(db, TUESDAY).override).toBeNull();
   });
 
-  it('writes nothing for an empty change', () => {
+  it('writes nothing for an empty change, fields left undefined too', () => {
     const { db } = createTestDb();
     setDayOverride(db, TUESDAY, {});
+    setDayOverride(db, TUESDAY, { activity: undefined });
     expect(dayProgram(db, TUESDAY).override).toBeNull();
   });
 });

@@ -564,6 +564,7 @@ export function TodayScreen() {
         <DayProgramSheet
           date={today.date}
           context={today.context}
+          changed={today.programChanged}
           onClose={() => setChoosingProgram(false)}
         />
       ) : null}
