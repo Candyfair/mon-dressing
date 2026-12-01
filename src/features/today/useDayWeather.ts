@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { db } from '../../db/client';
-import { dayProgram } from '../../db/repositories/program';
+import { type DayProgram, dayProgram } from '../../db/repositories/program';
 import { getSettings } from '../../db/repositories/settings';
 import type { Settings } from '../../db/schema';
 import { getActiveWardrobe } from '../../db/repositories/wardrobes';
@@ -14,7 +14,10 @@ import { useForecast } from '../weather/useForecast';
 
 /** A day's activity, commutes and occasion, from the program. */
 export function dayContext(date: LocalDate, settings: Settings): DayContext {
-  const program = dayProgram(db, date);
+  return resolvedContext(dayProgram(db, date), settings);
+}
+
+function resolvedContext(program: DayProgram, settings: Settings): DayContext {
   return (
     resolveDayContext(program.weekdayActivity, program.override, settings.commuteModes) ?? {
       // No weekly program before onboarding (S9): an office day until then.
@@ -46,7 +49,14 @@ export function useDayWeather() {
   );
   const date = localDate(now, wardrobe.timeZone);
 
-  const context = useMemo(() => dayContext(date, settings), [date, settings]);
+  const { context, programChanged } = useMemo(() => {
+    const program = dayProgram(db, date);
+    return {
+      context: resolvedContext(program, settings),
+      // Today differs from the week (SPEC §5.3).
+      programChanged: program.override !== null,
+    };
+  }, [date, settings]);
 
   const coordinates =
     wardrobe.latitude !== null && wardrobe.longitude !== null
@@ -63,5 +73,15 @@ export function useDayWeather() {
     [forecast, now, wardrobe.timeZone],
   );
 
-  return { now, date, settings, wardrobe, context, forecast, weather, temperatures };
+  return {
+    now,
+    date,
+    settings,
+    wardrobe,
+    context,
+    programChanged,
+    forecast,
+    weather,
+    temperatures,
+  };
 }

@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { db } from '../../db/client';
-import { clearDayOverride, dayProgram, setDayOverride } from '../../db/repositories/program';
+import { clearDayOverride, setDayOverride } from '../../db/repositories/program';
 import type { DayOverrideInput } from '../../domain/engine';
 import type { LocalDate } from '../../domain/time';
 import { ACTIVITIES, COMMUTE_MODES, type DayContext, OCCASIONS } from '../../domain/types';
@@ -19,6 +18,8 @@ interface DayProgramSheetProps {
   date: LocalDate;
   // The day as Today resolves it: the week, then today's change.
   context: DayContext;
+  // Today differs from the week: « Revenir à la semaine type » shows.
+  changed: boolean;
   onClose: () => void;
 }
 
@@ -28,19 +29,16 @@ interface DayProgramSheetProps {
  * mockups: built from the burst add's options (design spec 07), to review
  * at the checkpoint.
  */
-export function DayProgramSheet({ date, context, onClose }: DayProgramSheetProps) {
+export function DayProgramSheet({ date, context, changed, onClose }: DayProgramSheetProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [changed, setChanged] = useState(() => dayProgram(db, date).override !== null);
 
   const change = (patch: Partial<DayOverrideInput>) => {
     setDayOverride(db, date, patch);
-    setChanged(true);
     bumpSettingsRevision();
   };
   const backToWeek = () => {
     clearDayOverride(db, date);
-    setChanged(false);
     bumpSettingsRevision();
   };
 
