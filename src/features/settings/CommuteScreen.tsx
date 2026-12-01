@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
-import type { CommuteMode } from '../../domain/types';
 import { useTheme } from '../../ui/theme';
 import { CommutePicker } from '../shared/CommutePicker';
 import { introStyle } from './introStyle';
@@ -12,19 +11,13 @@ import { useSettingsData } from './useSettingsData';
 export function CommuteScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { settings, update } = useSettingsData();
-  const toggle = (mode: CommuteMode) =>
-    update({
-      commuteModes: settings.commuteModes.includes(mode)
-        ? settings.commuteModes.filter((chosen) => chosen !== mode)
-        : [...settings.commuteModes, mode],
-    });
+  const { settings, toggleCommute } = useSettingsData();
   return (
     <SettingsPage title={t('settings.commute.label')} backLabel={t('settings.backToSettings')}>
       <Text style={[styles.intro, { color: colors.inkSecondary }]}>
         {t('onboarding.commute.intro')}
       </Text>
-      <CommutePicker modes={settings.commuteModes} onToggle={toggle} />
+      <CommutePicker modes={settings.commuteModes} onToggle={toggleCommute} />
     </SettingsPage>
   );
 }
