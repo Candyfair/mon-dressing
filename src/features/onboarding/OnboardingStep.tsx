@@ -10,14 +10,15 @@ import { useTheme } from '../../ui/theme';
 import { fontFamilies, size, spacing } from '../../ui/tokens';
 import { finishOnboarding } from './finishOnboarding';
 import { OnboardingPage } from './OnboardingPage';
+import { bodyStyle, titleStyle } from './onboardingText';
 
 // Ville, Semaine type, Trajet.
-export const STEP_COUNT = 3;
+const STEPS = ['city', 'week', 'commute'] as const;
+export type SetupStep = (typeof STEPS)[number];
 const HEADER_TOP = 6;
 
 interface OnboardingStepProps {
-  // 0 for the city, 1 for the week, 2 for the commute.
-  step: number;
+  step: SetupStep;
   title: string;
   intro: string;
   children: ReactNode;
@@ -33,6 +34,7 @@ interface OnboardingStepProps {
 export function OnboardingStep({ step, title, intro, children, onContinue }: OnboardingStepProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const index = STEPS.indexOf(step);
   return (
     <OnboardingPage
       footer={
@@ -50,9 +52,9 @@ export function OnboardingStep({ step, title, intro, children, onContinue }: Onb
         <View style={styles.dots}>
           <Dots
             variant="steps"
-            count={STEP_COUNT}
-            index={step}
-            accessibilityLabel={t('onboarding.step', { step: step + 1, count: STEP_COUNT })}
+            count={STEPS.length}
+            index={index}
+            accessibilityLabel={t('onboarding.step', { step: index + 1, count: STEPS.length })}
           />
         </View>
         <Pressable
@@ -88,18 +90,6 @@ const styles = StyleSheet.create({
   skip: { minHeight: size.sizeTap, paddingHorizontal: 4, justifyContent: 'center' },
   skipText: { fontFamily: fontFamilies.text, fontWeight: '600', fontSize: 14 },
   content: { paddingHorizontal: 24, paddingTop: 30, paddingBottom: spacing.space24 },
-  title: {
-    fontFamily: fontFamilies.display,
-    fontWeight: '600',
-    fontSize: 32,
-    letterSpacing: -0.64,
-    lineHeight: 34.5,
-  },
-  intro: {
-    marginTop: 14,
-    marginBottom: spacing.space24,
-    fontFamily: fontFamilies.text,
-    fontSize: 15,
-    lineHeight: 21.75,
-  },
+  title: titleStyle,
+  intro: { ...bodyStyle, marginTop: 14, marginBottom: spacing.space24 },
 });
