@@ -1,13 +1,13 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import frogWelcome from '../../../assets/mascot/frog-welcome.png';
 import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
-import { fontFamilies, size } from '../../ui/tokens';
+import { fontFamilies } from '../../ui/tokens';
 import { OnboardingPage } from './OnboardingPage';
+import { bodyStyle } from './onboardingText';
+import { WelcomeFrog } from './WelcomeFrog';
 
 // 150 pt from the top of the 812 pt mockup, status bar included.
 const SECTION_TOP = 106;
@@ -41,14 +41,7 @@ export function WelcomeScreen() {
         </Text>
       </View>
       <View style={styles.frogArea}>
-        <Image
-          source={frogWelcome}
-          style={styles.frog}
-          contentFit="contain"
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t('today.sort.mascot.welcome')}
-        />
+        <WelcomeFrog />
       </View>
     </OnboardingPage>
   );
@@ -65,8 +58,7 @@ const styles = StyleSheet.create({
     letterSpacing: -1.2,
     lineHeight: 40.8,
   },
-  body: { marginTop: 16, fontFamily: fontFamilies.text, fontSize: 15, lineHeight: 21.75 },
+  body: { ...bodyStyle, marginTop: 16 },
   // Right-aligned, in the space left above the button.
   frogArea: { flex: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 32 },
-  frog: { width: size.mascot, height: size.mascot },
 });

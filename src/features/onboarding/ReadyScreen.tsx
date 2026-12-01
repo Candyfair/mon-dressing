@@ -1,13 +1,12 @@
-import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import frogWelcome from '../../../assets/mascot/frog-welcome.png';
 import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
-import { fontFamilies, size } from '../../ui/tokens';
 import { finishOnboarding } from './finishOnboarding';
 import { OnboardingPage } from './OnboardingPage';
+import { bodyStyle, titleStyle } from './onboardingText';
+import { WelcomeFrog } from './WelcomeFrog';
 
 // 170 pt from the top of the 812 pt mockup, status bar included.
 const SECTION_TOP = 126;
@@ -40,14 +39,7 @@ export function ReadyScreen() {
       }
     >
       <View style={styles.section}>
-        <Image
-          source={frogWelcome}
-          style={styles.frog}
-          contentFit="contain"
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t('today.sort.mascot.welcome')}
-        />
+        <WelcomeFrog />
         <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
           {t('onboarding.ready.title')}
         </Text>
@@ -62,22 +54,6 @@ export function ReadyScreen() {
 const styles = StyleSheet.create({
   section: { paddingHorizontal: 24, paddingTop: SECTION_TOP, alignItems: 'center' },
   later: { alignItems: 'center' },
-  frog: { width: size.mascot, height: size.mascot },
-  title: {
-    marginTop: 26,
-    textAlign: 'center',
-    fontFamily: fontFamilies.display,
-    fontWeight: '600',
-    fontSize: 32,
-    letterSpacing: -0.64,
-    lineHeight: 34.5,
-  },
-  body: {
-    marginTop: 12,
-    maxWidth: 300,
-    textAlign: 'center',
-    fontFamily: fontFamilies.text,
-    fontSize: 15,
-    lineHeight: 21.75,
-  },
+  title: { ...titleStyle, marginTop: 26, textAlign: 'center' },
+  body: { ...bodyStyle, marginTop: 12, maxWidth: 300, textAlign: 'center' },
 });

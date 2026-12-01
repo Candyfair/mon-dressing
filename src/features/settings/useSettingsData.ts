@@ -51,7 +51,8 @@ export function useSettingsData() {
       saved();
     },
     toggleCommute: (mode: CommuteMode) => {
-      const modes = data.settings.commuteModes;
+      // From SQLite, not the last render: two quick taps both count.
+      const modes = getSettings(db).commuteModes;
       updateSettings(db, {
         commuteModes: modes.includes(mode)
           ? modes.filter((chosen) => chosen !== mode)

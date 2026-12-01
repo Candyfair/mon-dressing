@@ -24,7 +24,11 @@ export function CityStep() {
     router.push('/onboarding/week');
   };
   return (
-    <OnboardingStep step={0} title={t('onboarding.city.title')} intro={t('onboarding.city.intro')}>
+    <OnboardingStep
+      step="city"
+      title={t('onboarding.city.title')}
+      intro={t('onboarding.city.intro')}
+    >
       {/* Back from the week: the city already chosen. */}
       {wardrobe.cityName !== null ? (
         <Text style={[styles.current, { color: colors.ink }]}>
@@ -42,7 +46,7 @@ export function WeekStep() {
   const { program, setWeekday } = useSettingsData();
   return (
     <OnboardingStep
-      step={1}
+      step="week"
       title={t('onboarding.week.title')}
       intro={t('onboarding.week.intro')}
       onContinue={() => router.push('/onboarding/commute')}
@@ -58,7 +62,7 @@ export function CommuteStep() {
   const { settings, toggleCommute } = useSettingsData();
   return (
     <OnboardingStep
-      step={2}
+      step="commute"
       title={t('onboarding.commute.title')}
       intro={t('onboarding.commute.intro')}
       onContinue={() => router.push('/onboarding/ready')}
