@@ -3,35 +3,45 @@ import { StyleSheet, View } from 'react-native';
 import { useTheme } from './theme';
 import { radius } from './tokens';
 
-const DOT = 6;
-const ACTIVE_DOT = 16;
-const GAP = 5;
+// Carousel dots (`md-dots`) and onboarding steps (`md-steps`).
+const LOOKS = {
+  carousel: { dot: 6, active: 16, gap: 5 },
+  steps: { dot: 8, active: 22, gap: 6 },
+} as const;
 
 interface DotsProps {
   count: number;
-  // Position in the cycle: back to the first dot after the last one.
+  // Carousel: position in the cycle, back to the first dot after the last
+  // one. Steps: the current step, the ones before it filled too.
   index: number;
   accessibilityLabel: string;
+  variant?: keyof typeof LOOKS;
 }
 
-/** Position dots of a looping carousel (design-system Dots, `md-dots`). */
-export function Dots({ count, index, accessibilityLabel }: DotsProps) {
+/** Position dots of a looping carousel, or the onboarding steps (design-system Dots). */
+export function Dots({ count, index, accessibilityLabel, variant = 'carousel' }: DotsProps) {
   const { colors } = useTheme();
+  const look = LOOKS[variant];
+  const steps = variant === 'steps';
   return (
     <View
       accessible
-      accessibilityRole="image"
+      accessibilityRole={steps ? 'progressbar' : 'image'}
       accessibilityLabel={accessibilityLabel}
-      style={styles.dots}
+      accessibilityValue={steps ? { min: 1, max: count, now: index + 1 } : undefined}
+      style={[styles.dots, { gap: look.gap }]}
     >
       {Array.from({ length: count }, (_, dot) => (
         <View
           key={dot}
           style={[
             styles.dot,
-            dot === index
-              ? { width: ACTIVE_DOT, backgroundColor: colors.indicator }
-              : { backgroundColor: colors.indicatorOff },
+            {
+              width: dot === index ? look.active : look.dot,
+              height: look.dot,
+              backgroundColor:
+                dot === index || (steps && dot < index) ? colors.indicator : colors.indicatorOff,
+            },
           ]}
         />
       ))}
@@ -40,6 +50,6 @@ export function Dots({ count, index, accessibilityLabel }: DotsProps) {
 }
 
 const styles = StyleSheet.create({
-  dots: { flexDirection: 'row', alignItems: 'center', gap: GAP },
-  dot: { width: DOT, height: DOT, borderRadius: radius.radiusFull },
+  dots: { flexDirection: 'row', alignItems: 'center' },
+  dot: { borderRadius: radius.radiusFull },
 });

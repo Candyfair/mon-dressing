@@ -33,6 +33,17 @@ const ICONS = {
       <Path key="b" d="M10 9V7.5A1.5 1.5 0 0 1 11.5 6h6.5a1.5 1.5 0 0 1 1.5 1.5v2" />,
     ],
   },
+  // « Commencer l’ajout en rafale » (AL5).
+  camera: {
+    strokeWidth: 1.9,
+    shapes: [
+      <Path
+        key="p"
+        d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+      />,
+      <Circle key="c" cx={12} cy={12.5} r={3.2} />,
+    ],
+  },
   cameraOff: {
     strokeWidth: 1.7,
     shapes: [
