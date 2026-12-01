@@ -1,6 +1,7 @@
-import { router, Tabs, usePathname } from 'expo-router';
+import { Redirect, router, Tabs, usePathname } from 'expo-router';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 
+import { useOnboardingNeeded } from '../../features/onboarding/onboardingGate';
 import { publishDayAmbience } from '../../features/shared/dayAmbience';
 import { focusTab } from '../../features/shared/tabFocus';
 import { activeTab, shownTab, TAB_HREF, type TappedTab } from '../../features/shared/tabRoutes';
@@ -27,6 +28,12 @@ const screenOptions = {
 } as const;
 
 export default function TabsLayout() {
+  // First launch: the onboarding first (design spec 09).
+  if (useOnboardingNeeded()) return <Redirect href="/onboarding" />;
+  return <TabsShell />;
+}
+
+function TabsShell() {
   // The menu takes the day's weather tint in the dark theme.
   const { weather } = useDayWeather();
   // The Settings, over the tabs, draw the same background.

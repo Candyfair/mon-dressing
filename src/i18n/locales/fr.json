@@ -826,11 +826,33 @@
     "version": "Version"
   },
   "onboarding": {
+    "welcome": {
+      "brand": "Frog-à-porter",
+      "title": "Chaque matin, une tenue prête selon la météo et votre journée.",
+      "body": "Avec les vêtements que vous avez vraiment, et rien à remplir chaque jour.",
+      "start": "Créer mon dressing"
+    },
+    "back": "Retour",
+    "skip": "Passer",
+    "step": "Étape {{step}} sur {{count}}",
+    "continue": "Continuer",
+    "city": {
+      "title": "Où êtes-vous ?",
+      "intro": "Pour la météo de chaque matin. Vous pourrez la changer dans les réglages."
+    },
     "week": {
+      "title": "Votre semaine type",
       "intro": "Elle sert à choisir la bonne tenue chaque jour. Un jour différent ? On le change le matin même."
     },
     "commute": {
+      "title": "Comment allez-vous au bureau ?",
       "intro": "Plusieurs choix possibles. Il apparaîtra à côté de votre programme, chaque matin."
+    },
+    "ready": {
+      "title": "Il ne manque que vos vêtements",
+      "body": "Photographiez-les à la suite : quelques secondes par pièce. Commencez par les hauts, les bas et une paire de chaussures.",
+      "burst": "Commencer l’ajout en rafale",
+      "later": "Plus tard"
     }
   }
 }

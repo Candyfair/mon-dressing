@@ -10,7 +10,7 @@ import {
 } from '../../db/repositories/settings';
 import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wardrobes';
 import type { IsoWeekday, LocalTime } from '../../domain/time';
-import type { Activity } from '../../domain/types';
+import type { Activity, CommuteMode } from '../../domain/types';
 import type { City } from '../weather/geocoding';
 import { keepIfSame } from '../shared/sameData';
 import { markSettingsChanged, onSettingsWrite } from '../shared/settingsRevision';
@@ -48,6 +48,15 @@ export function useSettingsData() {
       const patch: Partial<EditableSettings> = {};
       patch[setting] = time;
       updateSettings(db, patch);
+      saved();
+    },
+    toggleCommute: (mode: CommuteMode) => {
+      const modes = data.settings.commuteModes;
+      updateSettings(db, {
+        commuteModes: modes.includes(mode)
+          ? modes.filter((chosen) => chosen !== mode)
+          : [...modes, mode],
+      });
       saved();
     },
     setWeekday: (weekday: IsoWeekday, activity: Activity) => {
