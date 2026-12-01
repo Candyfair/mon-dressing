@@ -31,7 +31,7 @@ export function ReadyScreen() {
           <View style={styles.later}>
             <Button
               label={t('onboarding.ready.later')}
-              variant="link"
+              variant="plain"
               onPress={() => finishOnboarding('today')}
             />
           </View>

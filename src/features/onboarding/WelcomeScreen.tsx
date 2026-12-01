@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
@@ -9,8 +10,9 @@ import { OnboardingPage } from './OnboardingPage';
 import { bodyStyle } from './onboardingText';
 import { WelcomeFrog } from './WelcomeFrog';
 
-// 150 pt from the top of the 812 pt mockup, status bar included.
+// 150 pt and 470 pt from the top of the 812 pt mockup, status bar included.
 const SECTION_TOP = 106;
+const FROG_TOP = 426;
 
 /**
  * First launch (AL1): the promise in one sentence. Without the demo
@@ -19,6 +21,7 @@ const SECTION_TOP = 106;
 export function WelcomeScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <OnboardingPage
       footer={
@@ -40,7 +43,7 @@ export function WelcomeScreen() {
           {t('onboarding.welcome.body')}
         </Text>
       </View>
-      <View style={styles.frogArea}>
+      <View style={[styles.frog, { top: insets.top + FROG_TOP }]}>
         <WelcomeFrog />
       </View>
     </OnboardingPage>
@@ -59,6 +62,6 @@ const styles = StyleSheet.create({
     lineHeight: 40.8,
   },
   body: { ...bodyStyle, marginTop: 16 },
-  // Right-aligned, in the space left above the button.
-  frogArea: { flex: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 32 },
+  // Where the mockup draws it, whatever the length of the title.
+  frog: { position: 'absolute', right: 32 },
 });

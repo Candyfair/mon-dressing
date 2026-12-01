@@ -9,7 +9,8 @@ import { fontFamilies, radius, size } from './tokens';
 
 // Variants used so far (design-system/components/Button). Text styles from
 // design-system/components/bundle.css (.md-button, .md-link).
-export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'link' | 'destructive';
+// 'plain': text only, at the size of the other buttons (« Plus tard », AL5).
+export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'link' | 'plain' | 'destructive';
 
 interface ButtonProps {
   label: string;
@@ -59,6 +60,8 @@ export function Button({
         };
       case 'link':
         return { container: styles.link, text: colors.controlInk };
+      case 'plain':
+        return { container: styles.plain, text: colors.controlInk };
       // Plum, never red, and only after a confirmation popup.
       case 'destructive':
         return { container: { backgroundColor: colors.destructive }, text: colors.cream };
@@ -90,7 +93,7 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        variant === 'link' ? null : styles.pill,
+        variant === 'link' || variant === 'plain' ? null : styles.pill,
         fullWidth && styles.fullWidth,
         dialog && styles.dialog,
         look.container,
@@ -121,6 +124,7 @@ const styles = StyleSheet.create({
   dialog: { minHeight: size.sizeButtonDialog },
   secondary: { minHeight: size.sizeTap, paddingHorizontal: 18, borderWidth: 1 },
   link: { minHeight: size.sizeTap, paddingHorizontal: 4, justifyContent: 'center' },
+  plain: { minHeight: size.sizeTap, paddingHorizontal: 4, justifyContent: 'center' },
   pressed: { opacity: 0.8 },
   withIcon: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   shrink: { flexShrink: 1 },
