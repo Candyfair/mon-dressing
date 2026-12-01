@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { SETTINGS_ID, settings, type Settings } from '../schema';
+import { garments, SETTINGS_ID, settings, type Settings } from '../schema';
 import type { SyncDatabase } from '../types';
 
 /** The wardrobe new garments go to. The settings row exists once the database is ready. */
@@ -67,4 +67,19 @@ export function setAiringEnabled(db: SyncDatabase, enabled: boolean): void {
 /** « Filtre Vélo au Dressing »: shows the « Vélo » filter on the Wardrobe. */
 export function setWardrobeBikeFilter(db: SyncDatabase, on: boolean): void {
   updateSettings(db, { wardrobeBikeFilter: on });
+}
+
+/**
+ * First launch (design spec 09): the onboarding shows until it is finished
+ * or skipped, and never once the user has garments (an install restored
+ * from a backup, or one from before the onboarding existed).
+ */
+export function onboardingNeeded(db: SyncDatabase): boolean {
+  if (getSettings(db).onboardingCompletedAt !== null) return false;
+  return db.select({ id: garments.id }).from(garments).limit(1).get() === undefined;
+}
+
+/** The end of the onboarding, finished or skipped: it never shows again. */
+export function completeOnboarding(db: SyncDatabase, { now }: { now: Date }): void {
+  db.update(settings).set({ onboardingCompletedAt: now }).where(eq(settings.id, SETTINGS_ID)).run();
 }

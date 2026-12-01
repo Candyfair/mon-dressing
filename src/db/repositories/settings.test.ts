@@ -5,7 +5,16 @@ import { randomUUID } from 'node:crypto';
 
 import { ensureDefaults } from '../bootstrap';
 import { createTestDb } from '../testing/createTestDb';
-import { getSettings, setAiringEnabled, setWardrobeBikeFilter, updateSettings } from './settings';
+import { getActiveWardrobe } from './wardrobes';
+import { insertGarment } from './garmentLifecycle';
+import {
+  completeOnboarding,
+  getSettings,
+  onboardingNeeded,
+  setAiringEnabled,
+  setWardrobeBikeFilter,
+  updateSettings,
+} from './settings';
 
 describe('setAiringEnabled', () => {
   it('records the answer to « Aérer plutôt que laver ? », not asked until then', () => {
@@ -51,5 +60,44 @@ describe('updateSettings', () => {
     const { db } = createTestDb();
     ensureDefaults(db, { now: new Date(), newId: randomUUID, timeZone: 'Europe/Paris' });
     expect(() => updateSettings(db, {})).not.toThrow();
+  });
+});
+
+describe('onboarding', () => {
+  const NOW = new Date('2026-12-01T08:00:00.000Z');
+
+  function freshDb() {
+    const { db } = createTestDb();
+    ensureDefaults(db, { now: NOW, newId: randomUUID, timeZone: 'Europe/Paris' });
+    return db;
+  }
+
+  it('shows on a fresh install, until it is finished', () => {
+    const db = freshDb();
+    expect(onboardingNeeded(db)).toBe(true);
+
+    completeOnboarding(db, { now: NOW });
+    expect(getSettings(db).onboardingCompletedAt).toEqual(NOW);
+    expect(onboardingNeeded(db)).toBe(false);
+  });
+
+  it('never shows once there are garments', () => {
+    const db = freshDb();
+    insertGarment(
+      db,
+      {
+        id: 'a',
+        wardrobeId: getActiveWardrobe(db).id,
+        subtype: 'tshirt',
+        isFavorite: false,
+        statementPiece: false,
+        needsIroning: false,
+        usages: [],
+        photoOriginalPath: 'photos/a/original.jpg',
+        cutout: { status: 'pending' },
+      },
+      { now: NOW },
+    );
+    expect(onboardingNeeded(db)).toBe(false);
   });
 });
