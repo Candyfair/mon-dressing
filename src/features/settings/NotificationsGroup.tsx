@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppState } from 'react-native';
 
 import type { EditableSettings } from '../../db/repositories/settings';
 import { SettingsGroup } from '../../ui/SettingsGroup';
@@ -35,11 +36,18 @@ export function NotificationsGroup({ settings, update }: NotificationsGroupProps
   const [allowed, setAllowed] = useState<boolean | null>(null);
   useEffect(() => {
     let mounted = true;
-    void notificationsAllowed().then((answer) => {
-      if (mounted) setAllowed(answer);
+    const read = () =>
+      void notificationsAllowed().then((answer) => {
+        if (mounted) setAllowed(answer);
+      });
+    read();
+    // Back from the phone's settings, where it may have changed.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') read();
     });
     return () => {
       mounted = false;
+      subscription.remove();
     };
   }, []);
 
