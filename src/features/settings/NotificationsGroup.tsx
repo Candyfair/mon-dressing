@@ -76,7 +76,7 @@ export function NotificationsGroup({ settings, update }: NotificationsGroupProps
           icon="bell"
           label={t(`settings.notifications.${label}`)}
           hint={
-            refused === key || (allowed === false && settings[key])
+            allowed === false && (refused === key || settings[key])
               ? t('settings.notifications.refused')
               : undefined
           }
