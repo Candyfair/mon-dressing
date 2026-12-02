@@ -757,6 +757,7 @@
       "times": "Horaires",
       "outfits": "Tenues",
       "laundry": "Buanderie",
+      "notifications": "Notifications",
       "about": "À propos"
     },
     "week": {
@@ -823,7 +824,13 @@
       "source": "Valeurs de départ inspirées des repères de l’ADEME.",
       "reset": "Revenir aux valeurs de départ"
     },
-    "version": "Version"
+    "version": "Version",
+    "notifications": {
+      "morning": "Tenue du matin",
+      "eveningSort": "Rappel du tri du soir",
+      "laundryDry": "Linge sec",
+      "refused": "Notifications refusées : autorisez-les dans les réglages du téléphone."
+    }
   },
   "onboarding": {
     "welcome": {
@@ -855,5 +862,21 @@
       "later": "Plus tard"
     },
     "frog": "Personnage météo : grenouille"
+  },
+  "notifications": {
+    "channel": "Rappels",
+    "morning": {
+      "title": "Votre tenue du jour est prête",
+      "body": "Choisie selon la météo et votre journée."
+    },
+    "eveningSort": {
+      "title": "C’est l’heure du tri",
+      "body": "Rangez la tenue du jour en quelques gestes."
+    },
+    "laundryDry": {
+      "title": "Le linge est sec",
+      "body_one": "{{count}} pièce attend sur l’étendoir.",
+      "body_other": "{{count}} pièces attendent sur l’étendoir."
+    }
   }
 }

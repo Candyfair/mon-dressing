@@ -1,6 +1,6 @@
 // Garment reads and writes outside the lifecycle columns
 // (those go through garmentLifecycle.ts).
-import { desc, eq, max } from 'drizzle-orm';
+import { and, desc, eq, max } from 'drizzle-orm';
 
 import { shownPhoto } from '../../domain/catalogue/photo';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
@@ -42,6 +42,16 @@ export function pendingCutouts(db: SyncDatabase): { id: string; photoOriginalPat
     .where(eq(garments.cutoutStatus, 'pending'))
     .orderBy(garments.createdAt)
     .all();
+}
+
+/** When each drying piece of a wardrobe was put to dry (« Linge sec »). */
+export function dryingSince(db: SyncDatabase, wardrobeId: string): Date[] {
+  return db
+    .select()
+    .from(garments)
+    .where(and(eq(garments.wardrobeId, wardrobeId), eq(garments.location, 'drying')))
+    .all()
+    .map((garment) => garment.locationSince);
 }
 
 /** The last distinct types added to a wardrobe, most recent first. */

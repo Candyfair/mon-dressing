@@ -14,6 +14,7 @@ import { COMMUTE_ICONS } from '../shared/commuteIcons';
 import { flushSettingsChanges } from '../shared/settingsRevision';
 import { formatClockTime } from './clockTime';
 import { DryingSheet } from './DryingSheet';
+import { NotificationsGroup } from './NotificationsGroup';
 import { SettingsPage } from './SettingsPage';
 import { TimeSheet } from './TimeSheet';
 import { useSettingsData } from './useSettingsData';
@@ -30,8 +31,7 @@ type OpenSheet = { kind: 'time'; setting: TimeSetting } | { kind: 'drying' } | n
 
 /**
  * Réglages (design spec 10, AN1–AN2). S9 shows what works without the
- * Tier 2 pieces: no demo wardrobe, tip jar, about texts or language yet;
- * notifications come with their own change.
+ * Tier 2 pieces: no demo wardrobe, tip jar, about texts or language yet.
  */
 export function SettingsScreen() {
   const { t } = useTranslation();
@@ -199,6 +199,8 @@ export function SettingsScreen() {
             }}
           />
         </SettingsGroup>
+
+        <NotificationsGroup settings={settings} update={update} />
 
         <SettingsGroup title={t('settings.groups.about')}>
           <SettingsRow
