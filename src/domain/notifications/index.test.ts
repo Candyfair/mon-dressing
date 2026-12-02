@@ -87,15 +87,15 @@ describe('planNotifications', () => {
         dryingSince: [
           new Date('2026-12-01T08:00:10Z'),
           new Date('2026-12-01T08:00:40Z'),
-          new Date('2026-11-30T21:00:00Z'),
+          new Date('2026-11-30T18:00:00Z'),
         ],
       }),
     );
     expect(plan).toEqual([
       {
         kind: 'laundryDry',
-        id: 'laundryDry:2026-12-01T21:00:00.000Z',
-        at: new Date('2026-12-01T21:00:00Z'),
+        id: 'laundryDry:2026-12-01T18:00:00.000Z',
+        at: new Date('2026-12-01T18:00:00Z'),
         pieceCount: 1,
       },
       {
@@ -121,6 +121,30 @@ describe('planNotifications', () => {
       }),
     );
     expect(plan.map((notification) => notification.at)).toEqual([new Date('2026-12-01T14:00:00Z')]);
+  });
+
+  it('holds what dries at night until the outfit time, in one notification', () => {
+    const settings = { ...input().settings, ...off, laundryDryNotification: true };
+    const plan = planNotifications(
+      input({
+        settings,
+        dryingSince: [
+          // Dry at 23:00 and 03:00 in Paris.
+          new Date('2026-11-30T22:00:00Z'),
+          new Date('2026-12-01T02:00:00Z'),
+        ],
+        // Tuesday 21:00 in Paris.
+        now: new Date('2026-12-01T20:00:00Z'),
+      }),
+    );
+    expect(plan).toEqual([
+      {
+        kind: 'laundryDry',
+        id: 'laundryDry:2026-12-02T06:00:00.000Z',
+        at: new Date('2026-12-02T06:00:00Z'),
+        pieceCount: 2,
+      },
+    ]);
   });
 
   it('orders every notification, soonest first', () => {
