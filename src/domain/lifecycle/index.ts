@@ -5,7 +5,7 @@ export type {
   WardrobeStatus,
   WearRestore,
 } from './commands';
-export { hasReachedWearLimit, isDryDue, recommendSort } from './recommendations';
+export { dryAt, hasReachedWearLimit, isDryDue, recommendSort } from './recommendations';
 export {
   canBeAt,
   fitsSlot,

@@ -2,7 +2,7 @@
 // and `now` are injected.
 import type { LifecycleOperation } from '../../db/repositories/garmentLifecycle';
 import type { LaundryGarment } from '../../db/repositories/laundry';
-import type { LifecycleCommand } from '../../domain/lifecycle';
+import { dryAt, type LifecycleCommand } from '../../domain/lifecycle';
 import { daysBetween, type IsoWeekday, isoWeekday, localDate, localTime } from '../../domain/time';
 
 export const SHELVES = ['dirty', 'drying', 'onDryingRack', 'ironing'] as const;
@@ -15,8 +15,6 @@ export interface Shelves {
   // When the first drying piece moves to the drying rack; null when none dries.
   dryAt: Date | null;
 }
-
-const HOUR_MS = 60 * 60 * 1000;
 
 export function laundryShelves(
   garments: readonly LaundryGarment[],
@@ -39,10 +37,7 @@ export function laundryShelves(
   return {
     pieces,
     total,
-    dryAt:
-      firstDrying === undefined
-        ? null
-        : new Date(firstDrying.locationSince.getTime() + dryingDelayHours * HOUR_MS),
+    dryAt: firstDrying === undefined ? null : dryAt(firstDrying.locationSince, dryingDelayHours),
   };
 }
 

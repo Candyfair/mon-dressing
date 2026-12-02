@@ -85,8 +85,8 @@ describe('planNotifications', () => {
       input({
         settings,
         dryingSince: [
-          new Date('2026-12-01T08:00:10Z'),
-          new Date('2026-12-01T08:00:40Z'),
+          new Date('2026-12-01T08:00:00Z'),
+          new Date('2026-12-01T08:00:00Z'),
           new Date('2026-11-30T18:00:00Z'),
         ],
       }),

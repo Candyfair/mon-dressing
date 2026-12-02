@@ -1,5 +1,7 @@
 import {
   cancelAllScheduledNotificationsAsync,
+  cancelScheduledNotificationAsync,
+  getAllScheduledNotificationsAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
   scheduleNotificationAsync,
@@ -12,6 +14,8 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 3 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
@@ -53,32 +57,49 @@ describe('requestNotificationPermission', () => {
 describe('rescheduleNotifications', () => {
   const at = new Date('2026-12-02T06:00:00Z');
 
-  it('replaces every scheduled notification by the plan, with its text', async () => {
+  it('schedules the plan with its text, then cancels what it no longer holds', async () => {
     jest.mocked(getPermissionsAsync).mockResolvedValue(permission(true));
+    jest
+      .mocked(getAllScheduledNotificationsAsync)
+      .mockResolvedValue([
+        { identifier: 'morning:2026-12-02' },
+        { identifier: 'eveningSort:2026-12-01' },
+      ] as Awaited<ReturnType<typeof getAllScheduledNotificationsAsync>>);
     jest.mocked(readNotificationPlan).mockReturnValue([
       { kind: 'morning', id: 'morning:2026-12-02', at },
       { kind: 'laundryDry', id: 'laundryDry:x', at, pieceCount: 3 },
     ]);
     await rescheduleNotifications();
-    expect(cancelAllScheduledNotificationsAsync).toHaveBeenCalled();
+    // Never left with nothing: what is no longer planned goes last.
+    expect(cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    expect(cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(cancelScheduledNotificationAsync).toHaveBeenCalledWith('eveningSort:2026-12-01');
+    expect(
+      jest.mocked(cancelScheduledNotificationAsync).mock.invocationCallOrder[0],
+    ).toBeGreaterThan(Math.max(...jest.mocked(scheduleNotificationAsync).mock.invocationCallOrder));
     expect(jest.mocked(scheduleNotificationAsync).mock.calls.map(([request]) => request)).toEqual([
       {
         identifier: 'morning:2026-12-02',
         content: {
           title: 'Votre tenue du jour est prête',
           body: 'Choisie selon la météo et votre journée.',
+          sound: 'default',
         },
         trigger: { type: 'date', date: at, channelId: 'reminders' },
       },
       {
         identifier: 'laundryDry:x',
-        content: { title: 'Le linge est sec', body: '3 pièces attendent sur l’étendoir.' },
+        content: {
+          title: 'Le linge est sec',
+          body: '3 pièces attendent sur l’étendoir.',
+          sound: 'default',
+        },
         trigger: { type: 'date', date: at, channelId: 'reminders' },
       },
     ]);
   });
 
-  it('only cancels when the permission was taken back', async () => {
+  it('cancels everything when the permission was taken back', async () => {
     jest.mocked(getPermissionsAsync).mockResolvedValue(permission(false));
     jest
       .mocked(readNotificationPlan)

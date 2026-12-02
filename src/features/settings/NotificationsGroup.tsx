@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { EditableSettings } from '../../db/repositories/settings';
 import { SettingsGroup } from '../../ui/SettingsGroup';
 import { SettingsRow } from '../../ui/SettingsRow';
 import {
+  notificationsAllowed,
   requestNotificationPermission,
   rescheduleNotifications,
 } from '../notifications/scheduleNotifications';
@@ -25,15 +26,31 @@ interface NotificationsGroupProps {
 /**
  * Notifications (design spec 10), opt-in. The permission is asked when a
  * switch is turned on; refused, the switch stays off and its row says why.
+ * Taken back later in the phone's settings, the rows still on say it too.
  */
 export function NotificationsGroup({ settings, update }: NotificationsGroupProps) {
   const { t } = useTranslation();
   const [refused, setRefused] = useState<NotificationSetting | null>(null);
+  // Null until the phone answers.
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void notificationsAllowed().then((answer) => {
+      if (mounted) setAllowed(answer);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const toggle = async (key: NotificationSetting, on: boolean) => {
-    if (on && !(await requestNotificationPermission())) {
-      setRefused(key);
-      return;
+    if (on) {
+      const granted = await requestNotificationPermission();
+      setAllowed(granted);
+      if (!granted) {
+        setRefused(key);
+        return;
+      }
     }
     setRefused(null);
     // Assigned by key: TypeScript checks `on` against every notification column.
@@ -50,7 +67,11 @@ export function NotificationsGroup({ settings, update }: NotificationsGroupProps
           key={key}
           icon="bell"
           label={t(`settings.notifications.${label}`)}
-          hint={refused === key ? t('settings.notifications.refused') : undefined}
+          hint={
+            refused === key || (allowed === false && settings[key])
+              ? t('settings.notifications.refused')
+              : undefined
+          }
           control={{
             kind: 'switch',
             on: settings[key],

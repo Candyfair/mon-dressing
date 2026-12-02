@@ -2,12 +2,13 @@
 // the settings, the day's outfit and the drying pieces are passed in. The app
 // cancels every scheduled notification and schedules this list again, at
 // launch and after each change that moves one of them.
-import { addDays, HOUR_MS, localDate, localTime, type LocalTime, zonedInstant } from '../time';
+import { dryAt } from '../lifecycle';
+import { addDays, localDate, localTime, type LocalTime, zonedInstant } from '../time';
 
 // Mornings scheduled ahead: the app may stay closed a few days. Far below
-// the 64 notifications iOS keeps per app.
+// the 64 notifications iOS keeps per app. Dated one by one rather than a
+// daily repeat, which would follow the phone's time zone, not the wardrobe's.
 export const MORNING_DAYS_AHEAD = 7;
-const MINUTE_MS = 60 * 1000;
 
 export type PlannedNotification =
   // « Tenue du matin », every day at `outfitReadyTime`.
@@ -83,15 +84,14 @@ function laundryDry({
   dryingSince,
 }: NotificationPlanInput): PlannedNotification[] {
   if (!settings.laundryDryNotification) return [];
-  // One notification per moment: pieces hung in the same minute, or dry the
-  // same night, are told together.
+  // One notification per moment: pieces hung together, or dry the same
+  // night, are told together.
   const batches = new Map<number, number>();
   for (const since of dryingSince) {
-    const hungAt = Math.floor(since.getTime() / MINUTE_MS) * MINUTE_MS;
-    const dryAt = new Date(hungAt + settings.dryingDelayHours * HOUR_MS);
+    const dry = dryAt(since, settings.dryingDelayHours);
     // Already dry: the Laundry shows it.
-    if (dryAt.getTime() <= now.getTime()) continue;
-    const at = outOfNight(dryAt, settings.outfitReadyTime, timeZone).getTime();
+    if (dry.getTime() <= now.getTime()) continue;
+    const at = outOfNight(dry, settings.outfitReadyTime, timeZone).getTime();
     batches.set(at, (batches.get(at) ?? 0) + 1);
   }
   return [...batches].map(([time, pieceCount]) => {
