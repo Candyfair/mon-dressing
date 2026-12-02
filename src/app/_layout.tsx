@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { DatabaseProvider } from '../db/DatabaseProvider';
 import { useResumePendingCutouts } from '../features/add/cutout';
+import { useNotificationSchedule } from '../features/notifications/useNotificationSchedule';
 import { queryClient } from '../features/weather/queryClient';
 import '../i18n';
 import { RadialMenuProvider } from '../ui/RadialMenuProvider';
@@ -28,6 +29,7 @@ export default function RootLayout() {
 // Rendered once the database is ready.
 function AppShell() {
   useResumePendingCutouts();
+  useNotificationSchedule();
   return (
     <RadialMenuProvider>
       <Stack screenOptions={{ headerShown: false }}>

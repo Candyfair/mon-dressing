@@ -7,8 +7,9 @@ import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import type { NewGarmentCutout } from '../../domain/types';
 import { garments, wardrobes } from '../schema';
 import { createTestDb, type TestDb } from '../testing/createTestDb';
-import { insertGarment } from './garmentLifecycle';
+import { applyLifecycle, insertGarment } from './garmentLifecycle';
 import {
+  dryingSince,
   garmentExists,
   garmentThumbnails,
   getGarmentDetails,
@@ -101,6 +102,28 @@ describe('pendingCutouts', () => {
       { id: 'early', photoOriginalPath: 'photos/early/original.jpg' },
       { id: 'late', photoOriginalPath: 'photos/late/original.jpg' },
     ]);
+  });
+});
+
+describe('dryingSince', () => {
+  it('lists when each drying piece of the wardrobe was hung', () => {
+    const { db } = createTestDb();
+    seedWardrobe(db);
+    add(db, 'drying', { status: 'pending' }, T0);
+    add(db, 'stored', { status: 'pending' }, T0);
+    let id = 0;
+    applyLifecycle(
+      db,
+      [
+        {
+          garmentId: 'drying',
+          command: { type: 'setStatus', status: 'drying', source: 'wardrobe' },
+        },
+      ],
+      { now: minutes(5), newId: () => `event-${(id += 1)}` },
+    );
+    expect(dryingSince(db, 'w')).toEqual([minutes(5)]);
+    expect(dryingSince(db, 'other')).toEqual([]);
   });
 });
 

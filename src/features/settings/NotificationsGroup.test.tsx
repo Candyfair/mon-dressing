@@ -1,0 +1,55 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import '../../i18n';
+import {
+  requestNotificationPermission,
+  rescheduleNotifications,
+} from '../notifications/scheduleNotifications';
+import { NotificationsGroup } from './NotificationsGroup';
+
+jest.mock('../notifications/scheduleNotifications', () => ({
+  requestNotificationPermission: jest.fn(),
+  rescheduleNotifications: jest.fn(async () => undefined),
+}));
+
+const OFF = {
+  morningNotification: false,
+  eveningSortNotification: false,
+  laundryDryNotification: false,
+};
+const REFUSED = 'Notifications refusées : autorisez-les dans les réglages du téléphone.';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe('NotificationsGroup', () => {
+  it('turns a notification on once the permission is granted', async () => {
+    jest.mocked(requestNotificationPermission).mockResolvedValue(true);
+    const update = jest.fn();
+    await render(<NotificationsGroup settings={OFF} update={update} />);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Tenue du matin' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ morningNotification: true }));
+    expect(rescheduleNotifications).toHaveBeenCalled();
+    expect(screen.queryByText(REFUSED)).toBeNull();
+  });
+
+  it('stays off and says why when the permission is refused', async () => {
+    jest.mocked(requestNotificationPermission).mockResolvedValue(false);
+    const update = jest.fn();
+    await render(<NotificationsGroup settings={OFF} update={update} />);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Linge sec' }));
+    expect(await screen.findByText(REFUSED)).toBeOnTheScreen();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('turns a notification off without asking', async () => {
+    const update = jest.fn();
+    await render(
+      <NotificationsGroup settings={{ ...OFF, eveningSortNotification: true }} update={update} />,
+    );
+    await fireEvent.press(screen.getByRole('switch', { name: 'Rappel du tri du soir' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ eveningSortNotification: false }));
+    expect(requestNotificationPermission).not.toHaveBeenCalled();
+  });
+});
