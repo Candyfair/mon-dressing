@@ -15,7 +15,14 @@ module.exports = defineConfig([
   {
     files: ['**/*.test.*'],
     languageOptions: {
-      globals: { describe: 'readonly', it: 'readonly', expect: 'readonly', jest: 'readonly' },
+      globals: {
+        describe: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
+        it: 'readonly',
+        expect: 'readonly',
+        jest: 'readonly',
+      },
     },
   },
   {
