@@ -11,7 +11,8 @@ import { addDays, localDate, localTime, type LocalTime, zonedInstant } from '../
 export const MORNING_DAYS_AHEAD = 7;
 
 export type PlannedNotification =
-  // « Tenue du matin », every day at `outfitReadyTime`.
+  // « Tenue du matin », every day at `outfitReadyTime`, except a day whose
+  // outfit is already validated.
   | { kind: 'morning'; id: string; at: Date }
   // « Rappel du tri du soir », today at `eveningSortTime`, while the day's
   // validated outfit is not sorted.
@@ -30,8 +31,8 @@ export interface NotificationPlanInput {
     eveningSortTime: LocalTime;
     dryingDelayHours: number;
   };
-  // Today's outfit is validated and its sort not finished.
-  todayAwaitsSort: boolean;
+  // Today's outfit: not validated yet, validated, or validated and sorted.
+  todayOutfit: 'none' | 'validated' | 'sorted';
   // When each drying piece was put to dry (`locationSince`).
   dryingSince: readonly Date[];
 }
@@ -44,11 +45,19 @@ export function planNotifications(input: NotificationPlanInput): PlannedNotifica
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-function mornings({ now, timeZone, settings }: NotificationPlanInput): PlannedNotification[] {
+function mornings({
+  now,
+  timeZone,
+  settings,
+  todayOutfit,
+}: NotificationPlanInput): PlannedNotification[] {
   if (!settings.morningNotification) return [];
   const today = localDate(now, timeZone);
-  // Today's morning when it is still to come, then the next days.
-  return Array.from({ length: MORNING_DAYS_AHEAD + 1 }, (_, offset) => {
+  // Today's morning when it is still to come and the outfit not validated
+  // yet (Candice, 02/12/2026), then the next days.
+  const first = todayOutfit === 'none' ? 0 : 1;
+  return Array.from({ length: MORNING_DAYS_AHEAD + 1 - first }, (_, index) => {
+    const offset = first + index;
     const date = addDays(today, offset);
     return {
       kind: 'morning' as const,
@@ -64,9 +73,9 @@ function eveningSort({
   now,
   timeZone,
   settings,
-  todayAwaitsSort,
+  todayOutfit,
 }: NotificationPlanInput): PlannedNotification[] {
-  if (!settings.eveningSortNotification || !todayAwaitsSort) return [];
+  if (!settings.eveningSortNotification || todayOutfit !== 'validated') return [];
   const today = localDate(now, timeZone);
   return [
     {

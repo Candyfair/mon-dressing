@@ -17,7 +17,7 @@ function input(overrides: Partial<NotificationPlanInput> = {}): NotificationPlan
       eveningSortTime: '20:00',
       dryingDelayHours: 24,
     },
-    todayAwaitsSort: true,
+    todayOutfit: 'validated',
     dryingSince: [],
     ...overrides,
   };
@@ -52,8 +52,16 @@ describe('planNotifications', () => {
   it('includes today’s morning while it is still to come', () => {
     const settings = { ...input().settings, ...off, morningNotification: true };
     const early = new Date('2026-12-01T05:30:00Z'); // 06:30 in Paris
-    const mornings = planNotifications(input({ now: early, settings }));
+    const mornings = planNotifications(input({ now: early, settings, todayOutfit: 'none' }));
     expect(mornings[0]?.id).toBe('morning:2026-12-01');
+    expect(mornings).toHaveLength(MORNING_DAYS_AHEAD);
+  });
+
+  it('skips today’s morning once the outfit is validated', () => {
+    const settings = { ...input().settings, ...off, morningNotification: true };
+    const early = new Date('2026-12-01T05:30:00Z'); // 06:30 in Paris
+    const mornings = planNotifications(input({ now: early, settings, todayOutfit: 'validated' }));
+    expect(mornings[0]?.id).toBe('morning:2026-12-02');
     expect(mornings).toHaveLength(MORNING_DAYS_AHEAD);
   });
 
@@ -70,7 +78,7 @@ describe('planNotifications', () => {
     expect(planNotifications(input({ settings }))).toEqual([
       { kind: 'eveningSort', id: 'eveningSort:2026-12-01', at: new Date('2026-12-01T19:00:00Z') },
     ]);
-    expect(planNotifications(input({ settings, todayAwaitsSort: false }))).toEqual([]);
+    expect(planNotifications(input({ settings, todayOutfit: 'sorted' }))).toEqual([]);
   });
 
   it('does not remind of a sort whose time has passed', () => {
