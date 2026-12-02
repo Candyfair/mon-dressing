@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { useEffect } from 'react';
@@ -108,7 +109,7 @@ export function SortEnding({
   );
 }
 
-function skyText(sky: TomorrowSky, t: ReturnType<typeof useTranslation>['t']): string {
+function skyText(sky: TomorrowSky, t: TFunction): string {
   switch (sky.kind) {
     case 'rain':
       return sky.periods.length === 3
