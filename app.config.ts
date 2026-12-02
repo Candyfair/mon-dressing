@@ -104,6 +104,8 @@ const config: ExpoConfig = {
         microphonePermission: false,
       },
     ],
+    // Local notifications only: no push, no APNs entitlement (SPEC §11.1).
+    ['expo-notifications', { enableRemoteNotifications: false }],
     // Android: keeps the ML Kit model list to subject segmentation (manifest merge).
     './modules/subject-cutout/plugin/withSubjectSegmentationModel.js',
     // iOS 17 is the floor of Vision's VNGenerateForegroundInstanceMaskRequest (SPEC §10.1).
