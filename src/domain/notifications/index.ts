@@ -1,7 +1,7 @@
 // The local notifications to schedule (SPEC §9.8, opt-in). Pure: the clock,
 // the settings, the day's outfit and the drying pieces are passed in. The app
-// cancels every scheduled notification and schedules this list again, at
-// launch and after each change that moves one of them.
+// schedules this list and drops what it no longer holds, at launch and each
+// time it leaves the screen.
 import { dryAt } from '../lifecycle';
 import { addDays, localDate, localTime, type LocalTime, zonedInstant } from '../time';
 
