@@ -46,6 +46,8 @@ export function pendingCutouts(db: SyncDatabase): { id: string; photoOriginalPat
 
 /** When each drying piece of a wardrobe was put to dry (« Linge sec »). */
 export function dryingSince(db: SyncDatabase, wardrobeId: string): Date[] {
+  // Whole rows: the pre-commit guard on lifecycle columns reads a
+  // selection of that one column as a write.
   return db
     .select()
     .from(garments)

@@ -38,6 +38,11 @@ export function recommendSort(
   return SKIN_SLOTS.includes(garment.slot) ? 'dirty' : 'stored';
 }
 
+/** When a piece put to dry at `locationSince` is dry (SPEC §8.4). */
+export function dryAt(locationSince: Date, dryingDelayHours: number): Date {
+  return new Date(locationSince.getTime() + dryingDelayHours * HOUR_MS);
+}
+
 /** Whether a drying piece moves to the drying rack on its own (SPEC §8.4). */
 export function isDryDue(
   garment: Pick<LifecycleGarment, 'location' | 'locationSince'>,
@@ -46,6 +51,6 @@ export function isDryDue(
 ): boolean {
   return (
     garment.location === 'drying' &&
-    now.getTime() - garment.locationSince.getTime() >= dryingDelayHours * HOUR_MS
+    now.getTime() >= dryAt(garment.locationSince, dryingDelayHours).getTime()
   );
 }

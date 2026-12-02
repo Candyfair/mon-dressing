@@ -2,12 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import '../../i18n';
 import {
+  notificationsAllowed,
   requestNotificationPermission,
   rescheduleNotifications,
 } from '../notifications/scheduleNotifications';
 import { NotificationsGroup } from './NotificationsGroup';
 
 jest.mock('../notifications/scheduleNotifications', () => ({
+  notificationsAllowed: jest.fn(async () => true),
   requestNotificationPermission: jest.fn(),
   rescheduleNotifications: jest.fn(async () => undefined),
 }));
@@ -41,6 +43,14 @@ describe('NotificationsGroup', () => {
     await fireEvent.press(screen.getByRole('switch', { name: 'Linge sec' }));
     expect(await screen.findByText(REFUSED)).toBeOnTheScreen();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('says so on the rows still on once the permission was taken back', async () => {
+    jest.mocked(notificationsAllowed).mockResolvedValueOnce(false);
+    await render(
+      <NotificationsGroup settings={{ ...OFF, morningNotification: true }} update={jest.fn()} />,
+    );
+    expect(await screen.findAllByText(REFUSED)).toHaveLength(1);
   });
 
   it('turns a notification off without asking', async () => {
