@@ -16,7 +16,8 @@ export function readNotificationPlan(db: SyncDatabase, now: Date): PlannedNotifi
     timeZone: wardrobe.timeZone,
     settings,
     // Only a validated outfit: a probable one is not a promise to sort.
-    todayAwaitsSort: sort.status === 'validated' && sort.sortedAt === null,
+    todayOutfit:
+      sort.status !== 'validated' ? 'none' : sort.sortedAt === null ? 'validated' : 'sorted',
     dryingSince: dryingSince(db, wardrobe.id),
   });
 }
