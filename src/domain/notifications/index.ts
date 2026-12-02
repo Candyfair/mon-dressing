@@ -2,7 +2,7 @@
 // the settings, the day's outfit and the drying pieces are passed in. The app
 // cancels every scheduled notification and schedules this list again, at
 // launch and after each change that moves one of them.
-import { addDays, HOUR_MS, localDate, type LocalTime, zonedInstant } from '../time';
+import { addDays, HOUR_MS, localDate, localTime, type LocalTime, zonedInstant } from '../time';
 
 // Mornings scheduled ahead: the app may stay closed a few days. Far below
 // the 64 notifications iOS keeps per app.
@@ -15,7 +15,7 @@ export type PlannedNotification =
   // « Rappel du tri du soir », today at `eveningSortTime`, while the day's
   // validated outfit is not sorted.
   | { kind: 'eveningSort'; id: string; at: Date }
-  // « Linge sec », when a batch of drying pieces is dry.
+  // « Linge sec », when a batch of drying pieces is dry (in the morning at night).
   | { kind: 'laundryDry'; id: string; at: Date; pieceCount: number };
 
 export interface NotificationPlanInput {
@@ -76,17 +76,39 @@ function eveningSort({
   ];
 }
 
-function laundryDry({ settings, dryingSince }: NotificationPlanInput): PlannedNotification[] {
+function laundryDry({
+  now,
+  timeZone,
+  settings,
+  dryingSince,
+}: NotificationPlanInput): PlannedNotification[] {
   if (!settings.laundryDryNotification) return [];
-  // Pieces hung in the same minute are one batch, with one notification.
+  // One notification per moment: pieces hung in the same minute, or dry the
+  // same night, are told together.
   const batches = new Map<number, number>();
   for (const since of dryingSince) {
     const hungAt = Math.floor(since.getTime() / MINUTE_MS) * MINUTE_MS;
-    const dryAt = hungAt + settings.dryingDelayHours * HOUR_MS;
-    batches.set(dryAt, (batches.get(dryAt) ?? 0) + 1);
+    const dryAt = new Date(hungAt + settings.dryingDelayHours * HOUR_MS);
+    // Already dry: the Laundry shows it.
+    if (dryAt.getTime() <= now.getTime()) continue;
+    const at = outOfNight(dryAt, settings.outfitReadyTime, timeZone).getTime();
+    batches.set(at, (batches.get(at) ?? 0) + 1);
   }
-  return [...batches].map(([dryAt, pieceCount]) => {
-    const at = new Date(dryAt);
+  return [...batches].map(([time, pieceCount]) => {
+    const at = new Date(time);
     return { kind: 'laundryDry', id: `laundryDry:${at.toISOString()}`, at, pieceCount };
   });
+}
+
+// Nothing is told at night (Candice, 02/12/2026): from NIGHT_START to the
+// outfit time, the notification waits for the outfit time.
+const NIGHT_START: LocalTime = '22:00';
+
+function outOfNight(instant: Date, outfitReadyTime: LocalTime, timeZone: string): Date {
+  const date = localDate(instant, timeZone);
+  const time = localTime(instant, timeZone);
+  // `HH:mm` strings compare in time order.
+  if (time >= NIGHT_START) return zonedInstant(addDays(date, 1), outfitReadyTime, timeZone);
+  if (time < outfitReadyTime) return zonedInstant(date, outfitReadyTime, timeZone);
+  return instant;
 }
