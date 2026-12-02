@@ -1,4 +1,4 @@
-const ATTRIBUTION = /co-authored-by:|generated with \[?claude/i;
+const { ATTRIBUTION } = require('./scripts/attribution');
 
 module.exports = {
   extends: ['@commitlint/config-conventional'],

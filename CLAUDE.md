@@ -68,6 +68,7 @@ Stop and ask **only** if the decision is irreversible or costly to change later,
 | Rule | Enforcement |
 |---|---|
 | Conventional Commits format, no attribution trailer | `commit-msg` hook (commitlint) — **mechanical** |
+| No attribution in PR titles and bodies | Claude Code `attribution` setting (empty) + `PreToolUse` hook refusing signed `gh pr` text — **mechanical** |
 | No commit / push on `main` | `pre-commit` + `pre-push` hooks rejecting `main` — **mechanical** |
 | No secret committed (public repo) | `pre-commit` secret scan (gitleaks) — **mechanical** |
 | Lifecycle columns decided only by `src/domain/lifecycle/` (no literal write elsewhere) | `pre-commit` script grepping staged files outside that folder for writes to `location`, `locationSince`, `toIron`, `wearCount` — **mechanical** |
