@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import '../../i18n';
 import {
@@ -51,6 +52,21 @@ describe('NotificationsGroup', () => {
       <NotificationsGroup settings={{ ...OFF, morningNotification: true }} update={jest.fn()} />,
     );
     expect(await screen.findAllByText(REFUSED)).toHaveLength(1);
+  });
+
+  it('drops the refusal once allowed in the phone’s settings', async () => {
+    jest.mocked(requestNotificationPermission).mockResolvedValue(false);
+    await render(<NotificationsGroup settings={OFF} update={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Linge sec' }));
+    expect(await screen.findByText(REFUSED)).toBeOnTheScreen();
+    // Back in the app: the phone now answers yes.
+    await act(async () => {
+      // Already a mock in React Native's Jest setup.
+      jest
+        .mocked(AppState.addEventListener)
+        .mock.calls.forEach(([, listener]) => listener('active'));
+    });
+    expect(screen.queryByText(REFUSED)).toBeNull();
   });
 
   it('turns a notification off without asking', async () => {
