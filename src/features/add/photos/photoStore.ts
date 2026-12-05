@@ -85,8 +85,18 @@ export async function rotateGarmentPhotos(
     rendered.forEach(({ cacheUri }) => discardCachedFile(cacheUri));
     throw error;
   }
-  for (const { cacheUri, relativePath } of rendered) {
-    new File(cacheUri).moveSync(destinationFor(relativePath), { overwrite: true });
+  const moved: File[] = [];
+  try {
+    for (const { cacheUri, relativePath } of rendered) {
+      const destination = destinationFor(relativePath);
+      new File(cacheUri).moveSync(destination, { overwrite: true });
+      moved.push(destination);
+    }
+  } catch (error) {
+    // No half-turned piece: the moved photos go, the stored ones stay.
+    moved.forEach((file) => file.delete());
+    rendered.forEach(({ cacheUri }) => discardCachedFile(cacheUri));
+    throw error;
   }
   return {
     originalPath: rendered[0].relativePath,

@@ -139,17 +139,40 @@ export function retryCutout(db: SyncDatabase, garmentId: string, { now }: { now:
     .run();
 }
 
-/** The piece's photos after a quarter turn (« Pivoter la photo »). */
+/** A piece's stored photos, as relative paths. */
+export interface PhotoPaths {
+  photoOriginalPath: string;
+  photoCutoutPath: string | null;
+}
+
+/**
+ * The piece's photos after a quarter turn (« Pivoter la photo »). Written
+ * only if the piece still has the photos that were turned and no cutout is
+ * running: a « Réessayer » or a deletion during the turn wins. Returns
+ * whether the paths were written.
+ */
 export function setGarmentPhotoPaths(
   db: SyncDatabase,
   garmentId: string,
-  paths: { photoOriginalPath: string; photoCutoutPath: string | null },
+  { from, to }: { from: PhotoPaths; to: PhotoPaths },
   { now }: { now: Date },
-): void {
-  db.update(garments)
-    .set({ ...paths, updatedAt: now })
-    .where(eq(garments.id, garmentId))
-    .run();
+): boolean {
+  return db.transaction((tx) => {
+    const row = tx.select().from(garments).where(eq(garments.id, garmentId)).get();
+    if (
+      !row ||
+      row.cutoutStatus === 'pending' ||
+      row.photoOriginalPath !== from.photoOriginalPath ||
+      row.photoCutoutPath !== from.photoCutoutPath
+    ) {
+      return false;
+    }
+    tx.update(garments)
+      .set({ ...to, updatedAt: now })
+      .where(eq(garments.id, garmentId))
+      .run();
+    return true;
+  });
 }
 
 /**

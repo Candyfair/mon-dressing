@@ -33,8 +33,5 @@ export function photosToRotate(piece: {
   cutoutStatus: CutoutStatus;
 }): { originalPath: string; cutoutPath: string | null } | null {
   if (piece.cutoutStatus === 'pending') return null;
-  // A cutout on the original's own file turns with it, once.
-  const cutoutPath =
-    piece.photoCutoutPath === piece.photoOriginalPath ? null : piece.photoCutoutPath;
-  return { originalPath: piece.photoOriginalPath, cutoutPath };
+  return { originalPath: piece.photoOriginalPath, cutoutPath: piece.photoCutoutPath };
 }

@@ -19,11 +19,23 @@ import { photosToRotate } from '../../domain/catalogue/photo';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import type { Usage } from '../../domain/types';
 import { cutoutQueue } from '../add/cutout';
-import { deleteStoredPhotos, photoUri, rotateGarmentPhotos } from '../add/photos/photoStore';
+import {
+  deleteGarmentPhotos,
+  deleteStoredPhotos,
+  photoUri,
+  rotateGarmentPhotos,
+  type StoredPhotos,
+} from '../add/photos/photoStore';
 import { reportError } from '../add/reportError';
+import { rotatePiecePhoto } from './rotatePiecePhoto';
 
 // As many recent types as the burst type sheet.
 const RECENT_TYPES = 3;
+
+const asPaths = ({ originalPath, cutoutPath }: StoredPhotos) => ({
+  photoOriginalPath: originalPath,
+  photoCutoutPath: cutoutPath,
+});
 
 /**
  * The garment sheet's piece, read from the database, and its changes, saved
@@ -63,20 +75,15 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
       isRotatingRef.current = true;
       setIsRotating(true);
       try {
-        // Short token: the photo folder already names the garment.
-        const turned = await rotateGarmentPhotos(photos, randomUUID().slice(0, 8));
-        try {
-          setGarmentPhotoPaths(
-            db,
-            garmentId,
-            { photoOriginalPath: turned.originalPath, photoCutoutPath: turned.cutoutPath },
-            at(),
-          );
-        } catch (error) {
-          deleteStoredPhotos(turned);
-          throw error;
-        }
-        deleteStoredPhotos(photos);
+        const saved = await rotatePiecePhoto(photos, {
+          // Short token: the photo folder already names the garment.
+          turn: (current) => rotateGarmentPhotos(current, randomUUID().slice(0, 8)),
+          save: (from, to) =>
+            setGarmentPhotoPaths(db, garmentId, { from: asPaths(from), to: asPaths(to) }, at()),
+          discard: deleteStoredPhotos,
+        });
+        // Deleted during the turn: the moves recreated its photo folder.
+        if (!saved && getGarmentSheet(db, garmentId) === null) deleteGarmentPhotos(garmentId);
         refresh();
       } catch (error) {
         reportError(error);
