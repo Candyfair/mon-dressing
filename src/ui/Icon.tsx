@@ -342,6 +342,18 @@ const ICONS = {
       />,
     ],
   },
+  // Photo tips of the burst camera (BA1): a flat surface, the framing corners.
+  flatSurface: {
+    strokeWidth: 2,
+    shapes: [
+      <Rect key="r" x={3.5} y={6} width={17} height={12} rx={2} />,
+      <Path key="p" d="M8 6v-1.5M16 6v-1.5" />,
+    ],
+  },
+  frameCorners: {
+    strokeWidth: 2,
+    shapes: [<Path key="p" d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" />],
+  },
 } as const;
 
 export type IconName = keyof typeof ICONS;

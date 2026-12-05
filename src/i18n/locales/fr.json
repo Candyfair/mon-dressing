@@ -515,9 +515,14 @@
     }
   },
   "add": {
-    "title": "Ajout en rafale",
+    "title": "Ajouter un nouveau vêtement",
     "done": "Terminer",
-    "instruction": "Posez la pièce à plat, bien éclairée",
+    "intro": "Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite.",
+    "tips": {
+      "flat": "À plat, sur un fond uni qui contraste",
+      "light": "Bien éclairée, sans ombre ni pli",
+      "whole": "Entière, au centre du cadre"
+    },
     "takePhoto": "Prendre la photo",
     "pickFromGallery": "Choisir dans la galerie",
     "addedCount_one": "{{count}} pièce ajoutée, voir",
