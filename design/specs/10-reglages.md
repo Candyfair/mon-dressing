@@ -34,9 +34,20 @@ SettingsGroup (lignes, interrupteurs, compteurs), Popup, Sheet, Button. Voir `de
 - « Ports avant lavage » est grisé et ne s’ouvre pas tant qu’« Aération » est éteinte : la limite ne change que l’icône conseillée entre aérer et laver.
 - Ports avant lavage : tous les types qui vont au lavage ; ligne de source « Valeurs de départ inspirées des repères de l’ADEME. »
 - Ville : « Utiliser ma position » et la recherche, comme AL2 (`09-onboarding.md`). Ligne des Réglages : « Lyon · position » quand la ville vient de la position, « Lyon » quand elle a été cherchée. La position n’est lue qu’au toucher du bouton (Candice, 05/12/2026).
-- Ville : « Météo de {ville}. » au-dessus, dans la police des libellés de lignes, plus loin du titre.
+- ~~Ville : « Météo de {ville}. » au-dessus, dans la police des libellés de lignes, plus loin du titre.~~ Remplacé par l’écran Ville BB1 / BC1 (05/12/2026, voir « Ville » ci-dessous).
 - Chaque compteur est lu comme un seul réglable (glisser vers le haut ou le bas).
 - Android : les cartes des Réglages sont teintées sans flou (écran lent à s’ouvrir et peu réactif sur l’A06).
+
+### Ville (BB1, BC1)
+*Écran validé le 05/12/2026. Comportement de la position : `SPEC.md` §6 (lue une seule fois, au toucher du bouton).*
+- En-tête : retour et titre « Ville ».
+- Carte en verre « Ville choisie » : nom de la ville en grand (Space Grotesk 46 pt), puis « Rhône · choisie avec votre position » (ou « choisie par recherche » quand la ville a été cherchée), puis sous un filet « Météo actuelle : 9°, pluie fine » avec l’icône de la météo du moment.
+- « Changer de ville » (titre de groupe), puis dans cet ordre :
+  1. le champ « Rechercher une ville », contour de 1,5 pt (vert mousse `#4F6B45` en clair, vert clair `#BFD0B3` en sombre) pour qu’on le voie bien ; la saisie et les résultats suivent AL2 (`09-onboarding.md`) ;
+  2. « ou » ;
+  3. le bouton principal « Utiliser ma position » (`action`) ;
+  4. sous le bouton, avec une icône d’information : « Votre position n’est demandée qu’une seule fois, quand vous touchez ce bouton. La ville ne suit pas ensuite vos déplacements : pour la changer, choisissez de nouveau « Utiliser ma position » ou cherchez une ville. »
+- Android : carte et champ teintés sans flou, comme les autres cartes des Réglages.
 
 ### Ports avant lavage (AN3)
 - Compteur par type (T-shirt, Débardeur, Chemise, Robe, Pull, Jean, Pantalon, Manteau), valeurs de départ d’après l’ADEME (à confirmer), « Revenir aux valeurs de départ ».
@@ -495,3 +506,52 @@ Noms accessibles :
 - button — Retour aux réglages
 - img — Photo ou illustration de la développeuse
 
+
+### BB1 — Réglages — ville choisie, météo actuelle, changer de ville (clair)
+
+- Capture : `screens/10-reglages/Settings-BB1-Ville.webp`
+- Maquette : `mockups/10-reglages/Settings-BB1-Ville.html`
+
+
+Textes visibles (dans l’ordre de lecture) :
+
+- « Ville »
+- « Ville choisie »
+- « Lyon »
+- « Rhône · choisie avec votre position »
+- « Météo actuelle : »
+- « 9°, pluie fine »
+- « Changer de ville »
+- « Rechercher une ville »
+- « Utiliser ma position »
+- « Votre position n’est demandée qu’une seule fois, quand vous touchez ce bouton. La ville ne suit pas ensuite vos déplacements : pour la changer, choisissez de nouveau « Utiliser ma position » ou cherchez une ville. »
+
+
+Noms accessibles :
+
+- button — Retour aux réglages
+
+
+### BC1 — Réglages sombres — ville (sombre)
+
+- Capture : `screens/10-reglages/Dark-BC1-Ville.webp`
+- Maquette : `mockups/10-reglages/Dark-BC1-Ville.html`
+
+
+Textes visibles (dans l’ordre de lecture) :
+
+- « Ville »
+- « Ville choisie »
+- « Lyon »
+- « Rhône · choisie avec votre position »
+- « Météo actuelle : »
+- « 9°, pluie fine »
+- « Changer de ville »
+- « Rechercher une ville »
+- « Utiliser ma position »
+- « Votre position n’est demandée qu’une seule fois, quand vous touchez ce bouton. La ville ne suit pas ensuite vos déplacements : pour la changer, choisissez de nouveau « Utiliser ma position » ou cherchez une ville. »
+
+
+Noms accessibles :
+
+- button — Retour aux réglages

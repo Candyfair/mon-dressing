@@ -19,8 +19,13 @@ Sheet, Option (tuiles de type, bascules, usages), Button. Voir `design-system/co
 - « Garder » : les pièces de démo restent et se suppriment depuis les réglages (« Supprimer les pièces de démo », `10-reglages.md`). La proposition n’est plus refaite.
 - Même composant Popup et mêmes boutons que la suppression du dressing de démo dans les réglages (AN4), sans illustration. Focus initial sur « Garder », comme le veut le composant.
 
-### Appareil photo (AG1)
-- Plein écran, toujours sombre (dans les deux thèmes). « Ajout en rafale », « Terminer », consigne « Posez la pièce à plat, bien éclairée », pile des photos prises avec leur nombre.
+### Appareil photo (BA1, remplace AG1)
+- Plein écran, toujours sombre (dans les deux thèmes) : on y voit mieux la photo. *Validé le 05/12/2026.*
+- Seule la zone de cadrage montre l’image nette : un rectangle arrondi (311 × 340 pt, rayon 26 pt, à 32 pt des bords, haut à 302 pt) avec quatre coins dessinés autour (3,5 pt, moutarde). Tout le reste de l’image est recouvert d’un voile nuit à 86 % (`rgba(19,27,22,0.86)`), qui sert aussi de fond au texte.
+- En haut : « Fermer » (rond en verre) à gauche, « Terminer » à droite (bouton rempli prune `#6E3B41`, texte crème, liseré crème comme les autres boutons prune en sombre).
+- Titre « Ajouter un nouveau vêtement » (Space Grotesk 22 pt, une ligne), puis « Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite. » en texte secondaire.
+- Trois consignes de pose, chacune avec une icône dans une pastille : « À plat, sur un fond uni qui contraste », « Bien éclairée, sans ombre ni pli », « Entière, au centre du cadre ».
+- En bas : pile des pièces déjà prises avec leur nombre (pastille moutarde), déclencheur au centre (anneau et disque moutarde, couleur des actions en sombre), galerie à droite (rond en verre).
 
 ### Feuille de type (AG2, AG4, AG5)
 - Après la photo : détourage en cours (« Détourage… »), puis « Quel type de pièce ? » : récents, puis tous les types en tuiles, rangés sous « Hauts », « Bas », « Robes et combinaisons », « Vestes et manteaux » et « Chaussures », dans cet ordre. Un type récent reste aussi dans sa section. Ces sections ne servent qu’à l’affichage : elles ne changent pas la catégorie de la pièce. La maquette montre encore « Tous les types » : cette spec prime (Candice, 21 nov.).
@@ -57,9 +62,12 @@ Sheet, Option (tuiles de type, bascules, usages), Button. Voir `design-system/co
 
 Textes visibles (dans l’ordre de lecture) :
 
-- « Ajout en rafale »
 - « Terminer »
-- « Posez la pièce à plat, bien éclairée »
+- « Ajouter un nouveau vêtement »
+- « Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite. »
+- « À plat, sur un fond uni qui contraste »
+- « Bien éclairée, sans ombre ni pli »
+- « Entière, au centre du cadre »
 - « Supprimer le dressing de démo ? »
 - « Vous commencez votre propre dressing. Les pièces d’exemple disparaissent du Dressing, de la Buanderie et des tenues. »
 - « Si vous les gardez, vous pourrez les supprimer plus tard dans les réglages. »
@@ -82,9 +90,12 @@ Noms accessibles :
 
 Textes visibles (dans l’ordre de lecture) :
 
-- « Ajout en rafale »
 - « Terminer »
-- « Posez la pièce à plat, bien éclairée »
+- « Ajouter un nouveau vêtement »
+- « Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite. »
+- « À plat, sur un fond uni qui contraste »
+- « Bien éclairée, sans ombre ni pli »
+- « Entière, au centre du cadre »
 - « Supprimer le dressing de démo ? »
 - « Vous commencez votre propre dressing. Les pièces d’exemple disparaissent du Dressing, de la Buanderie et des tenues. »
 - « Si vous les gardez, vous pourrez les supprimer plus tard dans les réglages. »
@@ -99,7 +110,32 @@ Noms accessibles :
 - button — Choisir dans la galerie
 
 
-### AG1 — Ajout en rafale — appareil photo (toujours sombre) (clair)
+### BA1 — Ajouter un nouveau vêtement — appareil photo toujours sombre (sombre)
+
+- Capture : `screens/07-ajout-en-rafale/Dark-BA1-Rafale-Cadre.webp`
+- Maquette : `mockups/07-ajout-en-rafale/Dark-BA1-Rafale-Cadre.html`
+
+
+Textes visibles (dans l’ordre de lecture) :
+
+- « Terminer »
+- « Ajouter un nouveau vêtement »
+- « Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite. »
+- « À plat, sur un fond uni qui contraste »
+- « Bien éclairée, sans ombre ni pli »
+- « Entière, au centre du cadre »
+- « 3 »
+
+
+Noms accessibles :
+
+- button — Fermer
+- button — 3 pièces ajoutées, voir
+- button — Prendre la photo
+- button — Choisir dans la galerie
+
+
+### AG1 — Ajout en rafale — appareil photo (toujours sombre) (clair) — *remplacé par BA1, gardé pour l’historique*
 
 - Capture : `screens/07-ajout-en-rafale/Add-AG1-Camera.webp`
 - Maquette : `mockups/07-ajout-en-rafale/Add-AG1-Camera.html`
