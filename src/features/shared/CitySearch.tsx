@@ -17,13 +17,15 @@ const ROW_HEIGHT = 52;
 
 interface CitySearchProps {
   onChoose: (city: City) => void;
+  /** A stronger edge, so the field stands out (City settings, BB1). */
+  outlined?: boolean;
 }
 
 /**
  * The city search of AL2 and the « Ville » settings: only the typed name is
  * sent (Open-Meteo Geocoding, SPEC §6.5).
  */
-export function CitySearch({ onChoose }: CitySearchProps) {
+export function CitySearch({ onChoose, outlined = false }: CitySearchProps) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const [text, setText] = useState('');
@@ -53,7 +55,14 @@ export function CitySearch({ onChoose }: CitySearchProps) {
 
   return (
     <View>
-      <Glass style={[styles.field, { borderColor: colors.glassEdge }]}>
+      <Glass
+        style={[
+          styles.field,
+          outlined
+            ? [styles.outlined, { borderColor: colors.rowIcon }]
+            : { borderColor: colors.glassEdge },
+        ]}
+      >
         <Icon name="search" size={19} color={colors.ink} />
         <TextInput
           value={text}
@@ -82,7 +91,12 @@ export function CitySearch({ onChoose }: CitySearchProps) {
               key={`${city.latitude},${city.longitude}`}
               accessibilityRole="button"
               accessibilityLabel={city.region ? `${city.name}, ${city.region}` : city.name}
-              onPress={() => onChoose(city)}
+              onPress={() => {
+                // A screen that stays open starts a new search.
+                setText('');
+                setQuery('');
+                onChoose(city);
+              }}
               style={[styles.row, { borderColor: colors.divider }]}
             >
               <Icon name="place" size={18} color={colors.ink} />
@@ -110,6 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.space10,
   },
+  outlined: { borderWidth: 1.5 },
   input: { flex: 1, height: FIELD_HEIGHT, fontFamily: fontFamilies.text, fontSize: 15 },
   message: {
     marginTop: spacing.space14,
