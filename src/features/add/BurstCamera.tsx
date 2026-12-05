@@ -177,7 +177,7 @@ export function BurstCamera({
         <GlassButton
           accessibilityLabel={t('common.close')}
           onPress={onClose}
-          surface="glass"
+          onVeil
           icon={<Icon name="close" size={20} color={cameraColors.ink} />}
         />
         <Pressable
@@ -240,7 +240,7 @@ export function BurstCamera({
           disabled={isBusy}
           onPress={onPickFromGallery}
           diameter={52}
-          surface="glass"
+          onVeil
           icon={<Icon name="gallery" size={22} color={cameraColors.ink} />}
         />
       </View>

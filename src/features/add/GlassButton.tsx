@@ -8,8 +8,11 @@ interface CommonProps {
   onPress: () => void;
   disabled?: boolean;
   diameter?: number;
-  /** 'scrim' over the bare picture; 'glass' over the camera's night veil (BA1). */
-  surface?: 'scrim' | 'glass';
+  /**
+   * Over the camera's night veil (BA1, the burst camera): the lighter glass
+   * fill. Without it, the dark scrim over the bare picture (the photo check).
+   */
+  onVeil?: boolean;
 }
 
 // Round icon button, which needs an accessible name, or text pill.
@@ -31,7 +34,7 @@ export function GlassButton({
   icon,
   label,
   diameter = size.sizeTap,
-  surface = 'scrim',
+  onVeil = false,
 }: GlassButtonProps) {
   return (
     <Pressable
@@ -43,7 +46,7 @@ export function GlassButton({
       hitSlop={Math.max(0, (size.sizeTap - diameter) / 2)}
       style={({ pressed }) => [
         styles.base,
-        surface === 'glass' && styles.glass,
+        onVeil && styles.glass,
         icon
           ? { width: diameter, height: diameter }
           : { height: diameter, paddingHorizontal: spacing.space16 },
