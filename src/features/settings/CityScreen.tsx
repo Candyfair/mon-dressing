@@ -2,21 +2,22 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
+import type { LocationSource } from '../../db/repositories/wardrobes';
 import { fontFamilies, spacing } from '../../ui/tokens';
 
 import { useTheme } from '../../ui/theme';
-import { CitySearch } from '../shared/CitySearch';
+import { CityPicker } from '../shared/CityPicker';
 import type { City } from '../weather/geocoding';
 import { SettingsPage } from './SettingsPage';
 import { useSettingsData } from './useSettingsData';
 
-/** « Ville »: the AL2 search; choosing a city goes back to the settings. */
+/** « Ville »: the AL2 position and search; choosing a city goes back to the settings. */
 export function CityScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { wardrobe, setCity } = useSettingsData();
-  const choose = (city: City) => {
-    setCity(city);
+  const choose = (city: City, source: LocationSource) => {
+    setCity(city, source);
     router.back();
   };
   return (
@@ -26,7 +27,7 @@ export function CityScreen() {
           {t('settings.city.current', { name: wardrobe.cityName })}
         </Text>
       ) : null}
-      <CitySearch onChoose={choose} />
+      <CityPicker onChoose={choose} />
     </SettingsPage>
   );
 }

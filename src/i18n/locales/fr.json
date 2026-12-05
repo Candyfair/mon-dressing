@@ -782,6 +782,12 @@
     },
     "city": {
       "label": "Ville",
+      "fromPosition": "{{name}} · position",
+      "usePosition": "Utiliser ma position",
+      "locating": "Recherche de votre position…",
+      "refused": "Position refusée : autorisez-la dans les réglages du téléphone, ou cherchez votre ville.",
+      "notFound": "Position introuvable : vérifiez que la localisation du téléphone est activée, ou cherchez votre ville.",
+      "or": "ou",
       "placeholder": "Rechercher une ville",
       "list": "Villes",
       "none": "Aucune ville trouvée.",

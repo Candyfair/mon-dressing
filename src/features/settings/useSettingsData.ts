@@ -8,7 +8,11 @@ import {
   type TimeSetting,
   updateSettings,
 } from '../../db/repositories/settings';
-import { getActiveWardrobe, setWardrobeLocation } from '../../db/repositories/wardrobes';
+import {
+  getActiveWardrobe,
+  type LocationSource,
+  setWardrobeLocation,
+} from '../../db/repositories/wardrobes';
 import type { IsoWeekday, LocalTime } from '../../domain/time';
 import type { Activity, CommuteMode } from '../../domain/types';
 import type { City } from '../weather/geocoding';
@@ -64,12 +68,8 @@ export function useSettingsData() {
       setWeekdayActivity(db, weekday, activity);
       saved();
     },
-    setCity: (city: City) => {
-      setWardrobeLocation(db, data.wardrobe.id, {
-        cityName: city.name,
-        latitude: city.latitude,
-        longitude: city.longitude,
-      });
+    setCity: (city: City, source: LocationSource) => {
+      setWardrobeLocation(db, data.wardrobe.id, city, source);
       saved();
     },
   };
