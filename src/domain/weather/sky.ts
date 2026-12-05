@@ -1,6 +1,7 @@
 /**
- * The sky of one forecast hour, from its WMO weather code (Open-Meteo), for
- * « Météo actuelle » on the City settings (BB1).
+ * The sky of one forecast hour, from its WMO weather code (Open-Meteo): the
+ * only reading of the codes (« Météo actuelle » on the City settings, BB1;
+ * isSnow and isClear of the reminders).
  */
 export type Sky =
   | 'clear'
@@ -17,8 +18,7 @@ export type Sky =
   | 'snowShowers'
   | 'thunderstorm';
 
-// WMO 4677 codes as Open-Meteo documents them: the only reading of the codes
-// (isSnow and isClear build on it).
+// WMO 4677 codes as Open-Meteo documents them.
 export function skyOf(weatherCode: number): Sky {
   if (weatherCode <= 1) return 'clear';
   if (weatherCode === 2) return 'partlyCloudy';
