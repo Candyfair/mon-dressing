@@ -119,7 +119,7 @@ export function ShelfCarousel({
             ) : null}
             {piece.wearCount > 0 ? (
               <View style={styles.worn}>
-                <Icon name="worn" size={WORN_ICON} color={colors.inkSecondary} />
+                <Icon name="hanger" size={WORN_ICON} color={colors.inkSecondary} />
                 <Text style={[styles.wornText, { color: colors.inkSecondary }]}>
                   {t('wardrobe.worn', { count: piece.wearCount })}
                 </Text>

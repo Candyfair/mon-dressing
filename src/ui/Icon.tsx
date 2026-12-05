@@ -71,7 +71,8 @@ const ICONS = {
     shapes: [<Circle key="c" cx={12} cy={12} r={8.5} />, <Path key="p" d="M12 7.5V12l3 2" />],
   },
   progress: { strokeWidth: 2.2, shapes: [<Path key="p" d="M12 3a9 9 0 1 0 9 9" />] },
-  // Tab bar (TabBar mockups): Today, Laundry, Wardrobe.
+  // Tab bar (TabBar mockups): Today, Laundry, Wardrobe. The hanger also marks
+  // the wear count in the Wardrobe (Candice, 05/12/2026).
   hanger: {
     strokeWidth: 1.7,
     shapes: [
@@ -248,7 +249,8 @@ const ICONS = {
     strokeWidth: 2,
     shapes: [<Path key="p" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" />],
   },
-  // Wardrobe (05-dressing mockups): the wear count and the layout toggle.
+  // « Ports avant lavage » in the settings (AN mockups). The Wardrobe's wear
+  // count uses the hanger (Candice, 05/12/2026).
   worn: {
     strokeWidth: 1.8,
     shapes: [

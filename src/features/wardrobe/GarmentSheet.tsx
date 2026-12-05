@@ -99,7 +99,7 @@ export function GarmentSheet({
             onPress={() => setIsChoosingType(true)}
           />
           <View style={styles.worn}>
-            <Icon name="worn" size={15} color={colors.inkSecondary} />
+            <Icon name="hanger" size={15} color={colors.inkSecondary} />
             <Text style={[styles.small, { color: colors.inkSecondary }]}>
               {sheet.wearCount > 0
                 ? t('wardrobe.sheet.worn', { count: sheet.wearCount, availability })
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 30 },
   autoSaved: { fontFamily: fontFamilies.text, fontSize: 12.5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.space14 },
-  rotate: { position: 'absolute', right: -spacing.space6, bottom: -spacing.space6 },
+  rotate: { position: 'absolute', right: -spacing.space6, top: -spacing.space6 },
   headInfo: { flex: 1, alignItems: 'flex-start', gap: spacing.space8 },
   title: {
     fontFamily: fontFamilies.display,
