@@ -523,6 +523,7 @@
       "light": "Bien éclairée, sans ombre ni pli",
       "whole": "Entière, au centre du cadre"
     },
+    "frameNote": "Le cadre est un repère : la photo garde aussi ce qui dépasse.",
     "takePhoto": "Prendre la photo",
     "pickFromGallery": "Choisir dans la galerie",
     "addedCount_one": "{{count}} pièce ajoutée, voir",
