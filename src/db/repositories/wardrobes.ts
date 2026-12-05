@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 
-import { type Wardrobe, wardrobes } from '../schema';
+import { settings, SETTINGS_ID, type Wardrobe, wardrobes } from '../schema';
 import type { SyncDatabase } from '../types';
 import { activeWardrobeId } from './settings';
 
@@ -15,16 +15,32 @@ export function getActiveWardrobe(db: SyncDatabase): Wardrobe {
 }
 
 export interface WardrobeLocation {
-  cityName: string;
+  name: string;
   latitude: number;
   longitude: number;
 }
 
-/** The city whose weather the wardrobe follows (SPEC §6.5). */
+// Searched by name, or found once from the phone's position.
+export type LocationSource = 'search' | 'position';
+
+/**
+ * The city whose weather the wardrobe follows (SPEC §6.5), and where it
+ * came from (« Lyon · position » in the Settings): saved together.
+ */
 export function setWardrobeLocation(
   db: SyncDatabase,
   wardrobeId: string,
-  city: WardrobeLocation,
+  { name, latitude, longitude }: WardrobeLocation,
+  source: LocationSource,
 ): void {
-  db.update(wardrobes).set(city).where(eq(wardrobes.id, wardrobeId)).run();
+  db.transaction((tx) => {
+    tx.update(wardrobes)
+      .set({ cityName: name, latitude, longitude })
+      .where(eq(wardrobes.id, wardrobeId))
+      .run();
+    tx.update(settings)
+      .set({ useGeolocation: source === 'position' })
+      .where(eq(settings.id, SETTINGS_ID))
+      .run();
+  });
 }

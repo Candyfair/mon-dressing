@@ -151,8 +151,13 @@ describe('yesterdayOutfit', () => {
 describe('wardrobes', () => {
   it('stores the city of the wardrobe and reads the settings', () => {
     const { db, wardrobeId } = setup();
-    setWardrobeLocation(db, wardrobeId, { cityName: 'Rennes', latitude: 48.11, longitude: -1.68 });
+    const rennes = { name: 'Rennes', latitude: 48.11, longitude: -1.68 };
+    setWardrobeLocation(db, wardrobeId, rennes, 'position');
     expect(getActiveWardrobe(db)).toMatchObject({ cityName: 'Rennes', latitude: 48.11 });
+    expect(getSettings(db).useGeolocation).toBe(true);
+    // Searched by name: the position is no longer followed.
+    setWardrobeLocation(db, wardrobeId, rennes, 'search');
+    expect(getSettings(db).useGeolocation).toBe(false);
     expect(getSettings(db).rotationPace).toBe('long');
   });
 });

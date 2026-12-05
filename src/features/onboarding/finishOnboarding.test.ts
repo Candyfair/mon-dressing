@@ -26,7 +26,12 @@ describe('finishOnboarding', () => {
   it('skipped before the city: Paris, then Today', () => {
     wardrobe(null);
     finishOnboarding('today');
-    expect(setWardrobeLocation).toHaveBeenCalledWith(expect.anything(), 'w', DEFAULT_CITY);
+    expect(setWardrobeLocation).toHaveBeenCalledWith(
+      expect.anything(),
+      'w',
+      DEFAULT_CITY,
+      'search',
+    );
     expect(endOnboarding).toHaveBeenCalled();
     expect(bumpSettingsRevision).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith('/');

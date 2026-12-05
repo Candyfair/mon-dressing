@@ -7,7 +7,7 @@ import { endOnboarding } from './onboardingGate';
 
 // The city when the onboarding is skipped before one is chosen (Candice,
 // 01/12/2026): Today has a weather, changed in the Settings.
-export const DEFAULT_CITY = { cityName: 'Paris', latitude: 48.8566, longitude: 2.3522 };
+export const DEFAULT_CITY = { name: 'Paris', latitude: 48.8566, longitude: 2.3522 };
 
 /**
  * Ends the onboarding, finished or skipped: it never shows again, and the
@@ -15,7 +15,7 @@ export const DEFAULT_CITY = { cityName: 'Paris', latitude: 48.8566, longitude: 2
  */
 export function finishOnboarding(then: 'today' | 'burstAdd'): void {
   const wardrobe = getActiveWardrobe(db);
-  if (wardrobe.cityName === null) setWardrobeLocation(db, wardrobe.id, DEFAULT_CITY);
+  if (wardrobe.cityName === null) setWardrobeLocation(db, wardrobe.id, DEFAULT_CITY, 'search');
   endOnboarding({ now: new Date() });
   // The city, week and commutes chosen: what read them follows.
   bumpSettingsRevision();
