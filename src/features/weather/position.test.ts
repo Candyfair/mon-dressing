@@ -71,18 +71,36 @@ describe('locateCity', () => {
     expect(await locateCity()).toMatchObject({ city: { name: 'Rhône', region: '' } });
   });
 
-  it('finds nothing without a name, a fix or an answer', async () => {
-    jest.mocked(reverseGeocodeAsync).mockResolvedValueOnce([]);
+  it('finds nothing without a city name', async () => {
+    jest.mocked(reverseGeocodeAsync).mockResolvedValue([]);
     expect(await locateCity()).toEqual({ status: 'notFound' });
+  });
 
-    jest.mocked(getCurrentPositionAsync).mockRejectedValueOnce(new Error('off'));
+  it('finds nothing without a fix', async () => {
+    jest.mocked(getCurrentPositionAsync).mockRejectedValue(new Error('off'));
     expect(await locateCity()).toEqual({ status: 'notFound' });
+  });
 
-    jest.useFakeTimers();
-    jest.mocked(getCurrentPositionAsync).mockReturnValueOnce(new Promise(() => undefined));
-    const result = locateCity();
-    await jest.advanceTimersByTimeAsync(15_000);
-    expect(await result).toEqual({ status: 'notFound' });
-    jest.useRealTimers();
+  it('finds nothing when the permission cannot be asked', async () => {
+    jest.mocked(requestForegroundPermissionsAsync).mockRejectedValue(new Error('no activity'));
+    expect(await locateCity()).toEqual({ status: 'notFound' });
+  });
+
+  describe('without an answer', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('gives up after 15 s for the position and its city together', async () => {
+      // The position comes after 10 s, the city never.
+      jest
+        .mocked(getCurrentPositionAsync)
+        .mockReturnValue(
+          new Promise((resolve) => setTimeout(() => resolve(at(45.764043, 4.835659)), 10_000)),
+        );
+      jest.mocked(reverseGeocodeAsync).mockReturnValue(new Promise(() => undefined));
+      const result = locateCity();
+      await jest.advanceTimersByTimeAsync(15_000);
+      expect(await result).toEqual({ status: 'notFound' });
+    });
   });
 });
