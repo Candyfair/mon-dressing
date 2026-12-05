@@ -139,6 +139,19 @@ export function retryCutout(db: SyncDatabase, garmentId: string, { now }: { now:
     .run();
 }
 
+/** The piece's photos after a quarter turn (« Pivoter la photo »). */
+export function setGarmentPhotoPaths(
+  db: SyncDatabase,
+  garmentId: string,
+  paths: { photoOriginalPath: string; photoCutoutPath: string | null },
+  { now }: { now: Date },
+): void {
+  db.update(garments)
+    .set({ ...paths, updatedAt: now })
+    .where(eq(garments.id, garmentId))
+    .run();
+}
+
 /**
  * Deletes a garment for good (Candice, 29/11): its usages and history go by
  * cascade, past outfits keep their slot without it. Its photos are the

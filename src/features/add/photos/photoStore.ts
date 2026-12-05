@@ -3,7 +3,12 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import { cutoutPhotoPath, garmentPhotoDirectory, originalPhotoPath } from './photoPaths';
+import {
+  cutoutPhotoPath,
+  garmentPhotoDirectory,
+  originalPhotoPath,
+  turnedPhotoPath,
+} from './photoPaths';
 
 // Same size as the Android cutout input (SPEC §10.1): no loss for the cutout,
 // about 0.5 MB per photo instead of 3 to 5 MB.
@@ -42,6 +47,62 @@ export async function rotatePhoto(uri: string): Promise<string> {
   const image = await ImageManipulator.manipulate(uri).rotate(90).renderAsync();
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: JPEG_QUALITY });
   return result.uri;
+}
+
+export interface StoredPhotos {
+  originalPath: string;
+  cutoutPath: string | null;
+}
+
+/**
+ * Quarter turn clockwise of a stored garment's photos: the original and,
+ * when there is one, its cutout (a PNG, turned as is rather than cut out
+ * again). Both turns are rendered in the cache first, so a failure leaves
+ * the stored photos untouched. The turned photos get new names
+ * (turnedPhotoPath); the caller saves them and deletes the old ones.
+ */
+export async function rotateGarmentPhotos(
+  photos: StoredPhotos,
+  token: string,
+): Promise<StoredPhotos> {
+  const rendered: { cacheUri: string; relativePath: string }[] = [];
+  try {
+    rendered.push({
+      cacheUri: await rotatePhoto(photoUri(photos.originalPath)),
+      relativePath: turnedPhotoPath(photos.originalPath, token),
+    });
+    if (photos.cutoutPath !== null) {
+      const image = await ImageManipulator.manipulate(photoUri(photos.cutoutPath))
+        .rotate(90)
+        .renderAsync();
+      const result = await image.saveAsync({ format: SaveFormat.PNG });
+      rendered.push({
+        cacheUri: result.uri,
+        relativePath: turnedPhotoPath(photos.cutoutPath, token),
+      });
+    }
+  } catch (error) {
+    rendered.forEach(({ cacheUri }) => discardCachedFile(cacheUri));
+    throw error;
+  }
+  for (const { cacheUri, relativePath } of rendered) {
+    new File(cacheUri).moveSync(destinationFor(relativePath), { overwrite: true });
+  }
+  return {
+    originalPath: rendered[0].relativePath,
+    cutoutPath: rendered[1]?.relativePath ?? null,
+  };
+}
+
+/** Removes stored photos that are no longer used (the previous turn). */
+export function deleteStoredPhotos({ originalPath, cutoutPath }: StoredPhotos): void {
+  for (const relativePath of [originalPath, cutoutPath]) {
+    if (relativePath === null) continue;
+    const file = new File(Paths.document, relativePath);
+    if (file.exists) {
+      file.delete();
+    }
+  }
 }
 
 function destinationFor(relativePath: string): File {

@@ -17,6 +17,7 @@ Sheet, Popup, Option, Button. Voir `design-system/components/<Nom>/README.md`.
 - Les statuts de linge ne se changent pas depuis la fiche (Buanderie, tri du soir et appui long du Dressing).
 - « Changer de type » propose tous les types ; la pièce change d’emplacement avec son type. Une pièce au linge ou à repasser ne peut pas devenir une paire de chaussures (Candice, 29/11). Si la pièce est passée au linge entre-temps, le changement est refusé et le lecteur d’écran annonce « Type inchangé : la pièce est au linge. » (Candice, 29/11).
 - « Photo d’origine » vaut pour tous les écrans (Aujourd’hui, Buanderie, Dressing).
+- Pivoter la photo : bouton rond en verre (44 pt, icône de rotation) posé sur le coin bas droit de la pièce, nom accessible « Pivoter la photo ». Chaque toucher fait un quart de tour à droite de la photo d’origine et de la pièce détourée, enregistré tout de suite, sur tous les écrans. Désactivé pendant le détourage. Absent des maquettes (Candice, 05/12/2026).
 - Détourage échoué (AJ3) : « Le détourage n’a pas fonctionné. La photo d’origine est utilisée. » et « Réessayer ».
 - Suppression (AJ4) : la feuille se ferme, popup centrée avec la pièce en grand (150 pt), « Supprimer ce T-shirt ? » (accordé au type : « cette robe », « ces baskets »), conséquence, « Garder » / « Supprimer » (prune, jamais rouge). La pièce, son historique et ses photos sont supprimés pour de bon ; les tenues passées gardent l’emplacement sans elle (Candice, 29/11).
 
