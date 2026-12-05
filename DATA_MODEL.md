@@ -164,7 +164,7 @@ Created with the main wardrobe on first launch by `ensureDefaults` (`src/db/boot
 | `rotationPace` | text `RotationPace` | "Rotation des tenues": `long` (recency cap 14 days, favourite +3 days) or `short` (10 days, +2 days). Default `long` (migration `0001`) |
 | `wardrobeBikeFilter` | boolean | "Filtre Vélo au Dressing": shows the « Vélo » filter (pieces with the usage `commute.bike`). Default false (migration `0003`) |
 | `morningNotification`, `eveningSortNotification`, `laundryDryNotification` | boolean | Default false (opt-in) |
-| `useGeolocation` | boolean | |
+| `useGeolocation` | boolean | The active wardrobe's city was found from the phone's position (« Lyon · position » in the Settings), read once at « Utiliser ma position »; false when searched by name. Written only with the city (`setWardrobeLocation`). Global while only `main` has a UI; holiday wardrobes (post-v1) will need it per wardrobe |
 | `language` | text | `fr` / `en` |
 | `onboardingCompletedAt` | integer ms, nullable | |
 | `demoCleanupOfferedAt` | integer ms, nullable | Set when the "delete demo garments?" prompt has been shown (SPEC §9.7) |
