@@ -25,6 +25,7 @@ Sheet, Option (tuiles de type, bascules, usages), Button. Voir `design-system/co
 - En haut : « Fermer » (rond en verre) à gauche, « Terminer » à droite (bouton rempli prune `#6E3B41`, texte crème, liseré crème comme les autres boutons prune en sombre).
 - Titre « Ajouter un nouveau vêtement » (Space Grotesk 22 pt, une ligne), puis « Prenez vos pièces en rafale, une photo par vêtement : elles s’ajoutent à la suite. » en texte secondaire.
 - Trois consignes de pose, chacune avec une icône dans une pastille : « À plat, sur un fond uni qui contraste », « Bien éclairée, sans ombre ni pli », « Entière, au centre du cadre ».
+- Sous les coins du bas, centré, en texte secondaire : « Le cadre est un repère : la photo garde aussi ce qui dépasse. » La photo n’est pas recadrée au cadre. Absent de BA1 (Candice, 05/12/2026).
 - En bas : pile des pièces déjà prises avec leur nombre (pastille moutarde), déclencheur au centre (anneau et disque moutarde, couleur des actions en sombre), galerie à droite (rond en verre).
 
 ### Feuille de type (AG2, AG4, AG5)
@@ -124,6 +125,7 @@ Textes visibles (dans l’ordre de lecture) :
 - « À plat, sur un fond uni qui contraste »
 - « Bien éclairée, sans ombre ni pli »
 - « Entière, au centre du cadre »
+- « Le cadre est un repère : la photo garde aussi ce qui dépasse. »
 - « 3 »
 
 
