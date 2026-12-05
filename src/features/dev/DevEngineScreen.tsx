@@ -46,6 +46,7 @@ import { photoUri } from '../add/photos/photoStore';
 import { formatWeatherLines } from '../weather/formatLines';
 import { type City, searchCities } from '../weather/geocoding';
 import { useForecast } from '../weather/useForecast';
+import { wardrobeCoordinates } from '../weather/wardrobeCoordinates';
 import { DevGarmentDetailsSheet } from './DevGarmentDetailsSheet';
 
 const TILE = 64;
@@ -82,10 +83,7 @@ export function DevEngineScreen() {
   // Simulated days: outfits "worn" from today on, in memory only.
   const [history, setHistory] = useState<readonly OutfitSelection[]>([]);
 
-  const coordinates =
-    wardrobe.latitude !== null && wardrobe.longitude !== null
-      ? { latitude: wardrobe.latitude, longitude: wardrobe.longitude }
-      : null;
+  const coordinates = wardrobeCoordinates(wardrobe);
   const forecast = useForecast(coordinates, today);
   const cities = useQuery({
     queryKey: ['cities', citySearch],

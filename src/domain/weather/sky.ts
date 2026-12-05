@@ -17,7 +17,8 @@ export type Sky =
   | 'snowShowers'
   | 'thunderstorm';
 
-// WMO 4677 codes as Open-Meteo documents them.
+// WMO 4677 codes as Open-Meteo documents them: the only reading of the codes
+// (isSnow and isClear build on it).
 export function skyOf(weatherCode: number): Sky {
   if (weatherCode <= 1) return 'clear';
   if (weatherCode === 2) return 'partlyCloudy';
