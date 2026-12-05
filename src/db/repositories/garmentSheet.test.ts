@@ -12,6 +12,7 @@ import {
   getGarmentSheet,
   retryCutout,
   setGarmentFlags,
+  setGarmentPhotoPaths,
   setGarmentType,
   setGarmentUsages,
 } from './garmentSheet';
@@ -169,5 +170,36 @@ describe('deleteGarment', () => {
     expect(db.select().from(outfitItems).all()).toEqual([
       { outfitId: 'o', slot: 'top', garmentId: null },
     ]);
+  });
+});
+
+describe('setGarmentPhotoPaths', () => {
+  const from = { photoOriginalPath: 'photos/a/original.jpg', photoCutoutPath: null };
+  const to = { photoOriginalPath: 'photos/a/original-x.jpg', photoCutoutPath: null };
+
+  it('saves the turned photos', () => {
+    const db = seed();
+    expect(setGarmentPhotoPaths(db, 'a', { from, to }, { now: minutes(1) })).toBe(true);
+    expect(row(db)).toMatchObject({ ...to, updatedAt: minutes(1) });
+  });
+
+  it('keeps the photos when a cutout started during the turn', () => {
+    const db = seed();
+    retryCutout(db, 'a', { now: minutes(1) });
+    expect(setGarmentPhotoPaths(db, 'a', { from, to }, { now: minutes(2) })).toBe(false);
+    expect(row(db)?.photoOriginalPath).toBe(from.photoOriginalPath);
+  });
+
+  it('keeps the photos when they changed during the turn', () => {
+    const db = seed();
+    const other = { photoOriginalPath: 'photos/a/original-y.jpg', photoCutoutPath: null };
+    expect(setGarmentPhotoPaths(db, 'a', { from: other, to }, { now: minutes(1) })).toBe(false);
+    expect(row(db)?.photoOriginalPath).toBe(from.photoOriginalPath);
+  });
+
+  it('writes nothing once the piece is deleted', () => {
+    const db = seed();
+    deleteGarment(db, 'a');
+    expect(setGarmentPhotoPaths(db, 'a', { from, to }, { now: minutes(1) })).toBe(false);
   });
 });

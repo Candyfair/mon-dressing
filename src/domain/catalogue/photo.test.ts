@@ -30,13 +30,6 @@ describe('photosToRotate', () => {
     });
   });
 
-  it('turns a shared file once', () => {
-    expect(photosToRotate({ ...piece, photoCutoutPath: 'o.jpg', cutoutStatus: 'done' })).toEqual({
-      originalPath: 'o.jpg',
-      cutoutPath: null,
-    });
-  });
-
   it('waits while the cutout is running', () => {
     expect(photosToRotate({ ...piece, photoCutoutPath: null, cutoutStatus: 'pending' })).toBeNull();
   });

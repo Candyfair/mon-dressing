@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import type { GarmentSheetData } from '../../db/repositories/garmentSheet';
-import { showsCutout } from '../../domain/catalogue/photo';
+import { photosToRotate, showsCutout } from '../../domain/catalogue/photo';
 import { canNeedIroning, getSubtype } from '../../domain/catalogue/subtypes';
 import { toggleUsage, USAGE_GROUPS, type UsageGroup } from '../../domain/catalogue/usageGroups';
 import { fitsSlot } from '../../domain/lifecycle';
@@ -84,7 +84,7 @@ export function GarmentSheet({
             <IconButton
               icon="rotate"
               accessibilityLabel={t('add.rotateLabel')}
-              disabled={isRotating || sheet.cutoutStatus === 'pending'}
+              disabled={isRotating || photosToRotate(sheet) === null}
               onPress={() => void rotatePhoto()}
             />
           </View>
@@ -132,7 +132,13 @@ export function GarmentSheet({
           <Text style={[styles.noticeText, { color: colors.ink }]}>
             {t('wardrobe.sheet.cutoutFailed')}
           </Text>
-          <Button variant="link" label={t('wardrobe.sheet.retry')} onPress={retryCutout} />
+          <Button
+            variant="link"
+            label={t('wardrobe.sheet.retry')}
+            // A turn in progress would leave the cutout in the old orientation.
+            disabled={isRotating}
+            onPress={retryCutout}
+          />
         </View>
       ) : null}
 
