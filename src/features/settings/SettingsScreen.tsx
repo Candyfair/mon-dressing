@@ -37,6 +37,11 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const { settings, program, wardrobe, update, setTime } = useSettingsData();
   const [sheet, setSheet] = useState<OpenSheet>(null);
+  // « Lyon · position » when the city was found from the position.
+  const cityLabel =
+    wardrobe.cityName !== null && settings.useGeolocation
+      ? t('settings.city.fromPosition', { name: wardrobe.cityName })
+      : (wardrobe.cityName ?? undefined);
   // Leaving the Settings (their first screen closes): Today follows the changes.
   useEffect(() => flushSettingsChanges, []);
 
@@ -112,12 +117,7 @@ export function SettingsScreen() {
             label={t('settings.city.label')}
             control={{
               kind: 'link',
-              value:
-                wardrobe.cityName === null
-                  ? undefined
-                  : settings.useGeolocation
-                    ? t('settings.city.fromPosition', { name: wardrobe.cityName })
-                    : wardrobe.cityName,
+              value: cityLabel,
               onPress: () => router.push('/settings/city'),
             }}
           />

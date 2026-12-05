@@ -15,6 +15,7 @@ export const DEFAULT_CITY = { name: 'Paris', latitude: 48.8566, longitude: 2.352
  */
 export function finishOnboarding(then: 'today' | 'burstAdd'): void {
   const wardrobe = getActiveWardrobe(db);
+  // Not found from the position: no « · position » in the Settings.
   if (wardrobe.cityName === null) setWardrobeLocation(db, wardrobe.id, DEFAULT_CITY, 'search');
   endOnboarding({ now: new Date() });
   // The city, week and commutes chosen: what read them follows.
