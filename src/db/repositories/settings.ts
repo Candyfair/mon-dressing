@@ -26,7 +26,8 @@ export function getSettings(db: SyncDatabase): Settings {
 }
 
 // What the Settings screen changes. The other columns belong to the app
-// (active wardrobe, onboarding and hint bookkeeping).
+// (active wardrobe, onboarding and hint bookkeeping); `useGeolocation`, where
+// the city came from, is saved with it (`setWardrobeLocation`).
 export type EditableSettings = Pick<
   Settings,
   | 'commuteModes'
@@ -43,7 +44,6 @@ export type EditableSettings = Pick<
   | 'morningNotification'
   | 'eveningSortNotification'
   | 'laundryDryNotification'
-  | 'useGeolocation'
 >;
 
 // The four « Horaires » rows.

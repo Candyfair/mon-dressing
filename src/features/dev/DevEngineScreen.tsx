@@ -179,11 +179,7 @@ export function DevEngineScreen() {
   };
 
   const chooseCity = (city: City) => {
-    setWardrobeLocation(db, wardrobe.id, {
-      cityName: city.name,
-      latitude: city.latitude,
-      longitude: city.longitude,
-    });
+    setWardrobeLocation(db, wardrobe.id, city, 'search');
     setWardrobe(getActiveWardrobe(db));
     setCitySearch(null);
     setCityQuery('');
