@@ -38,13 +38,14 @@ beforeEach(() => {
 });
 
 describe('locateCity', () => {
-  it('names the city from the position rounded to about 1 km', async () => {
+  it('names the city from the position, and keeps it rounded to about 1 km', async () => {
     expect(await locateCity()).toEqual({
       status: 'found',
       city: { name: 'Lyon', region: 'Auvergne-Rhône-Alpes', latitude: 45.76, longitude: 4.84 },
     });
-    // The precise position never leaves the phone, even to name the city.
-    expect(reverseGeocodeAsync).toHaveBeenCalledWith({ latitude: 45.76, longitude: 4.84 });
+    // Not rounded for the phone's own service: a rounded point may fall in
+    // the next town (Vanves named Paris, 05/12).
+    expect(reverseGeocodeAsync).toHaveBeenCalledWith({ latitude: 45.764043, longitude: 4.835659 });
   });
 
   it('takes a recent position without waiting for a new one', async () => {
@@ -89,6 +90,25 @@ describe('locateCity', () => {
   describe('without an answer', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
+
+    it('falls back on the last position known after 10 s', async () => {
+      jest.mocked(getCurrentPositionAsync).mockReturnValue(new Promise(() => undefined));
+      jest
+        .mocked(getLastKnownPositionAsync)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(at(48.8566, 2.3522));
+      const result = locateCity();
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(await result).toMatchObject({ status: 'found', city: { latitude: 48.86 } });
+      expect(getLastKnownPositionAsync).toHaveBeenLastCalledWith();
+    });
+
+    it('finds nothing with no new position and none known', async () => {
+      jest.mocked(getCurrentPositionAsync).mockReturnValue(new Promise(() => undefined));
+      const result = locateCity();
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(await result).toEqual({ status: 'notFound' });
+    });
 
     it('gives up after 15 s for the position and its city together', async () => {
       // The position comes after 10 s, the city never.
