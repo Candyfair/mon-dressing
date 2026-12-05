@@ -1,6 +1,7 @@
 import { addMinutes, localTime, type LocalTime } from '../time';
 import type { CommuteMode, DayContext } from '../types';
 import { hoursIn, isRainy, windowWeather } from './evaluate';
+import { skyOf } from './sky';
 import {
   FROST_TEMPERATURE,
   GLOVES_FELT_TEMPERATURE,
@@ -44,8 +45,11 @@ export interface WeatherLinesInput {
 // Commute modes exposed to the wind, for the gloves reminder.
 const EXPOSED_MODES: readonly CommuteMode[] = ['bike', 'scooter', 'motorbike'];
 
-export const isSnow = (code: number) => (code >= 71 && code <= 77) || code === 85 || code === 86;
-export const isClear = (code: number) => code <= 1;
+export const isSnow = (code: number) => {
+  const sky = skyOf(code);
+  return sky === 'snow' || sky === 'snowShowers';
+};
+export const isClear = (code: number) => skyOf(code) === 'clear';
 
 // First point reaching the highest value: "vers 18 h" points at the peak.
 function peak(points: readonly HourlyPoint[], value: (point: HourlyPoint) => number): HourlyPoint {

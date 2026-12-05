@@ -11,6 +11,7 @@ import type { DayContext } from '../../domain/types';
 import { headerTemperatures } from '../../domain/weather';
 import { useSettingsRevision } from '../shared/settingsRevision';
 import { useForecast } from '../weather/useForecast';
+import { wardrobeCoordinates } from '../weather/wardrobeCoordinates';
 
 /** A day's activity, commutes and occasion, from the program. */
 export function dayContext(date: LocalDate, settings: Settings): DayContext {
@@ -58,11 +59,7 @@ export function useDayWeather() {
     };
   }, [date, settings]);
 
-  const coordinates =
-    wardrobe.latitude !== null && wardrobe.longitude !== null
-      ? { latitude: wardrobe.latitude, longitude: wardrobe.longitude }
-      : null;
-  const forecast = useForecast(coordinates, date).data ?? null;
+  const forecast = useForecast(wardrobeCoordinates(wardrobe), date).data ?? null;
 
   const weather = useMemo(
     () => planWeather({ date, timeZone: wardrobe.timeZone, context, settings, forecast }),

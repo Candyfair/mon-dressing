@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { LocationSource } from '../../db/repositories/wardrobes';
+import type { Wardrobe } from '../../db/schema';
 import { localDate } from '../../domain/time';
 import { currentHour, type Sky, skyOf } from '../../domain/weather';
 import { Glass } from '../../ui/Glass';
 import { Icon, type IconName } from '../../ui/Icon';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, radius, spacing } from '../../ui/tokens';
-import { PositionButton, PositionMessage } from '../shared/CityPicker';
+import { OrSeparator, PositionButton, PositionMessage } from '../shared/CityPosition';
 import { CitySearch } from '../shared/CitySearch';
 import { useCityChoice } from '../shared/useCityChoice';
-import type { City } from '../weather/geocoding';
 import { useForecast } from '../weather/useForecast';
+import { wardrobeCoordinates } from '../weather/wardrobeCoordinates';
 import { SettingsPage } from './SettingsPage';
 import { useSettingsData } from './useSettingsData';
 
@@ -28,22 +28,15 @@ export function CityScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { settings, wardrobe, setCity } = useSettingsData();
-  const { position, locate, chooseSearched } = useCityChoice((city: City, source: LocationSource) =>
-    setCity(city, source),
-  );
+  const { position, locate, chooseSearched } = useCityChoice(setCity);
 
   return (
     <SettingsPage title={t('settings.city.label')} backLabel={t('settings.backToSettings')}>
       {wardrobe.cityName !== null ? (
         <ChosenCity
           name={wardrobe.cityName}
+          wardrobe={wardrobe}
           byPosition={settings.useGeolocation}
-          coordinates={
-            wardrobe.latitude !== null && wardrobe.longitude !== null
-              ? { latitude: wardrobe.latitude, longitude: wardrobe.longitude }
-              : null
-          }
-          timeZone={wardrobe.timeZone}
         />
       ) : null}
 
@@ -51,7 +44,7 @@ export function CityScreen() {
         {t('settings.city.change')}
       </Text>
       <CitySearch outlined onChoose={chooseSearched} />
-      <Text style={[styles.or, { color: colors.inkSecondary }]}>{t('settings.city.or')}</Text>
+      <OrSeparator />
       <PositionButton position={position} onPress={() => void locate()} />
       <PositionMessage position={position} />
       <View style={styles.note}>
@@ -67,21 +60,26 @@ export function CityScreen() {
 }
 
 interface ChosenCityProps {
+  // The wardrobe's city name, known to be set.
   name: string;
+  wardrobe: Wardrobe;
   byPosition: boolean;
-  coordinates: { latitude: number; longitude: number } | null;
-  timeZone: string;
 }
 
 /** « Ville choisie »: the city, how it was chosen, and its weather now. */
-function ChosenCity({ name, byPosition, coordinates, timeZone }: ChosenCityProps) {
+function ChosenCity({ name, wardrobe, byPosition }: ChosenCityProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   // The hour the screen opened: enough for « Météo actuelle ».
   const [now] = useState(() => new Date());
-  const forecast = useForecast(coordinates, localDate(now, timeZone)).data ?? null;
+  const { timeZone } = wardrobe;
+  const forecast =
+    useForecast(wardrobeCoordinates(wardrobe), localDate(now, timeZone)).data ?? null;
   const hour = forecast ? currentHour(forecast, now, timeZone) : null;
-  const sky = hour ? skyOf(hour.weatherCode) : null;
+  const weather = hour && {
+    temperature: Math.round(hour.temperature),
+    sky: skyOf(hour.weatherCode),
+  };
 
   return (
     <Glass style={[styles.card, { borderColor: colors.glassEdge }]}>
@@ -98,15 +96,15 @@ function ChosenCity({ name, byPosition, coordinates, timeZone }: ChosenCityProps
         </Text>
       </View>
       {/* Offline or still loading: no weather line rather than a guess. */}
-      {hour && sky ? (
+      {weather ? (
         <View style={[styles.weather, { borderTopColor: colors.divider }]}>
-          <Icon name={SKY_ICONS[sky]} size={18} color={colors.rowIcon} />
+          <Icon name={SKY_ICONS[weather.sky]} size={18} color={colors.rowIcon} />
           <Text style={[styles.weatherText, { color: colors.ink }]}>
             {t('settings.city.weatherNow')}
             <Text style={styles.bold}>
               {t('settings.city.weatherNowValue', {
-                temperature: Math.round(hour.temperature),
-                sky: t(`settings.city.sky.${sky}`),
+                temperature: weather.temperature,
+                sky: t(`settings.city.sky.${weather.sky}`),
               })}
             </Text>
           </Text>
@@ -183,13 +181,6 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-  },
-  or: {
-    marginTop: spacing.space16,
-    marginBottom: 12,
-    textAlign: 'center',
-    fontFamily: fontFamilies.text,
-    fontSize: 13,
   },
   note: {
     marginTop: 12,
