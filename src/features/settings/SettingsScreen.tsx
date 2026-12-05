@@ -112,7 +112,12 @@ export function SettingsScreen() {
             label={t('settings.city.label')}
             control={{
               kind: 'link',
-              value: wardrobe.cityName ?? undefined,
+              value:
+                wardrobe.cityName === null
+                  ? undefined
+                  : settings.useGeolocation
+                    ? t('settings.city.fromPosition', { name: wardrobe.cityName })
+                    : wardrobe.cityName,
               onPress: () => router.push('/settings/city'),
             }}
           />

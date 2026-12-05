@@ -2,25 +2,23 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
+import type { LocationSource } from '../../db/repositories/wardrobes';
 import { useTheme } from '../../ui/theme';
 import { fontFamilies, spacing } from '../../ui/tokens';
-import { CitySearch } from '../shared/CitySearch';
+import { CityPicker } from '../shared/CityPicker';
 import { CommutePicker } from '../shared/CommutePicker';
 import { WeekPicker } from '../shared/WeekPicker';
 import { useSettingsData } from '../settings/useSettingsData';
 import type { City } from '../weather/geocoding';
 import { OnboardingStep } from './OnboardingStep';
 
-/**
- * AL2: the city, for the weather. Choosing one goes on. « Utiliser ma
- * position » comes with the geolocation (its own PR).
- */
+/** AL2: the city, for the weather. Finding or choosing one goes on. */
 export function CityStep() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { wardrobe, setCity } = useSettingsData();
-  const choose = (city: City) => {
-    setCity(city);
+  const choose = (city: City, source: LocationSource) => {
+    setCity(city, source);
     router.push('/onboarding/week');
   };
   return (
@@ -35,7 +33,7 @@ export function CityStep() {
           {t('settings.city.current', { name: wardrobe.cityName })}
         </Text>
       ) : null}
-      <CitySearch onChoose={choose} />
+      <CityPicker onChoose={choose} />
     </OnboardingStep>
   );
 }
