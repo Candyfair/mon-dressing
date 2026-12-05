@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
@@ -12,11 +13,14 @@ import {
   setGarmentFlags,
   setGarmentType,
   setGarmentUsages,
+  setGarmentPhotoPaths,
 } from '../../db/repositories/garmentSheet';
+import { photosToRotate } from '../../domain/catalogue/photo';
 import type { SubtypeKey } from '../../domain/catalogue/subtypes';
 import type { Usage } from '../../domain/types';
 import { cutoutQueue } from '../add/cutout';
-import { photoUri } from '../add/photos/photoStore';
+import { deleteStoredPhotos, photoUri, rotateGarmentPhotos } from '../add/photos/photoStore';
+import { reportError } from '../add/reportError';
 
 // As many recent types as the burst type sheet.
 const RECENT_TYPES = 3;
@@ -30,6 +34,9 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
   const { t } = useTranslation();
   const [sheet, setSheet] = useState<GarmentSheetData | null>(() => getGarmentSheet(db, garmentId));
   const [recent] = useState(() => recentSubtypes(db, wardrobeId, RECENT_TYPES));
+  // A quarter turn is being written: a second tap waits for it.
+  const [isRotating, setIsRotating] = useState(false);
+  const isRotatingRef = useRef(false);
   // A cutout may end after the sheet has closed.
   const isOpen = useRef(true);
   useEffect(() => {
@@ -48,6 +55,36 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
   return {
     sheet,
     recent,
+    isRotating,
+    /** « Pivoter la photo »: a quarter turn clockwise, saved at once. */
+    rotatePhoto: async () => {
+      const photos = sheet && photosToRotate(sheet);
+      if (!photos || isRotatingRef.current) return;
+      isRotatingRef.current = true;
+      setIsRotating(true);
+      try {
+        // Short token: the photo folder already names the garment.
+        const turned = await rotateGarmentPhotos(photos, randomUUID().slice(0, 8));
+        try {
+          setGarmentPhotoPaths(
+            db,
+            garmentId,
+            { photoOriginalPath: turned.originalPath, photoCutoutPath: turned.cutoutPath },
+            at(),
+          );
+        } catch (error) {
+          deleteStoredPhotos(turned);
+          throw error;
+        }
+        deleteStoredPhotos(photos);
+        refresh();
+      } catch (error) {
+        reportError(error);
+      } finally {
+        isRotatingRef.current = false;
+        if (isOpen.current) setIsRotating(false);
+      }
+    },
     setFlags: (flags: GarmentFlags) => {
       setGarmentFlags(db, garmentId, flags, at());
       refresh();

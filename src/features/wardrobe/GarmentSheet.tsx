@@ -11,6 +11,7 @@ import { fitsSlot } from '../../domain/lifecycle';
 import type { Usage } from '../../domain/types';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { IconButton } from '../../ui/IconButton';
 import { SegmentedControl } from '../../ui/SegmentedControl';
 import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
@@ -54,11 +55,8 @@ export function GarmentSheet({
 }: GarmentSheetProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { sheet, recent, setFlags, setUsages, setType, retryCutout } = useGarmentSheet(
-    garmentId,
-    wardrobeId,
-    onChange,
-  );
+  const { sheet, recent, isRotating, rotatePhoto, setFlags, setUsages, setType, retryCutout } =
+    useGarmentSheet(garmentId, wardrobeId, onChange);
   const [isChoosingType, setIsChoosingType] = useState(false);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<UsageGroup>>(new Set(['weather']));
   if (!sheet) return null;
@@ -79,7 +77,18 @@ export function GarmentSheet({
   const details = (
     <>
       <View style={styles.head}>
-        <OutfitPiece piece={sheetLook(sheet, label)} frame={PIECE} badges={false} />
+        {/* Rotate: not in the mockups, placement chosen by Candice (05/12/2026). */}
+        <View>
+          <OutfitPiece piece={sheetLook(sheet, label)} frame={PIECE} badges={false} />
+          <View style={styles.rotate}>
+            <IconButton
+              icon="rotate"
+              accessibilityLabel={t('add.rotateLabel')}
+              disabled={isRotating || sheet.cutoutStatus === 'pending'}
+              onPress={() => void rotatePhoto()}
+            />
+          </View>
+        </View>
         <View style={styles.headInfo}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
             {label}
@@ -261,6 +270,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 30 },
   autoSaved: { fontFamily: fontFamilies.text, fontSize: 12.5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.space14 },
+  rotate: { position: 'absolute', right: -spacing.space6, bottom: -spacing.space6 },
   headInfo: { flex: 1, alignItems: 'flex-start', gap: spacing.space8 },
   title: {
     fontFamily: fontFamilies.display,
