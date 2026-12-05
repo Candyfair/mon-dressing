@@ -29,6 +29,8 @@ const CORNER_RADIUS = 14;
 // Space from the tips to the corners, and from the frame to the buttons.
 const FRAME_MARGIN_TOP = 18;
 const FRAME_MARGIN_BOTTOM = 32;
+// Space from the bottom corners to the note under the frame.
+const NOTE_GAP = spacing.space10;
 // Night veil over the picture outside the frame, 86 % in BA1 (no token).
 const VEIL_OPACITY = 0.86;
 // Fill of the tip icon discs, 18 % in BA1 (no token).
@@ -133,13 +135,24 @@ export function BurstCamera({
     const { y, height: introHeight } = event.nativeEvent.layout;
     setIntroBottom(y + introHeight);
   };
+  // Height of the note under the frame, measured too.
+  const [noteHeight, setNoteHeight] = useState<number | null>(null);
+  const onNoteLayout = (event: LayoutChangeEvent) => {
+    setNoteHeight(event.nativeEvent.layout.height);
+  };
   const frame =
-    introBottom === null
+    introBottom === null || noteHeight === null
       ? null
       : frameBetween(
           width,
           introBottom + FRAME_MARGIN_TOP,
-          height - footerBottom - FOOTER_HEIGHT - FRAME_MARGIN_BOTTOM,
+          height -
+            footerBottom -
+            FOOTER_HEIGHT -
+            FRAME_MARGIN_BOTTOM -
+            CORNER_GAP -
+            NOTE_GAP -
+            noteHeight,
         );
 
   return (
@@ -206,6 +219,17 @@ export function BurstCamera({
           ))}
         </View>
       </View>
+
+      {/* Placed under the frame once both blocks are measured. */}
+      <Text
+        style={[
+          styles.note,
+          frame ? { top: frame.bottom + CORNER_GAP + NOTE_GAP } : styles.unplaced,
+        ]}
+        onLayout={onNoteLayout}
+      >
+        {t('add.frameNote')}
+      </Text>
 
       <View style={[styles.footer, { bottom: footerBottom }]}>
         {addedCount > 0 ? (
@@ -309,6 +333,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: cameraColors.ink,
   },
+  note: {
+    position: 'absolute',
+    left: FRAME_SIDE,
+    right: FRAME_SIDE,
+    fontFamily: fontFamilies.text,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    color: cameraColors.inkSecondary,
+  },
+  unplaced: { top: 0, opacity: 0 },
   footer: {
     position: 'absolute',
     left: 0,
