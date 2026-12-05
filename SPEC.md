@@ -188,7 +188,7 @@ Usages are **tags the user gives a garment**, in four groups. The app never dedu
 
 ### §6.5 Location
 - City set at onboarding or in the Settings ("Utiliser ma position" or city search).
-- "Utiliser ma position": the permission is asked when the button is touched, never before; **approximate position only**, while the app is used. Coordinates are rounded to 0.01° (about 1 km) before they are saved or sent. The phone's own service (Apple, Google) names the city from the rounded position: to be said in the privacy policy (§13.4).
+- "Utiliser ma position": the permission is asked when the button is touched, never before; **approximate position only**, while the app is used. Coordinates are rounded to 0.01° (about 1 km) before they are saved or sent to the weather. The phone's own service (Apple, Google), which already has the position, names the city from it unrounded: a rounded point may fall in the next town (Candice, 05/12/2026). To be said in the privacy policy (§13.4). No new position within 10 s: the last one known, even old.
 - The position is read once, when the button is touched: the city found is saved and never read again on its own (the main wardrobe does not travel; Candice, 05/12/2026). Moving: touch the button again, or search. Holiday wardrobes will have their own city (post-v1).
 - On Android, if the network location is off, the phone offers to turn it on when the button is touched (without it, no approximate position).
 - Each wardrobe can carry its own city (holiday wardrobes, post-v1 UI).
