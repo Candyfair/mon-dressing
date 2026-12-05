@@ -33,6 +33,9 @@ const FONT_FAMILIES = [
 // iOS camera prompt, from design/specs/07-ajout-en-rafale.md (AG3).
 const CAMERA_PERMISSION = 'Frog-à-porter en a besoin pour photographier vos vêtements.';
 
+// iOS location prompt, shown by « Utiliser ma position » only.
+const LOCATION_PERMISSION = 'Frog-à-porter en a besoin pour la météo de votre ville.';
+
 const fontDefinitions = ({ files, folder }: (typeof FONT_FAMILIES)[number]) =>
   Object.entries(files).map(([weight, file]) => ({
     path: `node_modules/@expo-google-fonts/${folder}/${file}`,
@@ -55,6 +58,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: applicationId,
+    // The weather only needs the approximate position (expo-location declares both).
+    blockedPermissions: ['android.permission.ACCESS_FINE_LOCATION'],
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -106,6 +111,19 @@ const config: ExpoConfig = {
     ],
     // Local notifications only: no push, no APNs entitlement (SPEC §11.1).
     ['expo-notifications', { enableRemoteNotifications: false }],
+    // The approximate position, while the app is used: no background location,
+    // no precise position, no motion activity. `false` removes the English prompts.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission: LOCATION_PERMISSION,
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+        locationFullAccuracyPermission: false,
+        motionUsagePermission: false,
+        isIosReducedAccuracyByDefault: true,
+      },
+    ],
     // Android: keeps the ML Kit model list to subject segmentation (manifest merge).
     './modules/subject-cutout/plugin/withSubjectSegmentationModel.js',
     // iOS 17 is the floor of Vision's VNGenerateForegroundInstanceMaskRequest (SPEC §10.1).
