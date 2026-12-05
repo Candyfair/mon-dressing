@@ -798,7 +798,29 @@
       "list": "Villes",
       "none": "Aucune ville trouvée.",
       "offline": "Recherche impossible sans connexion.",
-      "current": "Météo de {{name}}."
+      "current": "Météo de {{name}}.",
+      "chosen": "Ville choisie",
+      "byPosition": "Choisie avec votre position",
+      "bySearch": "Choisie par recherche",
+      "weatherNow": "Météo actuelle : ",
+      "weatherNowValue": "{{temperature}}°, {{sky}}",
+      "change": "Changer de ville",
+      "positionNote": "Votre position n’est demandée qu’une seule fois, quand vous touchez ce bouton. La ville ne suit pas ensuite vos déplacements : pour la changer, choisissez de nouveau « Utiliser ma position » ou cherchez une ville.",
+      "sky": {
+        "clear": "ciel dégagé",
+        "partlyCloudy": "éclaircies",
+        "overcast": "ciel couvert",
+        "fog": "brouillard",
+        "drizzle": "bruine",
+        "lightRain": "pluie fine",
+        "rain": "pluie",
+        "heavyRain": "forte pluie",
+        "freezingRain": "pluie verglaçante",
+        "snow": "neige",
+        "showers": "averses",
+        "snowShowers": "averses de neige",
+        "thunderstorm": "orage"
+      }
     },
     "times": {
       "outfitReadyTime": "Tenue prête à",

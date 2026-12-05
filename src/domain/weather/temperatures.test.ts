@@ -1,6 +1,6 @@
 import { zonedInstant } from '../time';
 import { buildForecast } from './__fixtures__/buildForecast';
-import { headerTemperatures } from './temperatures';
+import { currentHour, headerTemperatures } from './temperatures';
 
 const PARIS = 'Europe/Paris';
 const forecast = buildForecast(
@@ -23,5 +23,17 @@ describe('headerTemperatures', () => {
   it('is unknown when the forecast does not cover the day', () => {
     const now = zonedInstant('2026-10-30', '09:00', PARIS);
     expect(headerTemperatures(forecast, now, PARIS)).toBeNull();
+  });
+});
+
+describe('currentHour', () => {
+  it('is the hour now falls in', () => {
+    const now = zonedInstant('2026-10-27', '08:40', PARIS);
+    expect(currentHour(forecast, now, PARIS)?.temperature).toBe(9);
+  });
+
+  it('is unknown when the forecast does not cover the day', () => {
+    const now = zonedInstant('2026-10-30', '09:00', PARIS);
+    expect(currentHour(forecast, now, PARIS)).toBeNull();
   });
 });
