@@ -84,10 +84,11 @@ export function useGarmentSheet(garmentId: string, wardrobeId: string, onChange:
         });
         // Deleted during the turn: the moves recreated its photo folder.
         if (!saved && getGarmentSheet(db, garmentId) === null) deleteGarmentPhotos(garmentId);
-        refresh();
       } catch (error) {
         reportError(error);
       } finally {
+        // Also after an error: a turn may be saved even if a cleanup failed.
+        refresh();
         isRotatingRef.current = false;
         if (isOpen.current) setIsRotating(false);
       }
