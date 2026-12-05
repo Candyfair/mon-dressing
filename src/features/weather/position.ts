@@ -1,6 +1,6 @@
 // The phone's position, for the weather only (SPEC §6.5): read once, when
 // « Utiliser ma position » is touched; approximate, and rounded before it is
-// saved or sent. The phone's own service names the city.
+// saved or sent to the weather. The phone's own service names the city.
 import {
   Accuracy,
   enableNetworkProviderAsync,
@@ -21,6 +21,8 @@ const RECENT_MS = 15 * 60 * 1000;
 // For the position and its city together: without a fix (indoors, no
 // network), the phone may never answer.
 const TIMEOUT_MS = 15_000;
+// For a new position, before falling back on the last one known.
+const CURRENT_MS = 10_000;
 
 /** About 1 km: the weather needs no more. */
 export function roundCoordinates({ latitude, longitude }: Coordinates): Coordinates {
@@ -53,30 +55,45 @@ export async function locateCity(): Promise<PositionResult> {
 }
 
 async function findCity(): Promise<PositionResult> {
-  const coordinates = roundCoordinates(await currentCoordinates());
-  const [address] = await reverseGeocodeAsync(coordinates);
+  const position = await currentCoordinates();
+  // Named by the phone's own service, which already has the position: from
+  // the position itself, as a rounded one may fall in the next town.
+  const [address] = await reverseGeocodeAsync(position);
   // A village may have no city of its own in the phone's service.
   const name = address?.city ?? address?.district ?? address?.subregion;
   if (!name) return { status: 'notFound' };
-  return { status: 'found', city: { ...coordinates, name, region: address.region ?? '' } };
+  return {
+    status: 'found',
+    city: { ...roundCoordinates(position), name, region: address.region ?? '' },
+  };
 }
 
 async function currentCoordinates(): Promise<Coordinates> {
   const recent = await getLastKnownPositionAsync({ maxAge: RECENT_MS });
-  const position =
-    recent ??
-    (await getCurrentPositionAsync({
-      accuracy: Accuracy.Balanced,
-      // `locateCity` already asked to turn the network location on.
-      mayShowUserSettingsDialog: false,
-    }));
-  return position.coords;
+  if (recent) return recent.coords;
+  try {
+    const current = await withTimeout(
+      getCurrentPositionAsync({
+        accuracy: Accuracy.Balanced,
+        // `locateCity` already asked to turn the network location on.
+        mayShowUserSettingsDialog: false,
+      }),
+      CURRENT_MS,
+    );
+    return current.coords;
+  } catch (error) {
+    // An approximate request may get no answer at all (Galaxy A06, 05/12):
+    // the last position known, even old, still names the city.
+    const last = await getLastKnownPositionAsync();
+    if (last) return last.coords;
+    throw error;
+  }
 }
 
 // Only stops the wait: the phone's request goes on, and its late answer is dropped.
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms = TIMEOUT_MS): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('Position: no answer')), TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error('Position: no answer')), ms);
     promise.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }
