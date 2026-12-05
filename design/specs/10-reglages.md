@@ -33,7 +33,8 @@ SettingsGroup (lignes, interrupteurs, compteurs), Popup, Sheet, Button. Voir `de
 - Horaires : une feuille avec deux roues qui bouclent (heures, minutes de 5 en 5). Temps de séchage : un compteur de 6 en 6 h, de 6 à 72 h.
 - « Ports avant lavage » est grisé et ne s’ouvre pas tant qu’« Aération » est éteinte : la limite ne change que l’icône conseillée entre aérer et laver.
 - Ports avant lavage : tous les types qui vont au lavage ; ligne de source « Valeurs de départ inspirées des repères de l’ADEME. »
-- Ville : « Météo de {ville}. » au-dessus de la recherche, dans la police des libellés de lignes, plus loin du titre.
+- Ville : « Utiliser ma position » et la recherche, comme AL2 (`09-onboarding.md`). Ligne des Réglages : « Lyon · position » quand la ville vient de la position, « Lyon » quand elle a été cherchée. La position n’est lue qu’au toucher du bouton (Candice, 05/12/2026).
+- Ville : « Météo de {ville}. » au-dessus, dans la police des libellés de lignes, plus loin du titre.
 - Chaque compteur est lu comme un seul réglable (glisser vers le haut ou le bas).
 - Android : les cartes des Réglages sont teintées sans flou (écran lent à s’ouvrir et peu réactif sur l’A06).
 

@@ -14,6 +14,10 @@ Button, Dots, Option, Sheet. Voir `design-system/components/<Nom>/README.md`.
 
 - AL1 : « Chaque matin, une tenue prête selon la météo et votre journée. » Deux portes : « Créer mon dressing » et « Découvrir avec un dressing de démo ».
 - AL2 Ville : « Utiliser ma position » ou recherche de ville. Seule la ville sert à la météo.
+  - L’autorisation est demandée au toucher du bouton, jamais avant (position approximative). Texte de la demande iOS : « Frog-à-porter en a besoin pour la météo de votre ville. »
+  - Pendant la recherche, le bouton est inactif : « Recherche de votre position… ». Ville trouvée : enregistrée, puis étape suivante. La position n’est plus relue ensuite.
+  - Refus, sous le bouton : « Position refusée : autorisez-la dans les réglages du téléphone, ou cherchez votre ville. »
+  - Échec : « Position introuvable : vérifiez que la localisation du téléphone est activée, ou cherchez votre ville. »
 - AL3 Semaine type : chaque jour Bureau / Télétravail / Détente. Un jour différent se change le matin même.
 - AL4 Trajet : plusieurs choix possibles (À pied, Vélo, Trottinette, Transports en commun, Voiture, Moto).
 - AL5 Prêt : « Il ne manque que vos vêtements », « Commencer l’ajout en rafale », « Essayer avec le dressing de démo », « Plus tard ». Les libellés de démo d’AL1 et AL5 restent différents.

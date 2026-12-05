@@ -187,7 +187,10 @@ Usages are **tags the user gives a garment**, in four groups. The app never dedu
 - Sky line: rain peak ≥ 40 % and its hour, else snow, sunny all day, cloudy (at least half of the hours) or clear sky. Advice line, by priority: umbrella (at the commute time, or the first rainy hour; also for rain outside the windows), frost (air ≤ 0 °C in a morning window, "until" the last freezing hour), gloves and scarf (felt < 5 °C on a bike, scooter or motorbike commute), heat (felt ≥ 30 °C), else the day's maximum. Indoor days only get heat and the maximum.
 
 ### §6.5 Location
-- City set at onboarding ("Utiliser ma position" or city search).
+- City set at onboarding or in the Settings ("Utiliser ma position" or city search).
+- "Utiliser ma position": the permission is asked when the button is touched, never before; **approximate position only**, while the app is used. Coordinates are rounded to 0.01° (about 1 km) before they are saved or sent. The phone's own service (Apple, Google) names the city from the rounded position: to be said in the privacy policy (§13.4).
+- The position is read once, when the button is touched: the city found is saved and never read again on its own (the main wardrobe does not travel; Candice, 05/12/2026). Moving: touch the button again, or search. Holiday wardrobes will have their own city (post-v1).
+- On Android, if the network location is off, the phone offers to turn it on when the button is touched (without it, no approximate position).
 - Each wardrobe can carry its own city (holiday wardrobes, post-v1 UI).
 
 **End-to-end verification (§6):** with recorded forecasts, office day, "Je sors le midi" off: rain at 14:00 → no Rain condition, reminder only; rain at 18:00 → Rain condition; "Je sors le midi" on: rain at 12:30 → Rain condition; cold morning / mild afternoon → category from the morning.
