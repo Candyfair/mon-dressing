@@ -58,6 +58,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 
 ### Personnage météo
 - Grenouille kawaii en couleur, 116 pt, six tenues : forte chaleur, ensoleillé, nuageux, pluie, froid, neige. Les dessins définitifs sont dans `assets/mascot/`, identiques en clair et en sombre ; la planche AC n’est plus qu’une esquisse d’origine.
+- Animée avec Rive (décision de Candice du 10/12/2026, `SPEC.md` §9.9) : une entrée animée, ou un passage d’une tenue à l’autre, à la fin du tri ; puis une petite boucle (clignement, respiration) avec la météo de demain qui bouge derrière elle (pluie qui tombe, nuages qui passent, neige…). Le choix entre l’entrée et le changement de tenue, et les durées, se règlent sur le prototype. Pas de réaction au toucher.
 - Sa tenue suit les catégories du moteur pour demain (le ressenti le plus bas sur les trajets et sorties, ou sur la journée active un jour sans sortie), la neige et la pluie d’abord (décision de Candice du 21/11/2026) :
 
 | Demain | Tenue | Nom accessible |
@@ -76,7 +77,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - Pendant le tri, le nom d’une pièce ne dit que ce que l’écran montre : sa place, son nom et son choix (« Haut : Chemise blanche, au sale »). Ni le nombre de ports, ni pièce forte, ni l’aération (décision de Candice du 21/11/2026).
 - Les maquettes X2 et Y2 montrent encore Favori dans l’éventail, et les noms accessibles des écrans ci-dessous le nombre de ports (« porté 4 fois ») : les règles ci-dessus font foi.
 - La progression est annoncée (« 2 pièces triées sur 5 »).
-- Mouvement réduit : pas d’envol, état final directement.
+- Mouvement réduit : pas d’envol, état final directement ; la grenouille immobile, dans sa pose finale.
 
 ## Questions ouvertes
 

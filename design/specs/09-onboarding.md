@@ -21,6 +21,7 @@ Button, Dots, Option, Sheet. Voir `design-system/components/<Nom>/README.md`.
 - AL3 Semaine type : chaque jour Bureau / Télétravail / Détente. Un jour différent se change le matin même.
 - AL4 Trajet : plusieurs choix possibles (À pied, Vélo, Trottinette, Transports en commun, Voiture, Moto).
 - AL5 Prêt : « Il ne manque que vos vêtements », « Commencer l’ajout en rafale », « Essayer avec le dressing de démo », « Plus tard ». Les libellés de démo d’AL1 et AL5 restent différents.
+- Grenouille d’AL1 et d’AL5 : animée (`SPEC.md` §9.9), avec une entrée animée ou un passage d’une tenue à l’autre, à régler sur le prototype. Pas de réaction au toucher. Mouvement réduit : immobile, dans sa pose finale.
 - En-tête : « Retour », points d’étapes, « Passer ». Bouton principal pleine largeur en `action` (vert forêt / moutarde).
 - Dressing de démo : pièces d’exemple marquées comme telles. Elles ne s’installent que si le dressing est vide, et ne cohabitent pas par défaut avec les pièces de l’utilisatrice.
 - Dès que l’utilisatrice commence à photographier ses propres vêtements, l’application propose d’effacer les pièces de démo (`07-ajout-en-rafale.md`, AV1 et AW1). Si elle refuse, elles restent et se suppriment d’un coup dans les réglages, sans toucher à ses propres pièces.
@@ -34,6 +35,7 @@ Button, Dots, Option, Sheet. Voir `design-system/components/<Nom>/README.md`.
 
 - Contenu exact du dressing de démo.
 - Illustration d’accueil du personnage.
+- Animation de la grenouille d’accueil : entrée ou changement de tenue.
 
 ## Écrans validés
 
