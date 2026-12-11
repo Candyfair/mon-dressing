@@ -32,4 +32,5 @@ import { Image } from 'expo-image';
 ```
 
 - The mascot is decorative next to the weather sentence, but keeps an accessible label (see AA2 in `design/specs/04-tri-du-soir.md`).
-- Reduced motion: no animation on the mascot itself.
+- The frog is animated with Rive (`SPEC.md` §9.9). These PNGs stay in use until the Rive file replaces them.
+- Reduced motion: the frog still, in its final pose.

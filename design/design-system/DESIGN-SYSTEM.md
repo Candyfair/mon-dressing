@@ -148,6 +148,8 @@ Quatre étagères (LaundryShelf) dans l’ordre du cycle : Au sale → « Lessiv
 
 Une grenouille kawaii en couleur, dessinée par Candice, 116 pt. Six tenues selon la météo du lendemain : forte chaleur (contente), ensoleillé (lunettes de soleil), nuageux (manteau), pluie (parapluie et bottes), froid (bonnet et écharpe), neige (skis et bâtons). Les dessins définitifs sont dans `assets/mascot/` ; les mêmes images servent aux deux thèmes.
 
+La grenouille est animée partout où elle apparaît (Rive, décision de Candice du 10/12/2026, `SPEC.md` §9.9) : à l’onboarding et à la fin du tri, une entrée animée ou un passage d’une tenue à l’autre ; quand elle annonce le temps de demain, une petite boucle (clignement, respiration) avec sa météo qui bouge derrière elle (pluie qui tombe, nuages qui passent). Pas de réaction au toucher. Mouvement réduit : la grenouille immobile, dans sa pose finale.
+
 ## Typographie
 
 Deux familles Google Fonts (OFL), sans fichier local : `display` (Space Grotesk) et `text` (Instrument Sans). Les styles sont dans `tokens.json`. Chiffres tabulaires pour la température. Le texte suit la taille de police du système (Dynamic Type) ; prévoir que les libellés français sont plus longs.
@@ -185,4 +187,4 @@ React Native / Expo, Reanimated 4, expo-image. Le verre utilise expo-blur avec u
 
 ## Pas encore couvert
 
-Personnage météo final, durées d’animation (à régler sur le prototype Expo).
+Durées d’animation (à régler sur le prototype Expo) ; animations du personnage météo, écran par écran (à régler sur le prototype Rive).

@@ -280,7 +280,7 @@ or toIron cleared). No wear is counted.
 - An incomplete outfit's empty row offers « Ajouter la pièce portée » (burst add): the piece added joins the outfit and is sorted like the others.
 - The choices stay on screen and are written **only at "Terminer le tri"**, in one transaction: sorted pieces are recorded as worn (a probable outfit becomes the day's validated one), **a piece left unsorted was not worn** (its morning wear is taken back), then each sorted piece moves. Closing the app before that loses the choices and writes nothing.
 - Two round buttons where "Je porte cette tenue" stands: "Terminer le tri", and on its left, while pieces have no choice, "Ranger le reste : N pièces" in the colours of the Ranger icon. Both ask in place on a first tap: « Ranger le reste et terminer ? », then it puts away every piece without a choice **and finishes the sort** (the pill folds back, the Ranger icons appear one after the other, the wardrobe button dashes into "Terminer le tri" and melts in, which takes the blow, then reacts as on the morning validation); « 2 pièces non triées · Non portées aujourd’hui ? », then the sort finishes. "Terminer le tri" is active from the start.
-- **End animation** (played once, about 2.5 s, faster than the mockup; it starts at once and the sort is written while the pieces fly): the ring is full and the check appears; pieces fly to their tab, one after the other (dirty to Laundry; aired and put away to Wardrobe, since an aired piece is worn again like a stored one; a piece not worn goes back to its place, to Wardrobe, and counts in its badge); "+N" badges appear on the tabs as they land and fade before the end; then "Tout est rangé", **tomorrow's weather** and the **weather mascot (frog)**, dressed for tomorrow by the engine's categories (snow and rain first); the card shows the summary, then, if a piece was aired, flips to the **"washes avoided" counter** (pieces aired instead of washed during evening sorts this calendar month), animated increment, and stays there. No « Modifier »: a sort is not undone. Reopening Today after the sort shows the final state. Reduced motion: final state directly.
+- **End animation** (played once, about 2.5 s, faster than the mockup; it starts at once and the sort is written while the pieces fly): the ring is full and the check appears; pieces fly to their tab, one after the other (dirty to Laundry; aired and put away to Wardrobe, since an aired piece is worn again like a stored one; a piece not worn goes back to its place, to Wardrobe, and counts in its badge); "+N" badges appear on the tabs as they land and fade before the end; then "Tout est rangé", **tomorrow's weather** and the **weather mascot (frog)**, animated (§9.9), dressed for tomorrow by the engine's categories (snow and rain first); the card shows the summary, then, if a piece was aired, flips to the **"washes avoided" counter** (pieces aired instead of washed during evening sorts this calendar month), animated increment, and stays there. No « Modifier »: a sort is not undone. Reopening Today after the sort shows the final state. Reduced motion: final state directly.
 - No notification by default (opt-in in Settings).
 - If the sort is skipped: items stay `stored` with incremented counters; errors are corrected later from the Wardrobe long press.
 - Details, copy and accessibility: `design/specs/04-tri-du-soir.md`.
@@ -363,6 +363,16 @@ Full-screen camera, always dark ("Posez la pièce à plat, bien éclairée", sta
 - Dressing de démo (§9.7).
 - À propos: Frog-à-porter et moi, Offrez-moi un thé (Tier 2, §13.6), Écrire à la développeuse, Politique de confidentialité, Données météo (Open-Meteo attribution), Version.
 - Language (Tier 2).
+
+### §9.9 Weather mascot — `assets/mascot/`, `design/specs/04`, `06`, `09`
+- The frog is animated wherever it appears: onboarding (AL1/AM1, AL5/AM5), end of the evening sort, empty Laundry. Animations made with Rive.
+- Unchanged: the seven states (welcome + six weathers), one square frame with a shared baseline, 116 pt, the same drawing in both themes, the same accessible names.
+- Onboarding and end of the evening sort: an animated entrance, or a change from one outfit to another; which one, screen by screen, is settled on the prototype.
+- When it announces tomorrow's weather: a short loop (blink, breathing) with its weather moving behind it (rain falling, clouds drifting…).
+- No reaction to touch: the frog is not a control.
+- The app still chooses the outfit (§8.5); the animation only shows it.
+- Reduced motion: the frog still, in its final pose.
+- Durations, curves and the empty Laundry's animation are settled on a first prototype (the rain frog), before the seven states are redrawn for animation. The Rive runtime is a new dependency, decided at integration (level 1).
 
 **End-to-end verification (§9):** on iPhone 12 mini and Galaxy A06: open on a cold rainy office day → two columns with two layers; change the coat via its sheet; swipe the top; validate; at 20:00 sort via long press; check with VoiceOver that every gesture has an action; enable reduce-motion and redo the flow.
 
@@ -562,6 +572,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-30 | Wardrobe header: « + » next to the title; filters Disponibles, Favoris, Sport | « + » bottom right where Today's « Valider » sits, Settings button by the title; a « Vélo » filter (icon only, pieces tagged `commute.bike`) shown when the new setting « Filtre Vélo au Dressing » is on | The add button within thumb reach, the same header as Today, and cycling pieces at hand for those who ride (Candice) |
 | 2026-11-30 | « Rotation des tenues » setting (§9.8): placement and copy not designed | Own group « Tenues » between Horaires and Buanderie; segmented « Lente » (long, default) / « Rapide » (short); help line « Le temps avant qu'une pièce repasse en premier dans les suggestions. » | Room for future outfit settings (Tier 2 variants); a two-word choice reads faster than durations (Candice, S9) |
 | 2026-11-30 | Glass blurred on both platforms, the Galaxy A06 keeps up (S6) | Settings screens: tint without blur on Android | Blurred cards over a scrolling list made Settings slow to open and to answer on the A06 (Candice, S9) |
+| 2026-12-10 | Weather mascot as still images, no animation on the mascot itself | Animated frog made with Rive wherever it appears (§9.9): entrance or outfit change on the onboarding and at the end of the sort, a loop with its weather behind it when it announces tomorrow; still in its final pose with reduced motion | Many elements of the app are animated (validation stamp, buttons, confetti); a still frog looked out of place (Candice) |
 
 ---
 
