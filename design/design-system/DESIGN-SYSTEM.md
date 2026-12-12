@@ -150,6 +150,8 @@ Une grenouille kawaii en couleur, dessinée par Candice, 116 pt. Six tenues selo
 
 La grenouille est animée partout où elle apparaît (Rive, décision de Candice du 10/12/2026, `SPEC.md` §9.9) : à l’onboarding et à la fin du tri, une entrée animée ou un passage d’une tenue à l’autre ; quand elle annonce le temps de demain, une petite boucle (clignement, respiration) avec sa météo qui bouge derrière elle (pluie qui tombe, nuages qui passent). Pas de réaction au toucher. Mouvement réduit : la grenouille immobile, dans sa pose finale.
 
+Pour l’animation, la grenouille est redessinée plus humanoïde, de face, dans un cadre de 116 × 232 pt (même largeur, deux fois plus haute) avec la ligne des pieds commune à toutes les tenues (décision de Candice du 12/12/2026). Debout à l’onboarding ; assise et moins haute sur les autres écrans, peut-être (à discuter). Les PNG carrés de 116 pt restent en place jusqu’au fichier Rive.
+
 ## Typographie
 
 Deux familles Google Fonts (OFL), sans fichier local : `display` (Space Grotesk) et `text` (Instrument Sans). Les styles sont dans `tokens.json`. Chiffres tabulaires pour la température. Le texte suit la taille de police du système (Dynamic Type) ; prévoir que les libellés français sont plus longs.
