@@ -59,6 +59,7 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 ### Personnage météo
 - Grenouille kawaii en couleur, 116 pt, six tenues : forte chaleur, ensoleillé, nuageux, pluie, froid, neige. Les dessins définitifs sont dans `assets/mascot/`, identiques en clair et en sombre ; la planche AC n’est plus qu’une esquisse d’origine.
 - Animée avec Rive (décision de Candice du 10/12/2026, `SPEC.md` §9.9) : une entrée animée, ou un passage d’une tenue à l’autre, à la fin du tri ; puis une petite boucle (clignement, respiration) avec la météo de demain qui bouge derrière elle (pluie qui tombe, nuages qui passent, neige…). Le choix entre l’entrée et le changement de tenue, et les durées, se règlent sur le prototype. Pas de réaction au toucher.
+- Redessinée plus humanoïde pour l’animation, dans un cadre de 116 × 232 pt (`SPEC.md` §9.9). Ici, sa pose et sa taille restent à discuter : assise et moins haute, peut-être, pour tenir sous la carte et « Tout est rangé ».
 - Sa tenue suit les catégories du moteur pour demain (le ressenti le plus bas sur les trajets et sorties, ou sur la journée active un jour sans sortie), la neige et la pluie d’abord (décision de Candice du 21/11/2026) :
 
 | Demain | Tenue | Nom accessible |
