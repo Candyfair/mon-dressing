@@ -365,12 +365,14 @@ Full-screen camera, always dark ("Posez la pièce à plat, bien éclairée", sta
 - Language (Tier 2).
 
 ### §9.9 Weather mascot — `assets/mascot/`, `design/specs/04`, `06`, `09`
-- The frog is animated wherever it appears: onboarding (AL1/AM1, AL5/AM5), end of the evening sort, empty Laundry. Animations made with Rive.
+- The frog is animated wherever it appears: onboarding (AL1/AM1, AL5/AM5), end of the evening sort, empty Laundry (a frog with its laundry basket, drawn for that screen). Animations made with Rive.
 - Redrawn for animation: a more humanoid frog, facing front, in one frame of 116 × 232 pt (the same width, twice as tall) with a shared baseline for every outfit, so outfits swap without layout shift. On the onboarding it stands at full height; on the other screens it may sit and be less tall (size and pose per screen to be discussed).
-- Unchanged: the seven states (welcome + six weathers), the same drawing in both themes, the same accessible names.
+- States: welcome, seven weather outfits (snow, rain, heatwave, mild, cool, cold, very cold) and the laundry-basket frog; the same drawing in both themes. Outfits, scenery and accessible names: `design/specs/04` « Personnage météo ».
+- Very cold (felt temperature below 0 °C) is a mascot-only threshold under the engine's Cold category; it changes nothing the app proposes.
+- Mild and cool follow tomorrow's sky: « ensoleillé » or « ciel dégagé » → blue sky and sunglasses; « nuageux » → grey sky with drifting clouds, no sunglasses.
 - Until the Rive file replaces them, the current square PNGs (116 pt) and the `mascot` token stay as they are.
 - Onboarding and end of the evening sort: an animated entrance, or a change from one outfit to another; which one, screen by screen, is settled on the prototype.
-- When it announces tomorrow's weather: a short loop (blink, breathing) with its weather moving behind it (rain falling, clouds drifting…).
+- When it announces tomorrow's weather: a short loop (blink, breathing) with its outfit's scenery: falling snow, falling rain, the heatwave fan's turning blades, the mild and cool skies, the cold frog's scarf tail. A frog with no scenery of its own is animated by its blinking and breathing alone.
 - No reaction to touch: the frog is not a control.
 - The app still chooses the outfit (§8.5); the animation only shows it.
 - Reduced motion: the frog still, in its final pose.
@@ -576,6 +578,7 @@ Hosted as a page on candyfairstudio.com. Required by both stores even with no da
 | 2026-11-30 | Glass blurred on both platforms, the Galaxy A06 keeps up (S6) | Settings screens: tint without blur on Android | Blurred cards over a scrolling list made Settings slow to open and to answer on the A06 (Candice, S9) |
 | 2026-12-10 | Weather mascot as still images, no animation on the mascot itself | Animated frog made with Rive wherever it appears (§9.9): entrance or outfit change on the onboarding and at the end of the sort, a loop with its weather behind it when it announces tomorrow; still in its final pose with reduced motion | Many elements of the app are animated (validation stamp, buttons, confetti); a still frog looked out of place (Candice) |
 | 2026-12-12 | Square 116 pt frame for the mascot (2026-11-16) | Redrawn more humanoid, facing front, in a 116 × 232 pt frame with a shared baseline; standing on the onboarding, possibly seated and less tall elsewhere (to discuss); the square PNGs stay until the Rive file replaces them | A taller, more humanoid frog for animation; facing front while Candice learns Rive (Candice) |
+| 2026-12-15 | Mascot outfits sunny / cloudy named after the sky; six weather outfits; empty Laundry shows the welcome frog | Outfits follow the felt temperature: « temps doux » and « temps frais » (accessible names renamed), each with a blue sky and sunglasses or a grey cloudy sky from tomorrow's line; a seventh « grand froid » outfit below 0 °C felt, for the mascot only; the empty Laundry gets its own frog with a laundry basket; outfit designs settled in spec 04 | A cool clear day showed a « cloudy » frog under a « ensoleillé » line (Candice) |
 
 ---
 

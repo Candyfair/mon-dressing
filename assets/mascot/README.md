@@ -34,4 +34,5 @@ import { Image } from 'expo-image';
 - The mascot is decorative next to the weather sentence, but keeps an accessible label (see AA2 in `design/specs/04-tri-du-soir.md`).
 - The frog is animated with Rive (`SPEC.md` §9.9). These PNGs stay in use until the Rive file replaces them.
 - The Rive frog is redrawn more humanoid, facing front, in a 116 × 232 pt frame (same width, twice as tall) with the shared baseline; standing on the onboarding, possibly seated and less tall elsewhere (to discuss). The `mascot` token changes with the Rive integration, not before.
+- The Rive frog has other outfits than these PNGs: welcome, snow, rain, heatwave, mild, cool, cold, very cold, and a laundry-basket frog for the empty Laundry. Their designs, scenery and accessible names are in `design/specs/04-tri-du-soir.md` (« Personnage météo »); left and right are the frog's own.
 - Reduced motion: the frog still, in its final pose.
