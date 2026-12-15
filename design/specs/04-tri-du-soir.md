@@ -57,20 +57,24 @@ SortCard, RadialMenu, StatusIcon, Button, NightBackground. Voir `design-system/c
 - On garde l’animation de fin, le compteur animé et le personnage grenouille.
 
 ### Personnage météo
-- Grenouille kawaii en couleur, 116 pt, six tenues : forte chaleur, ensoleillé, nuageux, pluie, froid, neige. Les dessins définitifs sont dans `assets/mascot/`, identiques en clair et en sombre ; la planche AC n’est plus qu’une esquisse d’origine.
-- Animée avec Rive (décision de Candice du 10/12/2026, `SPEC.md` §9.9) : une entrée animée, ou un passage d’une tenue à l’autre, à la fin du tri ; puis une petite boucle (clignement, respiration) avec la météo de demain qui bouge derrière elle (pluie qui tombe, nuages qui passent, neige…). Le choix entre l’entrée et le changement de tenue, et les durées, se règlent sur le prototype. Pas de réaction au toucher.
-- Redessinée plus humanoïde pour l’animation, dans un cadre de 116 × 232 pt (`SPEC.md` §9.9). Ici, sa pose et sa taille restent à discuter : assise et moins haute, peut-être, pour tenir sous la carte et « Tout est rangé ».
-- Sa tenue suit les catégories du moteur pour demain (le ressenti le plus bas sur les trajets et sorties, ou sur la journée active un jour sans sortie), la neige et la pluie d’abord (décision de Candice du 21/11/2026) :
+- Grenouille kawaii en couleur, dessinée par Candice, identique en clair et en sombre. Les PNG actuels (`assets/mascot/`, carrés, 116 pt) restent en place jusqu’au fichier Rive ; la planche AC n’est plus qu’une esquisse d’origine.
+- Redessinée plus humanoïde pour l’animation, de face, dans un cadre de 116 × 232 pt (`SPEC.md` §9.9). Ici, sa pose et sa taille restent à discuter : assise et moins haute, peut-être, pour tenir sous la carte et « Tout est rangé ».
+- Animée avec Rive (décision de Candice du 10/12/2026, `SPEC.md` §9.9) : une entrée animée, ou un passage d’une tenue à l’autre, à la fin du tri ; puis une petite boucle (clignement, respiration) et le décor de sa tenue (tableau ci-dessous). Une grenouille sans décor ni animation propre est animée par ses seuls clignements et sa respiration. Le choix entre l’entrée et le changement de tenue, et les durées, se règlent sur le prototype. Pas de réaction au toucher.
+- Sa tenue suit les catégories du moteur pour demain (le ressenti le plus bas sur les trajets et sorties, ou sur la journée active un jour sans sortie), la neige et la pluie d’abord (décision de Candice du 21/11/2026). Le grand froid est un seuil propre à la grenouille : il ne change pas les tenues proposées par l’application (décision de Candice du 15/12/2026).
+- Soleil ou nuages, pour les tenues « temps doux » et « temps frais » : la ligne de demain dit « ensoleillé » ou « ciel dégagé » → ciel bleu et lunettes de soleil ; elle dit « nuageux » (ciel couvert compris) → ciel gris, sans lunettes.
+- Gauche et droite : du point de vue de la grenouille, comme en animation.
+- Descriptions arrêtées par Candice le 15/12/2026, dessinées sur carnet, à numériser dans Clip Studio Paint :
 
-| Demain | Tenue | Nom accessible |
-|---|---|---|
-| Neige prévue dans la journée | neige (skis et bâtons) | « Personnage météo : grenouille en tenue de neige » |
-| Pluie d’au moins 40 % à une heure | pluie (parapluie et bottes) | « Personnage météo : grenouille en tenue de pluie » |
-| Chaud (ressenti d’au moins 22°) | forte chaleur | « Personnage météo : grenouille en tenue de forte chaleur » |
-| Doux (17° à 22°) | ensoleillé (lunettes de soleil) | « Personnage météo : grenouille en tenue de soleil » |
-| Frais (10° à 17°) | nuageux (manteau) | « Personnage météo : grenouille en tenue nuageuse » |
-| Froid (moins de 10°) | froid (bonnet et écharpe) | « Personnage météo : grenouille en tenue de froid » |
-| Pas de prévision | accueil | « Personnage météo : grenouille » |
+| Demain | Tenue | Décor animé | Nom accessible |
+|---|---|---|---|
+| Neige prévue dans la journée | **Neige** : souriante, bouche entrouverte ; lunettes de ski, blouson de ski bouffant des années 1980 (vert, violet, une touche de rose fluo), après-skis ; une paire de skis aussi grande qu’elle, à la verticale dans la main gauche (seule grenouille au bras plié) | Flocons qui tombent | « Personnage météo : grenouille en tenue de neige » |
+| Pluie d’au moins 40 % à une heure | **Pluie** : souriante, bouche entrouverte ; imperméable jaune à capuche, ouvert sur une marinière ; bottes bleu marine | Gouttes qui tombent | « Personnage météo : grenouille en tenue de pluie » |
+| Chaud (ressenti d’au moins 22°) | **Forte chaleur** : souriante, bouche entrouverte ; tee-shirt avec un soleil qui fait la grimace ; pieds nus. Un ventilateur sur pied à sa droite, en partie derrière elle (elle se décale un peu pour qu’on le voie), pales à hauteur de sa tête : son souffle fait trembler sa tête et les bosses au-dessus de ses yeux | Pales du ventilateur qui tournent | « Personnage météo : grenouille en tenue de forte chaleur » |
+| Doux (17° à 22°) | **Temps doux** : souriante, bouche entrouverte ; le même tee-shirt, avec un soleil qui sourit ; pieds nus ; lunettes de soleil s’il fait soleil | Ciel bleu s’il fait soleil ; ciel gris et nuages qui glissent doucement à l’horizontale s’il est nuageux | « Personnage météo : grenouille en tenue de temps doux » |
+| Frais (10° à 17°) | **Temps frais** : souriante, bouche entrouverte ; chemise sous un pull, le col de la chemise dépasse du col du pull ; pieds nus ; lunettes de soleil s’il fait soleil | Comme « temps doux » | « Personnage météo : grenouille en tenue de temps frais » |
+| Froid (0° à 10°) | **Froid** : emmitouflée dans une écharpe qui lui cache la bouche ; gros pull irlandais en laine ; pieds nus | Aucun ; le bout de l’écharpe bouge | « Personnage météo : grenouille en tenue de froid » |
+| Grand froid (ressenti sous 0°, sans neige) | **Grand froid** : longue doudoune coréenne jusqu’aux chevilles, col remonté au-dessus de la bouche ; baskets montantes stylisées | Aucun | « Personnage météo : grenouille en tenue de grand froid » |
+| Pas de prévision | **Accueil** : souriante ; imperméable à carreaux à capuche, bottes ; parapluie fermé tenu dans la main gauche comme une canne | Aucun | « Personnage météo : grenouille » |
 
 ## Accessibilité
 

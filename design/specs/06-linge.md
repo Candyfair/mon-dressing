@@ -22,7 +22,7 @@ Au sale → « Lessive faite » → À sécher → (automatique après 24 h, ré
 - Lien « Tout est lavé et rangé » entre le titre et la première étagère, tant qu’une pièce est au sale, à sécher ou sur l’étendoir. Pour qui revient après une longue absence avec tout son linge lavé.
 - Premier toucher : le lien devient la pastille pleine `select` « Tout ranger ? » ; deuxième toucher : tout part au Dressing par les étapes du cycle. Sans second toucher, la question se replie après 4 s.
 - Les pièces à repasser restent dans « À repasser » (panier propre).
-- Buanderie vide : « Tout est propre et rangé. » comme le « Tout est rangé » de la fin du tri (police d’affichage, 30 pt), avec la grenouille en dessous (provisoirement celle de l’accueil). La grenouille est animée (`SPEC.md` §9.9) ; son animation ici reste à définir sur le prototype, comme sa pose et sa taille (assise et moins haute, peut-être). Mouvement réduit : immobile.
+- Buanderie vide : « Tout est propre et rangé. » comme le « Tout est rangé » de la fin du tri (police d’affichage, 30 pt), avec en dessous la grenouille avec son panier à linge, propre à cet écran (à dessiner par Candice, décision du 15/12/2026 ; d’ici là, celle de l’accueil). Nom accessible : « Grenouille avec son panier à linge ». Elle est animée (`SPEC.md` §9.9) ; son animation reste à définir sur le prototype, comme sa pose et sa taille (assise et moins haute, peut-être). Mouvement réduit : immobile.
 
 ### Animations
 - Une pièce rangée par « Linge rangé » ou « Repassé » s’efface dans une petite explosion de cotillons (les points de la validation, couleurs de fête), puis l’étagère se resserre.
