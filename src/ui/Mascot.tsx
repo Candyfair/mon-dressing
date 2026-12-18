@@ -1,4 +1,5 @@
 import { Fit, RiveView, useRive, useRiveFile, type RiveError } from '@rive-app/react-native';
+import { useEffect } from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -28,9 +29,13 @@ interface MascotProps {
  */
 export function Mascot({ accessibilityLabel, style }: MascotProps) {
   const reducedMotion = useReducedMotion();
-  const { riveFile } = useRiveFile(mascotFile);
+  const { riveFile, error } = useRiveFile(mascotFile);
   // Set once the view is ready, so its first frame is drawn before a pause.
   const { riveViewRef, setHybridRef } = useRive();
+
+  useEffect(() => {
+    if (error) reportError(error);
+  }, [error]);
 
   return (
     <View
@@ -57,9 +62,10 @@ export function Mascot({ accessibilityLabel, style }: MascotProps) {
   );
 }
 
-// A wrong artboard or state machine name only shows in development: in
-// production the frame stays empty rather than breaking the screen.
-function reportError(error: RiveError) {
+// A file that fails to load, or a wrong artboard or state machine name, only
+// shows in development: in production the frame stays empty rather than
+// breaking the screen.
+function reportError(error: RiveError | Error) {
   if (__DEV__) console.warn(`Mascot: ${error.message}`);
 }
 

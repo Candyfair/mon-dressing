@@ -166,6 +166,7 @@ export function LaundryScreen() {
               <Mascot style={styles.riveFrog} />
             ) : (
               <Image
+                testID="laundry-frog"
                 source={frogWelcome}
                 accessible={false}
                 style={styles.frog}
