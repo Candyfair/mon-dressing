@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/instrument-sans": "0.4.2",
     "@expo-google-fonts/space-grotesk": "0.4.1",
+    "@rive-app/react-native": "0.5.20",
     "@tanstack/react-query": "5.104.5",
     "drizzle-orm": "0.45.4",
     "expo": "~58.0.22",
@@ -30,6 +31,7 @@
     "react-i18next": "~18.0.1",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-nitro-modules": "0.37.2",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.1",
