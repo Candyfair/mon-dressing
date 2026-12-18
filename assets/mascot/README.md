@@ -36,7 +36,7 @@ import { Image } from 'expo-image';
 - The Rive frog is redrawn more humanoid, facing front, in a 116 × 232 pt frame (same width, twice as tall) with the shared baseline; standing on the onboarding, possibly seated and less tall elsewhere (to discuss). The `mascot` token changes with the Rive integration, not before.
 - The Rive frog has other outfits than these PNGs: welcome, snow, rain, heatwave, mild, cool, cold, very cold, and a laundry-basket frog for the empty Laundry. Their designs, scenery and accessible names are in `design/specs/04-tri-du-soir.md` (« Personnage météo »); left and right are the frog's own. No sky colour behind any frog: a line-drawn sun or clouds, so one drawing suits both themes.
 - One frog size for every outfit, about 172 pt tall in the 232 pt frame. Source file `frog-master.clip` at 696 × 1392 px (six times the frame), parts exported to @3x PNGs (348 × 696 artboard) and assembled in Rive.
-- Reduced motion: the frog still, in its final pose.
+- Reduced motion: the frog still, in its final pose. Today `Mascot` pauses on the first frame drawn, the state machine's rest pose; once entrances or outfit changes exist, reaching their final pose needs its own handling (an input or a dedicated state).
 
 ## Rive file
 

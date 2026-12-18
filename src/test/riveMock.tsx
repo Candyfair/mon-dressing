@@ -11,19 +11,24 @@ import { View, type ViewProps } from 'react-native';
 export const riveControls = {
   // False: the file is still loading.
   loaded: true,
+  // True: the file failed to load (useRiveFile returns its error).
+  failed: false,
   // False: the view is not ready yet (useRive has no view ref).
   viewReady: true,
 };
 
 const riveFile = { name: 'mock-rive-file' };
+const loadError = new Error('mock load error');
 
 export const rive = {
   __esModule: true,
   Fit: { Contain: 'contain', Cover: 'cover', Fill: 'fill', Layout: 'layout' },
-  useRiveFile: () =>
-    riveControls.loaded
+  useRiveFile: () => {
+    if (riveControls.failed) return { riveFile: null, isLoading: false, error: loadError };
+    return riveControls.loaded
       ? { riveFile, isLoading: false, error: null }
-      : { riveFile: undefined, isLoading: true, error: null },
+      : { riveFile: undefined, isLoading: true, error: null };
+  },
   useRive: () => ({
     riveRef: { current: null },
     riveViewRef: riveControls.viewReady ? {} : undefined,

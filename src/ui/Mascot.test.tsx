@@ -14,6 +14,8 @@ describe('Mascot', () => {
     animationControls.reducedMotion = false;
     riveControls.loaded = true;
     riveControls.viewReady = true;
+    riveControls.failed = false;
+    jest.restoreAllMocks();
   });
 
   it('plays the frog state machine', async () => {
@@ -55,5 +57,14 @@ describe('Mascot', () => {
     await render(<Mascot accessibilityLabel={LABEL} />);
     expect(screen.queryByTestId('rive-view')).toBeNull();
     expect(screen.getByRole('image', { name: LABEL })).toHaveStyle({ width: 116, height: 232 });
+  });
+
+  it('warns in development when the file fails to load, and keeps an empty frame', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    riveControls.failed = true;
+    await render(<Mascot accessibilityLabel={LABEL} />);
+    expect(screen.queryByTestId('rive-view')).toBeNull();
+    expect(screen.getByRole('image', { name: LABEL })).toHaveStyle({ width: 116, height: 232 });
+    expect(warn).toHaveBeenCalledWith('Mascot: mock load error');
   });
 });

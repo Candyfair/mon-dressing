@@ -156,6 +156,33 @@ describe('LaundryScreen', () => {
     expect(screen.getByText('Tout est propre et rangé.')).toBeOnTheScreen();
   });
 
+  describe('the frog of the empty Laundry', () => {
+    // __DEV__ is read at render time, so a test can switch builds.
+    const globals = global as typeof global & { __DEV__: boolean };
+    // The frog is decorative on this screen, hidden from assistive technologies.
+    const hidden = { includeHiddenElements: true };
+    const dev = globals.__DEV__;
+    afterEach(() => {
+      globals.__DEV__ = dev;
+    });
+
+    it('is the animated Rive frog in development builds', async () => {
+      globals.__DEV__ = true;
+      jest.mocked(loadLaundryGarments).mockReturnValue([]);
+      await render(<LaundryScreen />);
+      expect(screen.getByTestId('rive-view', hidden)).toBeOnTheScreen();
+      expect(screen.queryByTestId('laundry-frog', hidden)).toBeNull();
+    });
+
+    it('stays the PNG frog in release builds', async () => {
+      globals.__DEV__ = false;
+      jest.mocked(loadLaundryGarments).mockReturnValue([]);
+      await render(<LaundryScreen />);
+      expect(screen.getByTestId('laundry-frog', hidden)).toBeOnTheScreen();
+      expect(screen.queryByTestId('rive-view', hidden)).toBeNull();
+    });
+  });
+
   describe('the shower when the shelves empty the Laundry', () => {
     beforeEach(() => {
       jest.useFakeTimers();
