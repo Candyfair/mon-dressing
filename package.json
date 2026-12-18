@@ -81,7 +81,10 @@
       "/node_modules/",
       "/ios/",
       "/android/"
-    ]
+    ],
+    "transform": {
+      "^.+\\.riv$": "jest-expo/src/preset/assetFileTransformer.js"
+    }
   },
   "lint-staged": {
     "*.{js,ts,tsx}": [
