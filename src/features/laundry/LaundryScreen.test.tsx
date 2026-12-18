@@ -13,6 +13,7 @@ jest.mock(
   () => jest.requireActual('../../test/animationMocks').reanimated,
 );
 jest.mock('react-native-worklets', () => jest.requireActual('../../test/animationMocks').worklets);
+jest.mock('@rive-app/react-native', () => jest.requireActual('../../test/riveMock').rive);
 jest.mock('../shared/tabFocus', () => ({
   useTabFocusEffect: (_tab: string, effect: () => void) =>
     jest.requireActual('react').useEffect(effect, [effect]),

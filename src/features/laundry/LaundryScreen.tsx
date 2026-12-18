@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { LaundryGarment } from '../../db/repositories/laundry';
 import type { IsoWeekday } from '../../domain/time';
+import { Mascot } from '../../ui/Mascot';
 import { tabBarBottom } from '../../ui/TabBar';
 import { useTheme } from '../../ui/theme';
 import { motion } from '../../ui/motion';
@@ -159,12 +160,18 @@ export function LaundryScreen() {
             >
               {t('laundry.empty')}
             </Text>
-            <Image
-              source={frogWelcome}
-              accessible={false}
-              style={styles.frog}
-              contentFit="contain"
-            />
+            {/* Development builds try the animated Rive frog (SPEC §9.9);
+                the PNG stays until the Rive outfits replace it. */}
+            {__DEV__ ? (
+              <Mascot style={styles.riveFrog} />
+            ) : (
+              <Image
+                source={frogWelcome}
+                accessible={false}
+                style={styles.frog}
+                contentFit="contain"
+              />
+            )}
           </View>
         ) : (
           <ScrollView
@@ -238,4 +245,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   frog: { marginTop: 26, width: size.mascot, height: size.mascot },
+  riveFrog: { marginTop: 26 },
 });
