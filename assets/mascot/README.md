@@ -37,3 +37,12 @@ import { Image } from 'expo-image';
 - The Rive frog has other outfits than these PNGs: welcome, snow, rain, heatwave, mild, cool, cold, very cold, and a laundry-basket frog for the empty Laundry. Their designs, scenery and accessible names are in `design/specs/04-tri-du-soir.md` (« Personnage météo »); left and right are the frog's own. No sky colour behind any frog: a line-drawn sun or clouds, so one drawing suits both themes.
 - One frog size for every outfit, about 172 pt tall in the 232 pt frame. Source file `frog-master.clip` at 696 × 1392 px (six times the frame), parts exported to @3x PNGs (348 × 696 artboard) and assembled in Rive.
 - Reduced motion: the frog still, in its final pose.
+
+## Rive file
+
+`mascot.riv`, exported from the Rive editor, played by `src/ui/Mascot.tsx` (`@rive-app/react-native`).
+
+- Artboard `Frog`, 348 × 696 (the @3x parts), transparent background. State machine `Mascot`: breathing, blinking and head-tilt layers.
+- For now the frog has no outfit: development builds show it on the empty Laundry; release builds keep the PNGs.
+- Names used by the code: artboard `Frog`, state machine `Mascot`. Renaming either in Rive breaks the frog (a warning in development, an empty frame in production).
+- Free-plan exports open with a Rive splash screen (black, about 2 s). A paid plan removes it before store publication (SPEC §13.1).
